@@ -99,7 +99,6 @@ class BatchController:
         self.step += 1
         self.parallel = self.mode == "dual" and bool(self.group(self.other))
         self.d_ready = self.v_done = self.y_done = None
-        self.verdicts = {}
         self.deps = deps
         prepared = self.target in self.ready
         self.emit("step", target=self.target, draft=self.other if self.parallel else None,
@@ -182,11 +181,7 @@ class BatchController:
         self.v_done = self.engine.env.now
         for rid, snapshot in zip(work.members, self.inputs.pop(work.id), strict=True):
             state = self.engine.requests[rid]
-            result = self.members[rid].verify(state, work, snapshot, self.emit)
-            self.verdicts[rid] = result
-            if result.reason == "target_uncovered":
-                confirmed = result.accepted[-1] if result.accepted else state.prefix
-                self.gap(work, rid, result.reason, confirmed)
+            self.members[rid].verify(state, work, snapshot, self.emit)
         if self.mode != "ar":
             del self.ready[work.batch]
         if self.mode != "ar" and self.costs["Y"]:
@@ -221,7 +216,9 @@ class BatchController:
                   y_done_us=self.y_done if self.mode != "ar" else None, d_ready_us=self.d_ready)
         for rid in work.members:
             state = self.engine.requests[rid]
-            reason = self.members[rid].commit(state, work, self.verdicts[rid], self.emit)
+            reason = self.members[rid].commit(state, work, self.emit)
+            if reason == "target_uncovered":
+                self.gaps[rid] = reason
             if reason:
                 self.stop(rid, reason)
         if self.gaps:

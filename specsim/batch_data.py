@@ -9,7 +9,7 @@ from .verification import EOS, TreeVerifier
 
 @dataclass(frozen=True)
 class Prepared:
-    producer: str
+    producer: str | None
     root: str
     ordinal: int
     ids: tuple[str, ...]
@@ -34,6 +34,7 @@ class Member:
         self.pool = CandidatePool(prompt, self.limit, depth, capacity, self.budget)
         self._draft = FACTORIES[method](spec.get("drafts", {}))
         self._verify = TreeVerifier(spec["private_target"], self.limit)
+        self._pending_result = None
         self.ordinal = 1
         self.prepared = None
 
@@ -82,10 +83,19 @@ class Member:
         verdict = self._verify(self.rid, root, inputs["paths"], record)
         emit("verdict", work, request_id=self.rid, branch_id=root, matched=list(verdict.accepted),
              extra=verdict.extra, reason=verdict.reason)
+        if verdict.reason == "target_uncovered":
+            confirmed = verdict.accepted[-1] if verdict.accepted else root
+            emit("gap", work, request_id=self.rid, reason=verdict.reason,
+                 confirmed=confirmed, offset=len(confirmed))
         self.prepared = None
-        return verdict
+        self._pending_result = (work.id, verdict)
 
-    def commit(self, state, work, verdict, emit):
+    def commit(self, state, work, emit):
+        if not self._pending_result or self._pending_result[0] != work.id:
+            raise ValueError("missing or mismatched verification result")
+        _, verdict = self._pending_result
+        self._pending_result = None
+
         def visible(event, job, **fields):
             if event == "verdict":  # already logged privately at V release
                 return

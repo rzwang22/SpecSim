@@ -76,6 +76,8 @@ def physical(events, settings):
                 first = jobs[key][0]
                 expect(e, **{k: first[k] for k in ("members", "step", "batch_id", "stage", "deps")})
             expect(e, resource=settings["resources"][stage])
+            if event in PHASES or event == "prepared":
+                expect(e, request_id=e["members"][0] if len(e["members"]) == 1 else None)
             if event in PHASES:
                 group = jobs[key]
                 check(event == PHASES[len(group)], "work lifecycle")
@@ -124,6 +126,7 @@ class Audit:
         self.seen, self.steps = set(), []
         self.ordinal = {}
         self.target = "A"
+        self.barrier = []
         for rid in settings["order"]:
             check(rid and rid not in self.requests, "request identity")
             arrival = self.take("arrival", 0, request_id=rid)
@@ -174,9 +177,9 @@ class Audit:
             self.slots[side][slot] = None
             self.take("recycle", t, request_id=rid, batch=side, slot=slot, balance=self.balance())
 
-    def call(self, side, stage, ready, start=None):
+    def call(self, side, stage, ready, deps, start=None):
         c = self.jobs.pop((self.number, side, stage))
-        expect(c.create, members=self.group(side), t_us=ready)
+        expect(c.create, members=self.group(side), t_us=ready, deps=list(dict.fromkeys(deps)))
         expect(c.ready, t_us=ready)
         expect(c.start, t_us=ready if start is None else start)
         return c
@@ -321,29 +324,38 @@ class Audit:
                    prepared=prepared, fallback=fallback, start_us=now, rows=0,
                    sync_wait_us=0, draft_wait_us=0)
         self.steps.append(row)
+        trigger = self.barrier
         if not ar:
             if not prepared:
-                d = self.call(side, "D", now)
+                d = self.call(side, "D", now, trigger)
                 if not self.draft(d):
                     return d.end
                 source, now = d.key, d.end
+            trigger = [*trigger, source]
             if self.costs["X"]:
-                x = self.call(side, "X", now)
+                x = self.call(side, "X", now, trigger)
+                trigger = [x.key]
                 expect(x.start, source=source)
                 now = x.end
-            self.take("sent", now, batch=side, producer=source, recipients=group)
+            sent = self.take("sent", now, batch=side, producer=source, recipients=group)
+            if self.costs["X"]:
+                check(x.release["seq"] < sent["seq"], "send before release")
             row.update(sent_us=now, producer=source)
-        v = self.call(side, "V", now)
+        v = self.call(side, "V", now, trigger if ar else [*trigger, source])
+        if not ar:
+            check(v.create["seq"] > sent["seq"], "premature verification")
         self.validate_inputs(v, source)
         checks = [v]
         d_end = None
         if parallel:
-            d = self.call(other, "D", now, v.end if self.shared else now)
+            d = self.call(other, "D", now, trigger, v.end if self.shared else now)
+            check(d.create["seq"] > sent["seq"], "premature parallel draft")
             d_end = d.end
             checks.append(d)
         returned = v.end
+        receipt = v
         if not ar and self.costs["Y"]:
-            y = self.call(side, "Y", v.end)
+            receipt = y = self.call(side, "Y", v.end, [v.key])
             expect(y.start, source=v.key)
             returned = y.end
             checks.append(y)
@@ -354,7 +366,9 @@ class Audit:
             elif c is v:
                 results = self.verify(v)
             if not ar and (c.start["stage"] == "Y" or (c is v and not self.costs["Y"])):
-                self.take("returned", returned, batch=side, source=v.key, recipients=group)
+                ack = self.take("returned", returned, batch=side, source=v.key, recipients=group)
+                check(receipt.release["seq"] < ack["seq"], "return before release")
+        self.barrier = [receipt.key] + ([d.key] if parallel else [])
         sync = max(returned, d_end or 0)
         clocks = dict(verification=v.key, v_done_us=v.end, y_done_us=None if ar else returned,
                       d_ready_us=d_end)
