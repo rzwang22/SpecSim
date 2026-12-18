@@ -16,11 +16,12 @@ class Work:
     token: str = ""
     round_id: int | None = None
     verify_paths: tuple[str, ...] | None = None
+    mode: str = ""
 
 
 @dataclass(frozen=True)
 class Observation:
-    """The complete public input to a serial decision after settlement."""
+    """The complete public input to a decision after settlement."""
     now_us: int
     request_id: str
     prefix: str
@@ -29,6 +30,8 @@ class Observation:
     round_id: int
     previous_id: str | None
     outcome: str | None
+    settled: tuple[tuple[str, str | None], ...] = ()
+    active: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

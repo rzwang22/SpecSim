@@ -44,11 +44,12 @@ EOS = "␃"  # One reserved code point (U+2403), counted like any other token.
 class GreedyVerifier:
     """Read a target position only when a just-finished call requires it."""
 
-    def __init__(self, target, limit):
+    def __init__(self, target, limit, *, bonus=True):
         if not isinstance(target, str):
             raise ValueError("expected a target string")
         self._target = target
         self._limit = limit
+        self._bonus = bonus
 
     def __call__(self, rid, prefix, selected):
         matched = []
@@ -65,6 +66,9 @@ class GreedyVerifier:
             cursor += 1
             if token == EOS or cursor == self._limit:
                 return Verdict(tuple(matched), "", "accepted")
+
+        if matched and not self._bonus:
+            return Verdict(tuple(matched), "", "accepted")
 
         # An empty chain is one AR step. A full nonempty chain earns one bonus.
         token = self._target[cursor:cursor + 1]

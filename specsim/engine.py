@@ -11,7 +11,8 @@ from .state import Request
 
 class Engine:
     def __init__(self, case_id, plan: Plan, latency, verifier, events, *,
-                 policy=None, draft_provider=None, limit=None):
+                 policy=None, draft_provider=None, limit=None,
+                 audit=False, reverse=False, by_parent=False):
         self.env = simpy.Environment()
         self.case_id = case_id
         self.plan = plan
@@ -20,8 +21,13 @@ class Engine:
         self.draft_provider = draft_provider
         self.limit = limit
         self.stopped = False
+        self.audit = audit
+        self.reverse = reverse
+        self.by_parent = by_parent
+        self.round_id = 1
+        self.queries = {}  # immutable (key, offset) independent of branch retirement
         if policy is not None and (self.jobs or len(plan.requests) != 1):
-            raise ValueError("serial policy requires an empty single-request plan")
+            raise ValueError("dynamic policy requires an empty single-request plan")
         self.latency = latency
         self.verifier = verifier
         self.events = events
@@ -37,6 +43,8 @@ class Engine:
     def emit(self, event, work=None, *, request_id=None, branch_id=None, **details):
         if self.policy is not None:
             details["round_id"] = work.round_id if work else None
+        if self.audit and work:
+            details["mode"] = work.mode
         members = list(work.members) if work else [request_id]
         if len(members) == 1:
             request_id = members[0]
@@ -66,31 +74,36 @@ class Engine:
                       budget_rows=self.plan.budget_rows, rows_by_request=rows,
                       logical_rows=total, physical_rows=total)
 
-    def resume(self, previous=None, outcome=None):
-        """Ask for one successor only after all effects at this tick are visible."""
-        if self.policy is None:
+    def resume(self, settled=()):
+        """One decision per settlement, including all results and outstanding IDs."""
+        if self.policy is None or self.stopped:
             return
         rid, = self.plan.requests
         state = self.requests[rid]
-        round_id = 1 if previous is None else previous.round_id + (previous.stage == "V")
+        # Preserve the serial interface for singleton completions.
+        prior, outcome = settled[0] if len(settled) == 1 else (None, None)
+        active = tuple(sorted(self.occupied.values())) + tuple(sorted(self.waiting | self.ready.keys()))
         view = Observation(self.env.now, rid, state.prefix, tuple(state.pending),
-                           self.limit - len(state.prefix), round_id,
-                           previous.id if previous else None, outcome)
-        action = self.policy(view)
-        if isinstance(action, Stop):
+                           self.limit - len(state.prefix), self.round_id,
+                           prior, outcome, settled, active)
+        actions = self.policy(view)
+        if isinstance(actions, Stop):
             for path in sorted(state.pending):
                 state.retired[path] = state.pending.pop(path)
-                self.emit("retire", previous, path=path, reason="request_stopped")
+                self.emit("retire", self.jobs.get(prior), request_id=rid,
+                          path=path, reason="request_stopped")
             self.stopped = True
-            self.emit("stop", request_id=rid, prefix=state.prefix, reason=action.reason)
+            self.emit("stop", request_id=rid, prefix=state.prefix, reason=actions.reason)
             return
-        if (action.id in self.jobs or not self.completed.issuperset(action.deps)
-                or action.members != (rid,) or action.round_id != round_id):
-            raise ValueError("invalid dynamic work or dependency")
-        self.jobs[action.id] = action
-        self.waiting.add(action.id)
-        self.emit("create", action, prefix=view.prefix, remaining=view.remaining,
-                  candidates=list(view.candidates))
+        for action in actions if isinstance(actions, tuple) else (actions,):
+            if (action.id in self.jobs or not self.completed.issuperset(action.deps)
+                    or action.members != (rid,) or action.round_id != self.round_id
+                    or action.stage not in ("D", "V")):
+                raise ValueError("invalid dynamic work or dependency")
+            self.jobs[action.id] = action
+            self.waiting.add(action.id)
+            self.emit("create", action, prefix=view.prefix, remaining=view.remaining,
+                      candidates=list(view.candidates))
 
     def execute(self, key, duration):
         yield self.env.timeout(duration)
@@ -104,7 +117,8 @@ class Engine:
             bindings = self.plan.consumes.get(work.id, {})
             if work.verify_paths is not None:
                 paths = work.verify_paths
-                if paths != tuple(state.pending):
+                if any(path not in state.pending or path[:-1] != parent
+                       for parent, path in zip((state.prefix, *paths), paths)):
                     raise ValueError("stale verification inputs")
             elif rid in bindings:
                 source = self.jobs[bindings[rid]]
@@ -148,13 +162,19 @@ class Engine:
             changed = False
             for key in sorted(self.ready):
                 work = self.jobs[key]
+                if self.stopped:
+                    del self.ready[key]
+                    self.canceled.add(key)
+                    self.emit("cancel", work, reason="request_stopped")
+                    changed = True
+                    continue
                 lost = self.lost_input(work)
                 if lost is None:
                     continue
                 rid, path, producer, reason = lost
                 if producer in self.canceled:
                     reason = "dependency_canceled"
-                if work.stage == "D":
+                if work.stage == "D" and work.token:
                     self.requests[rid].lose_output(work, started=False)
                 del self.ready[key]
                 self.canceled.add(key)
@@ -175,7 +195,11 @@ class Engine:
             if work.stage == "V":
                 self.snapshot(work)
             else:
-                self.requests[work.members[0]].begin(work)
+                state = self.requests[work.members[0]]
+                state.begin(work)
+                if self.draft_provider is not None:
+                    base = work.parent if self.by_parent else state.prefix
+                    self.queries[key] = (base, len(work.parent) - len(base))
             duration = self.latency(work)
             if type(duration) is not int or duration <= 0:
                 raise ValueError("expected a positive integer duration in microseconds")
@@ -187,16 +211,81 @@ class Engine:
                 prefix, paths = self.snapshots[key][rid]
                 if sum(p[:-1] == prefix for p in self.requests[rid].pending) > 1:
                     audit[rid] = dict(producer=producer, path=paths[0])
-            self.emit("start", work, duration_us=duration, **({"inputs": audit} if audit else {}))
+            info = {"inputs": audit} if audit else {}
+            if self.audit:
+                if work.stage == "D":
+                    info["query_key"], info["offset"] = self.queries[key]
+                else:
+                    rid, = work.members
+                    prefix, paths = self.snapshots[key][rid]
+                    info.update(prefix=prefix, context=paths[-1] if paths else prefix,
+                                bindings=self.bindings(rid, paths))
+            self.emit("start", work, duration_us=duration, **info)
         # Change actual SimPy registration without changing queue arbitration.
-        for key in self.plan.registration or starts:
+        order = self.plan.registration or tuple(starts)
+        for key in reversed(order) if self.reverse else order:
             if key in starts:
                 self.env.process(self.execute(key, starts[key]))
+
+    def bindings(self, rid, paths):
+        return [dict(path=p, producer=self.requests[rid].pending[p]) for p in paths]
+
+    def verify(self, work):
+        for rid, (prefix, paths) in self.snapshots.pop(work.id).items():
+            state = self.requests[rid]
+            if state.prefix != prefix:
+                raise ValueError("overlapping verification of a stale prefix")
+            verdict = self.verifier(rid, prefix, paths)
+            if self.audit:
+                count = len(verdict.accepted) + (verdict.reason == "correction")
+                self.emit("compare", work, bindings=self.bindings(rid, paths[:count]))
+            state.settle(work, verdict, self.emit)
+            if self.audit:
+                for path, producer in state.pending.items():
+                    self.emit("retain", work, path=path, producer=producer)
+            if self.policy is not None and state.prefix == prefix and verdict.reason != "target_uncovered":
+                raise ValueError("verification made no progress")
+        self.round_id += 1
+        return verdict.reason
+
+    def read_draft(self, work):
+        if self.draft_provider is None:
+            return work
+        base, offset = self.queries.pop(work.id)
+        token = self.draft_provider(base, offset)
+        if token is not None and (not isinstance(token, str) or len(token) != 1):
+            raise ValueError("draft must be one token")
+        if self.audit:
+            self.emit("result", work, query_key=base, offset=offset,
+                      path=work.parent + token if token else None, reason="snapshot")
+        if token is None:
+            return None
+        result = replace(work, token=token)
+        self.jobs[work.id] = result
+        return result
+
+    def publish(self, work, result):
+        state = self.requests[work.members[0]]
+        if self.stopped or work.id in state.invalid:
+            reason = state.invalid.get(work.id, "request_stopped")
+            if result is not None:
+                state.lose_output(result)
+            self.emit("discard", work, path=result.parent + result.token if result else None,
+                      reason=reason)
+            return "discard"
+        if result is None:
+            state.drafts.pop(work.id, None)
+            return "draft_uncovered"
+        # A compatible parent may itself have been committed in the meantime.
+        if work.id in state.drafts:
+            state.drafts[work.id] = result
+        state.publish(result, self.emit)
+        return None
 
     def settle(self):
         batch = [self.jobs[k] for k in sorted(self.finished)]
         self.finished.clear()
-        outcome = None
+        outcomes = {}
         for work in batch:
             self.emit("complete", work)
             del self.occupied[work.resource]
@@ -204,30 +293,17 @@ class Engine:
             self.completed.add(work.id)
         for work in batch:
             if work.stage == "V":
-                for rid, (prefix, paths) in self.snapshots.pop(work.id).items():
-                    state = self.requests[rid]
-                    if state.prefix != prefix:
-                        raise ValueError("overlapping verification of a stale prefix")
-                    verdict = self.verifier(rid, prefix, paths)
-                    state.settle(work, verdict, self.emit)
-                    outcome = verdict.reason
-                    if self.policy is not None and state.prefix == prefix and outcome != "target_uncovered":
-                        raise ValueError("verification made no progress")
+                if self.audit:
+                    self.emit("result", work, reason="forward_ready")
+                if self.stopped:
+                    del self.snapshots[work.id]
+                    self.emit("discard", work, reason="request_stopped")
+                    continue
+                outcomes[work.id] = self.verify(work)
         for work in batch:
             if work.stage == "D":
-                state = self.requests[work.members[0]]
-                if self.draft_provider is not None:
-                    token = self.draft_provider(state.prefix, len(state.pending))
-                    if token is None:
-                        outcome = "draft_uncovered"
-                        del state.drafts[work.id]
-                        continue
-                    work = replace(work, token=token)
-                    self.jobs[work.id] = state.drafts[work.id] = work
-                state.publish(work, self.emit)
-        if self.policy is not None:
-            previous, = batch
-            self.resume(previous, outcome)
+                outcomes[work.id] = self.publish(work, self.read_draft(work))
+        self.resume(tuple(sorted(outcomes.items())))
 
     def run(self):
         self.initialize()
