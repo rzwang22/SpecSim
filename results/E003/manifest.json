@@ -1,0 +1,43 @@
+{
+  "source": "synthetic",
+  "time_unit": "us",
+  "eos": "␃",
+  "input": "experiments/E003/cases.json",
+  "input_sha256": "5ab9fd56a403cda6a08c30b1de773d8009f94a472780677d63b8828846565cef",
+  "code_sha": "9924af36b3f87c0a690132b8017ba7495f42283a",
+  "dirty": false,
+  "python": "3.12.13",
+  "dependencies": {
+    "simpy": "4.1.2",
+    "pytest": "9.2.0",
+    "iniconfig": "2.3.1",
+    "packaging": "26.4",
+    "pluggy": "1.7.0",
+    "pygments": "2.21.0",
+    "setuptools": "84.2.1",
+    "wheel": "0.48.0"
+  },
+  "simulation_and_summary_wall_ns": 13206875,
+  "command": "python -m specsim.e003 --config experiments/E003/cases.json --output-dir runs/e003-r1",
+  "runs": 69,
+  "windows": 170,
+  "events": 3297,
+  "determinism": {
+    "sampling": false,
+    "clock": "SimPy Environment.now",
+    "order": "async forward/reverse, then AR, SD, PEARL per input",
+    "phases": [
+      "complete/release",
+      "ready/private staging",
+      "verify/invalidate",
+      "publish",
+      "policy",
+      "dispatch"
+    ]
+  },
+  "sha256": {
+    "events.jsonl": "5974e67837693de0a29a25eb181c997bdd2736c5b9756b4b467cc0c1763aec65",
+    "requests.csv": "13ebece8b76734c0e62bfd93a8d5b997ed27c5b7f2e01fd6de4b4d43698fb00c",
+    "windows.csv": "0ea39c70ba1e1cf2a7fd26ec88c67c412aaab37946964f8773c3f2bfde9340b6"
+  }
+}
