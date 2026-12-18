@@ -17,7 +17,7 @@ from .engine import Engine
 from .parallel import WindowPolicy, micro
 from .policy import Plan, Work, label
 from .verification import EOS, GreedyVerifier
-from .windows import summarize_windows
+from .windows import WINDOW_FIELDS, summarize_windows
 
 
 def simulate(*, mode, gamma, limit, target, drafts, case_id="decode", duration_us=None,
@@ -84,14 +84,14 @@ def run(config, directory):
         windows.extend(row | metadata for row in rows)
         events.extend(stream)
     elapsed = time.perf_counter_ns() - start
-    if not requests or not windows:
-        raise ValueError("expected nonempty trials and windows")
+    if not requests:
+        raise ValueError("expected at least one request")
     directory.mkdir(parents=True, exist_ok=False)
     with (directory / "events.jsonl").open("w", encoding="utf-8", newline="") as output:
         for event in events:
             output.write(encode(event) + "\n")
     write_csv(directory / "requests.csv", requests, list(requests[0]))
-    write_csv(directory / "windows.csv", windows, list(windows[0]))
+    write_csv(directory / "windows.csv", windows, [*WINDOW_FIELDS, *metadata])
     manifest = {
         "source": "synthetic", "time_unit": "us", "eos": EOS,
         "input": os.path.relpath(config), "input_sha256": hashlib.sha256(raw).hexdigest(),

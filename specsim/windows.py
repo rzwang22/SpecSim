@@ -11,6 +11,11 @@ _COUNTS = ("draft_calls", "drafted", "verify_calls", "output_tokens", "accepted"
            "verify_busy_us", "draft_wait_us", "verify_wait_us", "queue_us",
            "anchor_reuses", "rejected_draft_us", "reuse_wait_us")
 
+# Define the export schema even when no request creates a window.
+WINDOW_FIELDS = ("case_id", "request_id", *_COUNTS, "output", "drain_us", "last_commit_us",
+                 "stop_reason", "stop_us", "round_id", "mode", "prefix", "created_us",
+                 "draft", "compared", "retained", "sources", "anchor_source", "invalid_sources")
+
 
 def _costs(row, events, output):
     """Charge jobs to their original window even if invalidated much later."""
@@ -134,6 +139,32 @@ def _decision(row, events, produced, used):
         raise ValueError(f"inconsistent decision in window {row['round_id']}")
 
 
+def _reuse_waits(rows, events, produced):
+    """Charge a cross-window wait on actual binding, even without a comparison."""
+    commits, bound = {}, set()
+    for event in events:
+        if event["event"] == "commit":
+            commits[event["prefix"]] = event["t_us"]
+        if (event["event"] != "start" or event["stage"] != "V"
+                or event["mode"] != "ASYNC"):
+            continue
+        for binding in event["bindings"]:
+            producer = binding["producer"]
+            if producer is None or producer in bound:
+                continue
+            draft = produced.get(producer)
+            path = binding["path"]
+            if not draft or draft["path"] != path or draft["seq"] >= event["seq"]:
+                raise ValueError("unavailable draft at verification start")
+            origin = draft["round_id"]
+            if origin < event["round_id"]:
+                parent = path[:-1]
+                if parent != event["prefix"] or parent not in commits:
+                    raise ValueError("unconfirmed parent at verification start")
+                rows[origin - 1]["reuse_wait_us"] += abs(draft["t_us"] - commits[parent])
+                bound.add(producer)
+
+
 def _link_windows(rows, groups, produced):
     """Link confirmed context, rejected proposals and invalidated descendants."""
     triggers = {e["work_id"]: e for group in groups.values() for e in group
@@ -171,8 +202,6 @@ def _link_windows(rows, groups, produced):
                 confirmed[key] = number
             else:
                 source["rejected_draft_us"] += produced[key]["t_us"] - starts[key]
-            if row["mode"] == "ASYNC" and origin < number:
-                source["reuse_wait_us"] = abs(produced[key]["t_us"] - source["last_commit_us"])
 
 
 def summarize_windows(events):
@@ -213,6 +242,7 @@ def summarize_windows(events):
         rows.append(row)
 
     _link_windows(rows, groups, produced)
+    _reuse_waits(rows, events, produced)
     for row in rows:
         row["sources"] = json.dumps(row["sources"], separators=(",", ":"))
     total = {field: sum(r[field] for r in rows) for field in _COUNTS}

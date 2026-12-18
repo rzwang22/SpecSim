@@ -82,10 +82,26 @@ class Engine:
             self.emit("retire", trigger, request_id=state.rid, path=path, reason="request_stopped")
         state.drafts.clear()
 
+    def retire_joins(self, rid):
+        """End logical waits. In-flight inputs still belong to their devices."""
+        for batch, join in list(self.joins.items()):
+            forward = join.forward
+            if rid not in forward.members:
+                continue
+            del self.joins[batch]
+            if join.forward_ready:
+                # Already released: no later completion can discard this result.
+                del self.snapshots[forward.id]
+                self.emit("discard", forward, reason="request_stopped")
+
     def resume(self, settled=()):
         """One decision per settlement, including all results and outstanding IDs."""
         if self.policy is None or self.stopped:
             return
+        # Resolve losses in the existing queue before exposing it. Dispatch
+        # will arbitrate surviving work together with the new actions.
+        if self.waiting or self.ready:
+            self.update_ready()
         rid, = self.plan.requests
         state = self.requests[rid]
         # Preserve the serial interface for singleton completions.
@@ -96,6 +112,7 @@ class Engine:
                            prior, outcome, settled, active)
         actions = self.policy(view)
         if isinstance(actions, Stop):
+            self.retire_joins(rid)
             self.retire_pending(state, self.jobs.get(prior))
             self.stopped = True
             self.emit("stop", request_id=rid, prefix=state.prefix, reason=actions.reason)
@@ -151,6 +168,16 @@ class Engine:
             if work.parent in state.retired:
                 return rid, work.parent, state.retired[work.parent], "parent_retired"
         else:
+            # A queued dynamic verification can lose its explicitly named
+            # next candidate to a commit on the same request.
+            if work.verify_paths:
+                rid, = work.members
+                state = self.requests[rid]
+                path = work.verify_paths[0]
+                if path in state.retired:
+                    return rid, path, state.retired[path], "draft_unavailable"
+                if path and path == state.prefix:
+                    return rid, path, state.prefix_producer, "draft_unavailable"
             for rid, key in self.plan.consumes.get(work.id, {}).items():
                 source = self.jobs[key]
                 path = source.parent + source.token
@@ -390,7 +417,7 @@ class Engine:
             if self.finished:
                 self.settle()
                 self.dispatch()
-        if (self.waiting or self.ready or self.joins or self.snapshots
+        if (self.waiting or self.ready or self.joins or self.snapshots or self.queries
                 or self.completed | self.canceled != self.jobs.keys()):
             raise RuntimeError("deadlock or unsatisfied dependency")
         if self.policy is not None and not self.stopped:
