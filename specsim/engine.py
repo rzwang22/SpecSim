@@ -73,7 +73,12 @@ class Engine:
             if self.pool is not None:
                 self.pool.seed(state, self.plan.initial[rid], self.emit)
                 continue
-            for path in self.plan.initial[rid]:
+            initial = self.plan.initial[rid]
+            if self.policy is not None and (
+                    any(not isinstance(p, str) or not p or (p[:-1] and p[:-1] not in initial)
+                        for p in initial) or len(set(initial)) != len(initial)):
+                raise ValueError("invalid initial candidates")
+            for path in initial:
                 state.pending[path] = None
                 self.emit("pending", request_id=rid, branch_id=path[:-1],
                           path=path, reason="initial")
@@ -148,7 +153,8 @@ class Engine:
                 raise ValueError("node selection requires a candidate pool")
             if action.stage == "V" and action.verify_paths is not None:
                 paths = tuple(action.verify_paths)
-                if any(path not in state.pending or path[:-1] != parent
+                if any(not isinstance(path, str) or not path
+                       or path not in state.pending or path[:-1] != parent
                        for parent, path in zip((state.prefix, *paths), paths)):
                     raise ValueError("stale verification inputs")
                 self.queued_inputs[action.id] = (
@@ -177,7 +183,8 @@ class Engine:
                 paths = tuple(p for p, _ in bound)
             elif work.verify_paths is not None:
                 paths = work.verify_paths
-                if any(path not in state.pending or path[:-1] != parent
+                if any(not isinstance(path, str) or not path
+                       or path not in state.pending or path[:-1] != parent
                        for parent, path in zip((state.prefix, *paths), paths)):
                     raise ValueError("stale verification inputs")
             elif rid in bindings:
