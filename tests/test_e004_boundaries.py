@@ -72,3 +72,31 @@ def test_actual_accesses_and_decision_buffer(monkeypatch):
     assert actions == [("D", 7, ""), ("V", 11, 0), ("V", 11, 1), ("Y", 12, ""),
                        ("D", 23, "ab"), ("V", 27, 2), ("V", 27, 3)]
     assert replay(events)[2][0]["first_commit_us"] == 15
+
+
+@pytest.mark.parametrize("event,stage", [("sent", "X"), ("returned", "Y")])
+def test_transfer_cannot_be_visible_before_same_tick_release(event, stage):
+    events = simulate(pair(), mode="dual", x=1, y=1)
+    message = next(e for e in events if e["event"] == event)
+    events.remove(message)
+    index = next(i for i, e in enumerate(events) if e["event"] == "release" and e["stage"] == stage)
+    events.insert(index, message)
+    for seq, e in enumerate(events, 1):
+        e["seq"] = seq
+    with pytest.raises(ValueError):
+        replay(events)
+
+
+def test_single_batch_members_match_ar_individually():
+    import json
+    from pathlib import Path
+
+    data = json.loads(Path("experiments/E004/cases.json").read_text())
+    for case in data["cases"]:
+        if case.get("modes") == ["single"]:
+            items = data["workloads"][case["workload"]]
+            outputs = []
+            for mode in ("single", "ar"):
+                stream = simulate(items, mode=mode, m=case["m"])
+                outputs.append({e["request_id"]: e["prefix"] for e in stream if e["event"] == "stop"})
+            assert outputs[0] == outputs[1]
