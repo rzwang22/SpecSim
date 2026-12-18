@@ -1,0 +1,84 @@
+{
+  "workloads": {
+    "pipeline": {
+      "requests": ["A", "B"],
+      "initial": {"A": [], "B": []},
+      "jobs": [
+        {"id": "DA", "stage": "D", "batch": "A", "members": ["A"], "deps": [], "parent": "", "token": "x"},
+        {"id": "DB", "stage": "D", "batch": "B", "members": ["B"], "deps": ["DA"], "parent": "", "token": "y"},
+        {"id": "VA", "stage": "V", "batch": "A", "members": ["A"], "deps": ["DA"]},
+        {"id": "VB", "stage": "V", "batch": "B", "members": ["B"], "deps": ["DB", "VA"]}
+      ]
+    },
+    "window": {
+      "requests": ["R"],
+      "initial": {"R": ["a"]},
+      "jobs": [
+        {"id": "D", "stage": "D", "batch": "next", "members": ["R"], "deps": [], "parent": "a", "token": "b"},
+        {"id": "V", "stage": "V", "batch": "first", "members": ["R"], "deps": []}
+      ]
+    },
+    "tree": {
+      "requests": ["R", "S"],
+      "initial": {"R": ["a", "ab", "ax"], "S": ["u", "uv"]},
+      "budget_rows": 5,
+      "jobs": [
+        {"id": "V", "stage": "V", "batch": "both", "deps": []}
+      ]
+    }
+  },
+  "cases": [
+    {
+      "case_id": "A1", "workload": "pipeline",
+      "resources": {"D": "draft", "V": "verify"}, "duration_us": {"D": 2000, "V": 5000},
+      "private_targets": {"A": "p", "B": "q"}
+    },
+    {
+      "case_id": "A2", "workload": "pipeline",
+      "resources": {"D": "device", "V": "device"}, "duration_us": {"D": 2000, "V": 5000},
+      "private_targets": {"A": "p", "B": "q"}
+    },
+    {
+      "case_id": "A3-independent", "workload": "pipeline",
+      "resources": {"D": "draft", "V": "verify"}, "duration_us": {"D": 6000, "V": 2000},
+      "private_targets": {"A": "p", "B": "q"}
+    },
+    {
+      "case_id": "A3-shared", "workload": "pipeline",
+      "resources": {"D": "device", "V": "device"}, "duration_us": {"D": 6000, "V": 2000},
+      "private_targets": {"A": "p", "B": "q"}
+    },
+    {
+      "case_id": "B1", "workload": "window",
+      "resources": {"D": "draft", "V": "verify"}, "duration_us": {"D": 5000, "V": 3000},
+      "private_targets": {"R": "a"}
+    },
+    {
+      "case_id": "B2", "workload": "window",
+      "resources": {"D": "draft", "V": "verify"}, "duration_us": {"D": 5000, "V": 3000},
+      "private_targets": {"R": "z"}
+    },
+    {
+      "case_id": "B3-forward", "workload": "window", "registration": ["D", "V"],
+      "resources": {"D": "draft", "V": "verify"}, "duration_us": {"D": 3000, "V": 3000},
+      "private_targets": {"R": "z"}
+    },
+    {
+      "case_id": "B3-reverse", "workload": "window", "registration": ["V", "D"],
+      "resources": {"D": "draft", "V": "verify"}, "duration_us": {"D": 3000, "V": 3000},
+      "private_targets": {"R": "z"}
+    },
+    {
+      "case_id": "C1", "workload": "tree",
+      "resources": {"V": "verify"}, "duration_us": {"V": 4000},
+      "selection": {"R": ["a", "ab"], "S": ["u"]},
+      "private_targets": {"R": "abc", "S": "uvw"}
+    },
+    {
+      "case_id": "C2", "workload": "tree",
+      "resources": {"V": "verify"}, "duration_us": {"V": 4000},
+      "selection": {"R": ["a", "ax"], "S": ["u"]},
+      "private_targets": {"R": "abc", "S": "uvw"}
+    }
+  ]
+}
