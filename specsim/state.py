@@ -9,8 +9,9 @@ from .policy import Work
 class Request:
     rid: str
     prefix: str = ""
-    pending: set[str] = field(default_factory=set)
-    retired: set[str] = field(default_factory=set)
+    # Path -> producing draft ID. Initial candidates have no producer.
+    pending: dict[str, str | None] = field(default_factory=dict)
+    retired: dict[str, str | None] = field(default_factory=dict)
     # Keep published drafts while their speculative ancestors are unresolved.
     drafts: dict[str, Work] = field(default_factory=dict)
     invalid: dict[str, str] = field(default_factory=dict)
@@ -20,16 +21,24 @@ class Request:
             raise ValueError(f"{work.id} has no live parent")
         self.drafts[work.id] = work
 
+    def lose_output(self, work):
+        """Record even a never-published output, without erasing a live path."""
+        path = work.parent + work.token
+        if path != self.prefix and path not in self.pending:
+            self.retired[path] = work.id
+
     def publish(self, work, emit):
         path = work.parent + work.token
         if work.id in self.invalid:
+            self.lose_output(work)
             emit("discard", work, path=path, reason=self.invalid[work.id])
         elif not path.startswith(self.prefix) or len(path) <= len(self.prefix):
+            self.lose_output(work)
             emit("discard", work, path=path, reason="position_already_resolved")
         else:
             if path in self.pending:
                 raise ValueError(f"duplicate draft {path}")
-            self.pending.add(path)
+            self.pending[path] = work.id
             emit("pending", work, path=path, reason="draft_complete")
 
     def settle(self, work, verdict, emit):
@@ -48,13 +57,13 @@ class Request:
             return
         emit("commit", work, **context, tokens=list(self.prefix[len(old):]),
              prefix=self.prefix, reason=verdict.reason)
-        self.retired.add(old)
+        self.retired[old] = None
         for path in sorted(self.pending):
             if path.startswith(self.prefix) and len(path) > len(self.prefix):
                 continue
-            self.pending.remove(path)
+            producer = self.pending.pop(path)
             if path != self.prefix:
-                self.retired.add(path)
+                self.retired[path] = producer
             reason = "resolved" if self.prefix.startswith(path) else "prefix_conflict"
             emit("retire", work, **context, path=path, reason=reason)
         for key, draft in sorted(self.drafts.items()):

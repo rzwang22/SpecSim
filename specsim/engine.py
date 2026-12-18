@@ -42,7 +42,7 @@ class Engine:
         for rid, state in self.requests.items():
             self.emit("request", request_id=rid, branch_id="", prefix="")
             for path in self.plan.initial[rid]:
-                state.pending.add(path)
+                state.pending[path] = None
                 self.emit("pending", request_id=rid, branch_id=path[:-1],
                           path=path, reason="initial")
         selected = self.plan.selection
@@ -64,7 +64,12 @@ class Engine:
         inputs = {}
         for rid in work.members:
             state = self.requests[rid]
-            if self.plan.selection is None:
+            if rid in self.plan.consumes[work.id]:
+                source = self.plan.jobs[self.plan.consumes[work.id][rid]]
+                if source.parent != state.prefix:
+                    raise ValueError(f"{work.id} requires a draft at the next position")
+                paths = (source.parent + source.token,)
+            elif self.plan.selection is None:
                 paths = tuple(sorted(p for p in state.pending if p[:-1] == state.prefix))
                 if len(paths) != 1:
                     raise ValueError("single-position verification requires one candidate")
@@ -73,42 +78,69 @@ class Engine:
             inputs[rid] = (state.prefix, paths)
         self.snapshots[work.id] = inputs
 
+    def lost_input(self, work):
+        """Identify a known loss, leaving unknown or malformed inputs as errors."""
+        if work.stage == "D":
+            rid = work.members[0]
+            state = self.requests[rid]
+            if work.parent in state.retired:
+                return rid, work.parent, state.retired[work.parent], "parent_retired"
+        else:
+            for rid, key in self.plan.consumes[work.id].items():
+                source = self.plan.jobs[key]
+                path = source.parent + source.token
+                if self.requests[rid].pending.get(path) != key:
+                    return rid, path, key, "draft_unavailable"
+        return None
+
+    def update_ready(self):
+        # Resolve cancellation chains before arbitrating resources at this tick.
+        while True:
+            terminal = self.completed | self.canceled
+            for key in sorted(self.waiting):
+                work = self.plan.jobs[key]
+                if terminal.issuperset(work.deps):
+                    self.waiting.remove(key)
+                    self.ready[key] = self.env.now
+                    self.emit("ready", work)
+            changed = False
+            for key in sorted(self.ready):
+                work = self.plan.jobs[key]
+                lost = self.lost_input(work)
+                if lost is None:
+                    continue
+                rid, path, producer, reason = lost
+                if producer in self.canceled:
+                    reason = "dependency_canceled"
+                if work.stage == "D":
+                    self.requests[rid].lose_output(work)
+                del self.ready[key]
+                self.canceled.add(key)
+                self.emit("cancel", work, request_id=rid, path=path, producer=producer,
+                          reason=reason)
+                changed = True
+            if not changed:
+                return
+
     def dispatch(self):
         jobs = self.plan.jobs
-        for key in sorted(self.waiting):
-            work = jobs[key]
-            if self.completed.issuperset(work.deps):
-                self.waiting.remove(key)
-                self.ready[key] = self.env.now
-                self.emit("ready", work)
+        self.update_ready()
         starts = {}
         for key in sorted(self.ready, key=lambda k: priority(jobs[k], self.ready[k])):
             work = jobs[key]
-            if work.stage == "D" and work.parent in self.requests[work.members[0]].retired:
-                del self.ready[key]
-                self.canceled.add(key)
-                self.emit("cancel", work, reason="parent_retired")
-                continue
             if work.resource in self.occupied:
                 continue
-            duration = self.latency(work)
-            if type(duration) is not int or duration <= 0:
-                raise ValueError("expected a positive integer duration in microseconds")
             if work.stage == "V":
                 self.snapshot(work)
             else:
                 self.requests[work.members[0]].begin(work)
+            duration = self.latency(work)
+            if type(duration) is not int or duration <= 0:
+                raise ValueError("expected a positive integer duration in microseconds")
             del self.ready[key]
             self.occupied[work.resource] = key
             starts[key] = duration
             self.emit("start", work, duration_us=duration)
-        # A canceled producer cannot satisfy an edge. Propagate to a fixed point.
-        while blocked := sorted(k for k in self.waiting
-                                if not self.canceled.isdisjoint(jobs[k].deps)):
-            for key in blocked:
-                self.waiting.remove(key)
-                self.canceled.add(key)
-                self.emit("cancel", jobs[key], reason="dependency_canceled")
         # Change actual SimPy registration without changing queue arbitration.
         for key in self.plan.registration:
             if key in starts:

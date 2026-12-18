@@ -24,6 +24,29 @@ class Plan:
     registration: tuple[str, ...]
     selection: dict[str, tuple[str, ...]] | None
     budget_rows: int | None
+    consumes: dict[str, dict[str, str]]  # verification -> request -> draft ID
+
+
+def verification_sources(work, raw, jobs):
+    """Resolve only direct, same-request draft inputs. Other edges order work."""
+    sources = {}
+    if "consumes" in raw:
+        sources = raw["consumes"]
+        if work.stage != "V" or not isinstance(sources, dict):
+            raise ValueError("consumes must be a request-to-draft map on verification")
+        for rid, key in sources.items():
+            if (rid not in work.members or key not in work.deps
+                    or jobs[key].stage != "D" or jobs[key].members != (rid,)):
+                raise ValueError(f"invalid consumes binding for {work.id}/{rid}")
+    elif work.stage == "V":
+        for key in work.deps:
+            producer = jobs[key]
+            rid = producer.members[0]
+            if producer.stage == "D" and rid in work.members:
+                if rid in sources:
+                    raise ValueError(f"ambiguous draft for {work.id}/{rid}, specify consumes")
+                sources[rid] = key
+    return {rid: sources[rid] for rid in work.members if rid in sources}
 
 
 def label(value, field):
@@ -107,7 +130,9 @@ def build_plan(workload, resources, selection=None, registration=None):
         batch = next(iter(jobs.values()))
         if len(jobs) != 1 or batch.stage != "V" or batch.members != requests:
             raise ValueError("fixed selection requires one full verification batch")
-    return Plan(requests, initial, jobs, order, selected, budget)
+    consumes = {raw["id"]: verification_sources(jobs[raw["id"]], raw, jobs)
+                for raw in workload["jobs"]}
+    return Plan(requests, initial, jobs, order, selected, budget, consumes)
 
 
 def priority(work, ready_us):
