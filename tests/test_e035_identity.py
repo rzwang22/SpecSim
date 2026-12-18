@@ -47,3 +47,20 @@ def test_queued_descendant_cannot_be_substituted(monkeypatch):
     row = probe("draft", "yx", False)
     assert [2, "cancel", "V1", "z", "D", "draft_unavailable"] in row["trace"]
     assert row["error"] is None and row["charged"] == ["D", "V0"]
+
+
+@pytest.mark.parametrize("initial", [("",), ("a", "a"), ("ab",)])
+def test_invalid_initial_pool_fails_before_charging(initial):
+    from specsim.policy import Plan, Work
+    from specsim.verification import GreedyVerifier
+
+    def policy(view):
+        return Work("V", "V", "q", ("R",), (), "v", round_id=1, verify_paths=initial[:1])
+
+    plan = Plan.empty_request("R")
+    plan.initial["R"] = initial
+    events = []
+    with pytest.raises(ValueError, match="initial"):
+        Engine("invalid", plan, lambda w: 5, GreedyVerifier("a", 1), events,
+               policy=policy, limit=1).run()
+    assert not any(e["event"] == "start" for e in events)
