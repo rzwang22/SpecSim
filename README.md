@@ -1,0 +1,60 @@
+# SpecSim
+
+SpecSim 是一个小型投机解码离散事件仿真器。当前范围是 [E001 任务书](docs/tasks/SpecSim-E001.md) 的 10 个 CPU 合成配置。它能检查两批工作的排队和重叠、候选父子关系、拒绝后的迟到工作，以及固定验证行数下的路径结算。所有虚拟时间均为整数微秒。结果只用于验证指定输入上的执行语义。
+
+[先验预测和依据](docs/design/E001.md) · [合成输入](experiments/E001/cases.json) · [独立手算测试](tests/) · [实验报告](reports/E001.md) · [原始结果](results/E001/)
+
+## 从空环境复现
+
+从仓库根执行。支持 Python 3.11+，本轮实跑版本由 `.python-version` 固定为 CPython 3.12.13。使用 uv，锁文件含运行、构建和测试依赖及哈希，SimPy 4.1.2、pytest 9.2.0。无需 GPU 或外部推理服务。
+
+```bash
+uv venv --python 3.12.13 .venv
+source .venv/bin/activate
+uv pip install --require-hashes -r requirements.lock
+uv pip install --no-deps --no-build-isolation -e .
+uv pip check
+python -m pytest -q
+python -m specsim.e001 --config experiments/E001/cases.json --output-dir runs/e001-r1
+python -m specsim.e001 --config experiments/E001/cases.json --output-dir runs/e001-r2
+cmp runs/e001-r1/events.jsonl runs/e001-r2/events.jsonl
+cmp runs/e001-r1/summary.csv runs/e001-r2/summary.csv
+cmp runs/e001-r1/events.jsonl results/E001/events.jsonl
+cmp runs/e001-r1/summary.csv results/E001/summary.csv
+```
+
+已有相应环境时直接激活。每条实验命令独立运行全部配置，输出目录必须未创建。重复复现可将 r1、r2 换成 r3、r4。已装相同 Python 的环境也可用 `python -m venv .venv`，激活后以 `python -m pip` 替代 `uv pip`。只比较事件和汇总，清单另存启动时的 Git 版本、命令与墙钟。解压审查包时无 Git 元数据，重跑清单的版本字段为空，归档版本见包内说明。
+
+### 改一个输入
+
+下面在忽略目录中产生独立配置，改变验证时延与目标流，不覆盖正式数据。
+
+```bash
+mkdir -p runs
+python - <<'PY'
+import json
+from pathlib import Path
+cfg = json.loads(Path("experiments/E001/cases.json").read_text())
+case = next(c for c in cfg["cases"] if c["case_id"] == "C2")
+cfg["cases"] = [case]
+case["case_id"] = "custom"
+case["duration_us"]["V"] = 3700
+case["private_targets"]["R"] = "axy"
+Path("runs/custom.json").write_text(json.dumps(cfg))
+PY
+python -m specsim.e001 --config runs/custom.json --output-dir runs/custom-01
+```
+
+## 审查入口
+
+- [policy.py](specsim/policy.py) 检查静态工作图、含根预算和选中树。只传公开字段。替换策略时构造新的 Plan，排队规则在 priority。
+- [engine.py](specsim/engine.py) 管理单个 SimPy 环境、容量为 1 的资源占用表和同刻结算。每个工作一次 timeout。时延函数接受 Work 并返回正整数。
+- [verification.py](specsim/verification.py) 私有目标只在验证完成时与开工快照匹配。验证接口接收请求、已提交前缀和入选路径，返回 Verdict。
+- [state.py](specsim/state.py) 更新请求前缀、候选、祖先和失效原因。待定后缀不是输出。失效整项与尾段有包含关系。
+- [stats.py](specsim/stats.py) 的 summarize 仅以单场景事件为输入。[契约测试](tests/test_contract.py) 从 JSONL 重放所有案例并逐列核对 CSV。输入及字段详见[设计记录](docs/design/E001.md#输入与事件字典)。
+
+本轮不含在线组批、动态预算优化、完整论文窗口策略、随机采样、KV 管理、CUDA Graph、算子或真实硬件成本。固定时延不能用于预测真机性能。
+
+## 协作和版本
+
+只使用个人私有库 [rzwang22/SpecSim](https://github.com/rzwang22/SpecSim)。按 [AGENTS.md](AGENTS.md) 核实实际推送地址、账号、可见性和起始版本。main 只初始化一次，E001 修订在 exp/e001 追加。只暂存本轮文件，检查差异、密钥与待推送提交，复跑回归并显式推送实验分支。使用 git ls-remote 核对完整 SHA，每轮从提交导出仓库外的审查包。不强推、不自动合并，交付后等待研究者审查。
