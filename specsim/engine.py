@@ -13,7 +13,10 @@ from .state import Request
 class Engine:
     def __init__(self, case_id, plan: Plan, latency, verifier, events, *,
                  policy=None, draft_provider=None, limit=None,
-                 audit=False, reverse=False, by_parent=False, pool=None):
+                 audit=False, reverse=False, by_parent=False, pool=None, controller=None):
+        if controller is not None and (policy is not None or plan.jobs or pool is not None or audit):
+            raise ValueError("controller requires an empty dynamic plan")
+        self.controller = controller
         self.env = simpy.Environment()
         self.case_id = case_id
         self.plan = plan
@@ -52,9 +55,13 @@ class Engine:
         if self.audit and work:
             details["mode"] = work.mode
         members = list(work.members) if work else [request_id]
+        if self.controller is not None:
+            details["step"] = work.round_id if work else self.controller.step
+            if not work and request_id is None:
+                members = []
         if len(members) == 1:
             request_id = members[0]
-        if work and work.stage == "D":
+        if work and work.stage == "D" and self.controller is None:
             branch_id = work.parent
         if self.pool is not None and event in ("accept", "retire"):
             node = self.pool.live[details["path"]]
@@ -66,7 +73,20 @@ class Engine:
             stage=work.stage if work else None, resource=work.resource if work else None,
             deps=list(work.deps) if work else [], branch_id=branch_id, **details))
 
+    def submit(self, work):
+        """Enroll a frozen batch in the existing dependency and resource queues."""
+        if (work.id in self.jobs or not work.members or len(set(work.members)) != len(work.members)
+                or not self.requests.keys() >= set(work.members)
+                or not self.completed.issuperset(work.deps)):
+            raise ValueError("invalid batch work or dependency")
+        self.jobs[work.id] = work
+        self.waiting.add(work.id)
+        self.emit("create", work)
+
     def initialize(self):
+        if self.controller is not None:
+            self.controller.initialize(self)
+            return
         for rid, state in self.requests.items():
             info = self.pool.settings if self.pool is not None else {}
             self.emit("request", request_id=rid, branch_id="", prefix="", **info)
@@ -165,6 +185,8 @@ class Engine:
                       candidates=list(view.candidates))
 
     def execute(self, key, duration):
+        if self.controller is not None:
+            self.controller.register(self.env.now, self.jobs[key])
         yield self.env.timeout(duration)
         self.finished.append(key)
         return key
@@ -275,7 +297,9 @@ class Engine:
             work = jobs[key]
             if work.resource in self.occupied:
                 continue
-            if work.stage == "V":
+            if self.controller is not None:
+                info = self.controller.start(work)
+            elif work.stage == "V":
                 self.snapshot(work)
             else:
                 state = self.requests[work.members[0]]
@@ -297,7 +321,8 @@ class Engine:
                 prefix, paths, _ = self.snapshots[key][rid]
                 if sum(p[:-1] == prefix for p in self.requests[rid].pending) > 1:
                     audit[rid] = dict(producer=producer, path=paths[0])
-            info = {"inputs": audit} if audit else {}
+            if self.controller is None:
+                info = {"inputs": audit} if audit else {}
             if self.pool is not None:
                 if work.stage == "D":
                     info["snapshot"] = self.queries[key].record()
@@ -411,6 +436,9 @@ class Engine:
             self.emit("release", work)
             self.completed.add(work.id)
 
+        if self.controller is not None:
+            self.controller.complete(batch)
+            return
         outcomes, drafts, decisions = {}, {}, []
         for work in batch:
             if work.stage == "D":
@@ -492,6 +520,6 @@ class Engine:
                 or self.snapshots or self.queries
                 or self.completed | self.canceled != self.jobs.keys()):
             raise RuntimeError("deadlock or unsatisfied dependency")
-        if self.policy is not None and not self.stopped:
+        if (self.policy is not None or self.controller is not None) and not self.stopped:
             raise RuntimeError("dynamic request drained without a stop reason")
         return self.events

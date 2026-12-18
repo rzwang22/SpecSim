@@ -1,0 +1,111 @@
+"""Request-local draft and verification state. No clocks or scheduling decisions."""
+
+from dataclasses import dataclass, replace
+
+from .drafters import FACTORIES
+from .proposals import CandidatePool
+from .verification import EOS, TreeVerifier
+
+
+@dataclass(frozen=True)
+class Prepared:
+    producer: str
+    root: str
+    ordinal: int
+    ids: tuple[str, ...]
+
+
+class Member:
+    """Node IDs and draft rounds are local to this request, independent of slots."""
+
+    def __init__(self, spec):
+        self.rid = spec["id"]
+        self.limit = spec["limit"]
+        method = spec.get("method", "step")
+        depth = spec.get("depth", 1)
+        capacity = spec.get("capacity", 32)
+        self.budget = spec.get("budget", capacity + 1)
+        prompt = spec.get("prompt", "")
+        if (type(self.limit) is not int or self.limit < 0 or not isinstance(prompt, str)
+                or any(type(x) is not int or x < 1 for x in (depth, capacity, self.budget))
+                or method not in FACTORIES or method == "ar"
+                or (method == "step" and depth != 1)):
+            raise ValueError("invalid member configuration")
+        self.pool = CandidatePool(prompt, self.limit, depth, capacity, self.budget)
+        self._draft = FACTORIES[method](spec.get("drafts", {}))
+        self._verify = TreeVerifier(spec["private_target"], self.limit)
+        self.ordinal = 1
+        self.prepared = None
+
+    def draft_input(self, state, work):
+        if self.prepared or state.pending:
+            raise ValueError("unconsumed draft")
+        return self.pool.snapshot(state, replace(work, parent=state.prefix, round_id=self.ordinal))
+
+    def publish(self, state, work, snapshot, emit):
+        result = self._draft(snapshot)
+        if result.more:
+            raise ValueError("expected one physical draft per member")
+
+        def record(event, job, **fields):
+            fields.update(request_id=self.rid, branch_id=snapshot.parent)
+            emit(event, job, **fields)
+
+        status = self.pool.publish(state, work, snapshot, result, record)
+        if status != "draft_uncovered":
+            self.prepared = Prepared(work.id, snapshot.prefix, self.ordinal,
+                                     tuple(n.node_id for n in self.pool.live.values()))
+        return status
+
+    def verification_input(self, state, work, *, ar=False):
+        ready = self.prepared
+        if ar:
+            if state.pending or ready:
+                raise ValueError("AR cannot consume drafts")
+            ready = Prepared(None, state.prefix, self.ordinal, ())
+        if not ready or ready.root != state.prefix or ready.ordinal != self.ordinal:
+            raise ValueError("missing or stale draft")
+        bound = replace(work, selected=ready.ids, round_id=self.ordinal)
+        paths = self.pool.selection(state, bound)
+        return dict(request_id=self.rid, prefix=state.prefix, remaining=self.limit - len(state.prefix),
+                    producer=ready.producer, round_id=self.ordinal, selected=list(ready.ids),
+                    paths=list(paths), budget=self.budget, rows=1 + len(paths))
+
+    def verify(self, state, work, inputs, emit):
+        if inputs != self.verification_input(state, work, ar=inputs["producer"] is None):
+            raise ValueError("verification binding changed")
+        root = inputs["prefix"]
+
+        def record(offset, token):
+            emit("target_read", work, request_id=self.rid, branch_id=root, offset=offset, token=token)
+
+        verdict = self._verify(self.rid, root, inputs["paths"], record)
+        emit("verdict", work, request_id=self.rid, branch_id=root, matched=list(verdict.accepted),
+             extra=verdict.extra, reason=verdict.reason)
+        self.prepared = None
+        return verdict
+
+    def commit(self, state, work, verdict, emit):
+        def visible(event, job, **fields):
+            if event == "verdict":  # already logged privately at V release
+                return
+            if event in ("accept", "retire"):
+                node = self.pool.live[fields["path"]]
+                fields.update(node_id=node.node_id, producer=node.producer)
+            emit(event, job, **fields)
+
+        root = state.prefix
+        state.settle(work, verdict, visible)
+        for path in sorted(state.pending):
+            visible("retire", work, request_id=self.rid, branch_id=root,
+                    path=path, reason="round_closed")
+        state.pending.clear()
+        state.retired.clear()
+        self.pool.live.clear()
+        self.ordinal += 1
+        if verdict.reason == "target_uncovered":
+            return verdict.reason
+        if state.prefix.endswith(EOS):
+            return "eos"
+        if len(state.prefix) == self.limit:
+            return "limit"
