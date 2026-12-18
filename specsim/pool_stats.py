@@ -78,7 +78,8 @@ def _publish(log, row, pool, seen, proposal=None):
 def _selection(log, row, pool):
     select = log.take("select", root=row["prefix"], budget=row["budget"])
     ids = select["selected"]
-    _check(isinstance(ids, list) and len(set(ids)) == len(ids)
+    _check(type(select["rows"]) is int and select["rows"] > 0
+           and isinstance(ids, list) and len(set(ids)) == len(ids)
            and 1 + len(ids) == select["rows"] <= row["budget"],
            "duplicate selection or invalid row charge")
     by_id = {node["node_id"]: node for node in pool.values()}
@@ -165,14 +166,16 @@ def _verify(log, row, pool, paths):
             reason = "accepted"
             break
 
-    log.take("verdict", matched=matched, extra=extra, reason=reason)
+    root = row["prefix"]
+    log.take("verdict", branch_id=root, matched=matched, extra=extra, reason=reason)
     for path in matched:
         node = pool[path]
-        log.take("accept", path=path, token=path[-1], node_id=node["node_id"], producer=node["producer"])
+        log.take("accept", branch_id=root, path=path, token=path[-1],
+                 node_id=node["node_id"], producer=node["producer"])
         node["status"] = "accepted"
     output = cursor[len(row["prefix"]):]
     if output:
-        log.take("commit", tokens=list(output), prefix=cursor, reason=reason)
+        log.take("commit", branch_id=root, tokens=list(output), prefix=cursor, reason=reason)
         row["last_commit_us"] = log.time
     row.update(reason=reason, extra=extra, matched=_json([pool[p]["node_id"] for p in matched]),
                output=output, output_tokens=len(output))
@@ -213,12 +216,22 @@ def _round(log, number, root, works, seen):
         row["misses"] += int(status == "miss")
         stage = "D" if result["more"] else "V"
 
+    confirmed = root + row["output"]
     remaining = set(pool)
     for _ in pool:
         e = log.take("retire")
         path = e["path"]
         _check(path in remaining and pool[path]["node_id"] == e["node_id"]
                and pool[path]["producer"] == e["producer"], "retired node")
+        if row["reason"] == "draft_uncovered":
+            expected = "request_stopped"
+        elif confirmed.startswith(path):
+            expected = "resolved"
+        elif path.startswith(confirmed):
+            expected = "round_closed"
+        else:
+            expected = "prefix_conflict"
+        _check(e["reason"] == expected, "retirement reason")
         remaining.remove(path)
     row["candidate_nodes"] = len(pool)
     produced = Counter()

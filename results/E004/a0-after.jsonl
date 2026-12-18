@@ -1,0 +1,11 @@
+{"changed": "prefix_conflict", "error": "inconsistent pool trace: retirement reason", "event": "retire", "field": "reason", "original": "resolved"}
+{"changed": null, "error": "malformed or incomplete pool trace: 'reason'", "event": "retire", "field": "reason", "original": "resolved"}
+{"changed": "", "error": "inconsistent pool trace: seq 36 expected verdict.branch_id='ab'", "event": "verdict", "field": "branch_id", "original": "ab"}
+{"changed": null, "error": "malformed or incomplete pool trace: 'branch_id'", "event": "verdict", "field": "branch_id", "original": "ab"}
+{"changed": "", "error": "inconsistent pool trace: seq 37 expected accept.branch_id='ab'", "event": "accept", "field": "branch_id", "original": "ab"}
+{"changed": null, "error": "malformed or incomplete pool trace: 'branch_id'", "event": "accept", "field": "branch_id", "original": "ab"}
+{"changed": "", "error": "inconsistent pool trace: seq 38 expected commit.branch_id='ab'", "event": "commit", "field": "branch_id", "original": "ab"}
+{"changed": null, "error": "malformed or incomplete pool trace: 'branch_id'", "event": "commit", "field": "branch_id", "original": "ab"}
+{"changed": true, "error": "inconsistent pool trace: duplicate selection or invalid row charge", "event": "select", "field": "rows", "original": 1}
+{"changed": 1.0, "error": "inconsistent pool trace: duplicate selection or invalid row charge", "event": "select", "field": "rows", "original": 1}
+{"changed": 2.0, "error": "inconsistent pool trace: duplicate selection or invalid row charge", "event": "select", "field": "rows", "original": 2}
