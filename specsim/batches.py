@@ -1,4 +1,6 @@
-"""Physical batches on the common Engine. Decisions run only on release."""
+"""Request admission and completion-driven batch scheduling on Engine.run."""
+
+from collections import deque
 
 from .batch_data import Member
 from .e001 import fixed_latency
@@ -7,40 +9,136 @@ from .policy import Plan, Work, label
 
 
 class BatchController:
-    def __init__(self, members, resources, registrations):
+    def __init__(self, members, mode, m, costs, resources, registrations):
         self.members = members
+        self.mode = mode
+        self.m = m
+        self.costs = costs
         self.resources = resources
         self.registrations = registrations
         self.step = 0
+        self.slots = {b: [None] * m for b in "AB"}
+        self.waiting = deque()
+        self.stopped = set()
         self.inputs = {}
-        self.active = []
+        self.ready = {}  # batch -> unconsumed D
+        self.gaps = {}
+        self.target = "A"
 
     def register(self, now, work):
         self.registrations.append(dict(t_us=now, work_id=work.id, stage=work.stage))
 
+    @property
+    def other(self):
+        return "B" if self.target == "A" else "A"
+
+    def group(self, batch):
+        return tuple(i for i in self.slots[batch] if i is not None)
+
+    def balance(self):
+        return len(self.group("B")) - len(self.group("A"))
+
     def initialize(self, engine):
         self.engine = engine
+        self.emit = engine.emit
+        self.emit("scenario", mode=self.mode, m=self.m, costs=self.costs, resources=self.resources,
+                  order=list(self.members))
         for rid, member in self.members.items():
-            engine.emit("arrival", request_id=rid, limit=member.limit)
+            self.emit("arrival", request_id=rid, **member.pool.settings)
             if member.limit:
-                self.active.append(rid)
+                self.waiting.append(rid)
+                self.emit("enqueue", request_id=rid)
             else:
-                engine.emit("stop", request_id=rid, prefix="", reason="limit")
-        self.advance()
+                self.stop(rid, "limit")
+        for _ in range(min(len(self.waiting), self.m * (1 if self.mode == "single" else 2))):
+            self.admit("A" if self.mode == "single" or self.balance() >= 0 else "B")
+        self.advance(())
 
-    def advance(self):
-        if not self.active:
-            self.engine.stopped = True
-            self.engine.emit("end")
+    def admit(self, batch):
+        if batch in self.ready:
+            raise ValueError("cannot join a prepared batch")
+        slot = self.slots[batch].index(None)
+        rid = self.waiting.popleft()
+        self.slots[batch][slot] = rid
+        self.emit("admit", request_id=rid, batch=batch, slot=slot, balance=self.balance())
+
+    def stop(self, rid, reason):
+        if rid in self.stopped:
+            raise ValueError("duplicate request stop")
+        self.stopped.add(rid)
+        self.emit("stop", request_id=rid, prefix=self.engine.requests[rid].prefix, reason=reason)
+        for batch, slots in self.slots.items():
+            if rid in slots:
+                slot = slots.index(rid)
+                slots[slot] = None
+                self.emit("recycle", request_id=rid, batch=batch, slot=slot, balance=self.balance())
+
+    def finish(self):
+        if self.gaps:
+            for rid, member in self.members.items():
+                if rid not in self.stopped:
+                    if member.prepared:
+                        self.emit("discard", request_id=rid, producer=member.prepared.producer,
+                                  selected=list(member.prepared.ids), reason="scenario_uncovered")
+                        member.prepared = None
+                        member.pool.live.clear()
+                        self.engine.requests[rid].pending.clear()
+                    self.stop(rid, self.gaps.get(rid, "scenario_uncovered"))
+            self.ready.clear()
+            self.waiting.clear()
+        if (self.inputs or self.ready or self.waiting or self.engine.occupied
+                or self.stopped != self.members.keys()):
+            raise RuntimeError("unfinished batch protocol")
+        self.engine.stopped = True
+        self.emit("end", covered=not self.gaps)
+
+    def advance(self, deps):
+        if not self.group(self.target):
+            self.finish()
             return
         self.step += 1
-        self.submit("D")
+        self.parallel = self.mode == "dual" and bool(self.group(self.other))
+        self.d_ready = self.v_done = self.y_done = None
+        self.verdicts = {}
+        self.deps = deps
+        prepared = self.target in self.ready
+        self.emit("step", target=self.target, draft=self.other if self.parallel else None,
+                  slots={b: list(slots) for b, slots in self.slots.items()},
+                  waiting=list(self.waiting), balance=self.balance(), prepared=prepared,
+                  producer=self.ready.get(self.target),
+                  fallback=self.mode == "dual" and not self.parallel and not prepared)
+        if self.mode == "ar":
+            self.submit("V", self.target, deps)
+        elif prepared:
+            self.send()
+        else:
+            self.submit("D", self.target, deps)
 
-    def submit(self, stage, deps=()):
-        self.engine.submit(Work(f"{self.step}.A.{stage}", stage, "A", tuple(self.active),
-                                deps, self.resources[stage], round_id=self.step))
+    def submit(self, stage, batch, deps):
+        work = Work(f"{self.step}.{batch}.{stage}", stage, batch, self.group(batch),
+                    tuple(dict.fromkeys(deps)), self.resources[stage], round_id=self.step)
+        self.engine.submit(work)
+        return work
+
+    def send(self):
+        deps = (*self.deps, self.ready[self.target])
+        if self.costs["X"]:
+            self.submit("X", self.target, deps)
+        else:
+            self.sent(deps)
+
+    def sent(self, deps):
+        producer = self.ready[self.target]
+        self.emit("sent", batch=self.target, producer=producer, recipients=list(self.group(self.target)))
+        self.submit("V", self.target, (*deps, producer))
+        if self.parallel:
+            self.submit("D", self.other, deps)
 
     def start(self, work):
+        if work.members != self.group(work.batch):
+            raise ValueError("batch membership changed before dispatch")
+        if work.stage in ("X", "Y"):
+            return dict(source=self.ready[work.batch] if work.stage == "X" else self.verification.id)
         frozen = []
         for rid in work.members:
             member = self.members[rid]
@@ -48,41 +146,113 @@ class BatchController:
             if work.stage == "D":
                 frozen.append(member.draft_input(state, work))
             else:
-                frozen.append(member.verification_input(state, work))
+                bound = member.verification_input(state, work, ar=self.mode == "ar")
+                if bound["producer"] != self.ready.get(work.batch):
+                    raise ValueError("foreign draft")
+                frozen.append(bound)
         self.inputs[work.id] = tuple(frozen)
         if work.stage == "D":
             return dict(inputs=[s.record() for s in frozen])
         return dict(inputs=frozen, rows=sum(i["rows"] for i in frozen))
 
-    def complete(self, batch):
-        work, = batch
-        engine = self.engine
+    def gap(self, work, rid, reason, prefix):
+        self.gaps[rid] = reason
+        self.emit("gap", work, request_id=rid, reason=reason, confirmed=prefix, offset=len(prefix))
+
+    def drafted(self, work):
         for rid, snapshot in zip(work.members, self.inputs.pop(work.id), strict=True):
             member = self.members[rid]
-            state = engine.requests[rid]
-            if work.stage == "D":
-                if member.publish(state, work, snapshot, engine.emit) == "draft_uncovered":
-                    raise ValueError("draft_uncovered")
+            status = member.publish(self.engine.requests[rid], work, snapshot, self.emit)
+            if status == "draft_uncovered":
+                self.gap(work, rid, status, snapshot.prefix)
+        if all(self.members[rid].prepared for rid in work.members):
+            self.ready[work.batch] = work.id
+            self.emit("prepared", work)
+        if work.batch == self.target:
+            if self.gaps:
+                self.finish()
             else:
-                verdict = member.verify(state, work, snapshot, engine.emit)
-                reason = member.commit(state, work, verdict, engine.emit)
-                if reason:
-                    self.active.remove(rid)
-                    engine.emit("stop", request_id=rid, prefix=state.prefix, reason=reason)
-        if work.stage == "D":
-            self.submit("V", (work.id,))
+                self.send()
         else:
-            self.advance()
+            self.d_ready = self.engine.env.now
+            self.parallel_id = work.id
+
+    def verified(self, work):
+        self.verification = work
+        self.v_done = self.engine.env.now
+        for rid, snapshot in zip(work.members, self.inputs.pop(work.id), strict=True):
+            state = self.engine.requests[rid]
+            result = self.members[rid].verify(state, work, snapshot, self.emit)
+            self.verdicts[rid] = result
+            if result.reason == "target_uncovered":
+                confirmed = result.accepted[-1] if result.accepted else state.prefix
+                self.gap(work, rid, result.reason, confirmed)
+        if self.mode != "ar":
+            del self.ready[work.batch]
+        if self.mode != "ar" and self.costs["Y"]:
+            self.submit("Y", self.target, (work.id,))
+        else:
+            self.returned(work)
+
+    def returned(self, work):
+        self.y_done = self.engine.env.now
+        self.return_id = work.id
+        if self.mode != "ar":
+            self.emit("returned", batch=self.target, source=self.verification.id,
+                      recipients=list(work.members))
+
+    def complete(self, batch):
+        # Called once after Engine releases every resource ending at this tick.
+        for work in batch:
+            if work.stage == "D":
+                self.drafted(work)
+            elif work.stage == "X":
+                self.sent((work.id,))
+            elif work.stage == "V":
+                self.verified(work)
+            else:
+                self.returned(work)
+        if self.y_done is not None and (not self.parallel or self.d_ready is not None):
+            self.synchronize()
+
+    def synchronize(self):
+        work = self.verification
+        self.emit("sync", target=self.target, verification=work.id, v_done_us=self.v_done,
+                  y_done_us=self.y_done if self.mode != "ar" else None, d_ready_us=self.d_ready)
+        for rid in work.members:
+            state = self.engine.requests[rid]
+            reason = self.members[rid].commit(state, work, self.verdicts[rid], self.emit)
+            if reason:
+                self.stop(rid, reason)
+        if self.gaps:
+            self.finish()
+            return
+        deps = (self.return_id, self.parallel_id) if self.parallel else (self.return_id,)
+        old = self.target
+        if self.group(self.other):
+            self.target = self.other
+            self.emit("swap", previous=old, target=self.target, balance=self.balance())
+        while self.waiting and None in self.slots[old]:
+            self.admit(old)
+        self.advance(deps)
 
 
-def simulate(requests, *, mode="single", m=1, d=2, v=5, case_id="batch", registrations=None):
-    if mode != "single" or type(m) is not int or m <= 0:
-        raise ValueError("expected single batch of positive capacity")
+def simulate(requests, *, mode="single", m=1, d=2, v=5, x=0, y=0, shared=False, reverse=False,
+             case_id="batch", registrations=None):
+    if mode not in ("single", "serial", "dual", "ar") or type(m) is not int or m <= 0:
+        raise ValueError("expected a supported mode and positive capacity")
     ids = tuple(label(r["id"], "id") for r in requests)
-    if len(set(ids)) != len(ids) or sum(bool(r["limit"]) for r in requests) > m:
-        raise ValueError("duplicate request ID or capacity exceeded")
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate request ID")
+    if any(type(t) is not int or t < 0 for t in (d, v, x, y)) or not d or not v:
+        raise ValueError("expected positive compute and nonnegative transfer durations")
+    if type(shared) is not bool or type(reverse) is not bool:
+        raise ValueError("expected boolean resource and registration flags")
     members = {r["id"]: Member(r) for r in requests}
-    resources = {"D": "draft", "V": "verify"}
-    ctl = BatchController(members, resources, [] if registrations is None else registrations)
+    resources = dict(D="compute" if shared else "draft", V="compute" if shared else "verify",
+                     X="link", Y="link")
+    costs = dict(D=d, V=v, X=x, Y=y)
+    ctl = BatchController(members, mode, m, costs, resources,
+                          [] if registrations is None else registrations)
     plan = Plan(ids, {rid: () for rid in ids}, {}, (), None, None, {})
-    return Engine(case_id, plan, fixed_latency({"D": d, "V": v}), None, [], controller=ctl).run()
+    return Engine(case_id, plan, fixed_latency(costs), None, [], controller=ctl, reverse=reverse).run()
