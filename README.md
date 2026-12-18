@@ -2,6 +2,19 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E004 多请求与双批流水
+
+[任务书](docs/tasks/SpecSim-E004.md) · [论文、假设与手算](docs/design/E004.md) · [配置](experiments/E004/cases.json) · [实验报告](reports/E004.md) · [原始事件与统计](results/E004/)
+
+完整克隆或解压审查包后，在根目录执行 `bash experiments/E004/reproduce.sh`。使用 uv 和两套新环境，复跑全部测试、18 份历史稳定文件、A0 探针和 6 份 E004 稳定文件。只跑本轮可在下方锁定环境内执行以下命令。
+
+```bash
+python -m pytest -q -W error
+python -m specsim.e004 --config experiments/E004/cases.json --output-dir runs/e004-replay
+```
+
+一个 trial 内所有请求共用 Engine.run。输入按 workload 列表顺序入队。修改配置副本中的 m 可改变每批容量，d、v 为每个物理批的正整数 µs，x、y 为非负传输时间，shared 让 D、V 争用同一设备。策略 serial 和 dual 使用同一组输入，ar 每步只验证一位。按 case_id 将 events.jsonl 分组，交给 [replay](specsim/batch_stats.py) 复算工作、调度步、请求和全局汇总。注册顺序单列，判决与可见提交分别看 verdict 和 commit。合成数据不能外推 GPU 速度。
+
 ## E003.5 起草方法的可扩展性
 
 [任务书](docs/tasks/SpecSim-E003.5.md) · [接口与事前手算](docs/design/E003.5.md) · [输入](experiments/E003.5/cases.json) · [实验报告](reports/E003.5.md) · [原始事件和四张表](results/E003.5/)
