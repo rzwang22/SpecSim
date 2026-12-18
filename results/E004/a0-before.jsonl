@@ -1,0 +1,11 @@
+{"changed": "prefix_conflict", "error": null, "event": "retire", "field": "reason", "original": "resolved"}
+{"changed": null, "error": null, "event": "retire", "field": "reason", "original": "resolved"}
+{"changed": "", "error": null, "event": "verdict", "field": "branch_id", "original": "ab"}
+{"changed": null, "error": null, "event": "verdict", "field": "branch_id", "original": "ab"}
+{"changed": "", "error": null, "event": "accept", "field": "branch_id", "original": "ab"}
+{"changed": null, "error": null, "event": "accept", "field": "branch_id", "original": "ab"}
+{"changed": "", "error": null, "event": "commit", "field": "branch_id", "original": "ab"}
+{"changed": null, "error": null, "event": "commit", "field": "branch_id", "original": "ab"}
+{"changed": true, "error": null, "event": "select", "field": "rows", "original": 1}
+{"changed": 1.0, "error": null, "event": "select", "field": "rows", "original": 1}
+{"changed": 2.0, "error": null, "event": "select", "field": "rows", "original": 2}
