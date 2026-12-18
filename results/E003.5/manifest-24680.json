@@ -1,0 +1,36 @@
+{
+  "source": "synthetic",
+  "time_unit": "us",
+  "eos": "␃",
+  "code_sha": "fc25dd71ac3982ae8653b97cd7c7ab1d5033b3b5",
+  "dirty": false,
+  "input": "experiments/E003.5/cases.json",
+  "input_sha256": "18e84eb5e5fbec5f4c46dd6b6609e736998668f494fa57da8eeebf037a4d5834",
+  "command": "python -m specsim.e035 --config experiments/E003.5/cases.json --output-dir runs/E003.5",
+  "python": "3.12.13",
+  "dependencies": {
+    "simpy": "4.1.2",
+    "pytest": "9.2.0",
+    "iniconfig": "2.3.1",
+    "packaging": "26.4",
+    "pluggy": "1.7.0",
+    "pygments": "2.21.0",
+    "setuptools": "84.2.1",
+    "wheel": "0.48.0"
+  },
+  "simulation_and_summary_wall_ns": 7830959,
+  "pythonhashseed": "24680",
+  "determinism": "one SimPy clock per case, serial, path-sorted publication, greedy, no sampling",
+  "events": 970,
+  "works": 85,
+  "nodes": 86,
+  "rounds": 44,
+  "requests": 31,
+  "sha256": {
+    "events.jsonl": "8942097ae993f140dc5d194cc58644929b23a6479d70d6ef42fc2e329118935a",
+    "nodes.csv": "bff7cc5331669aa4bba4c962e3eb47ce894fa33211bdd015a6671470abad12ea",
+    "requests.csv": "7d1e3db575c9b7661d217ab146c35dd4c9309575c185f0a66d353ee7c9809453",
+    "rounds.csv": "072221fa43002ebf22f44a9e157287fd113069d3f17c9b16869051d8bbb208fc",
+    "works.csv": "6dcde64589a14103b4c46a5fee39bc85be842886a4544ac1ad17d05a2b2a8dc2"
+  }
+}

@@ -2,6 +2,19 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E003.5 起草方法的可扩展性
+
+[任务书](docs/tasks/SpecSim-E003.5.md) · [接口与事前手算](docs/design/E003.5.md) · [输入](experiments/E003.5/cases.json) · [实验报告](reports/E003.5.md) · [原始事件和四张表](results/E003.5/)
+
+从仓库根执行 `bash experiments/E003.5/reproduce.sh` 可创建两个新环境，复跑全套测试、身份探针和全部历史与本轮稳定数据。需要 uv 与锁定依赖，保留脚本打印的临时输出目录。仅运行新实验时，按下方安装步骤激活环境，再执行以下命令。
+
+```bash
+python -m pytest -q -W error
+python -m specsim.e035 --config experiments/E003.5/cases.json --output-dir runs/e035-replay
+```
+
+新串行协议在一个请求内允许一次 D 产生零至多个节点。可在配置副本中独立修改 `selection`、`budget`、`draft_us`。例如 C3-other 保留候选表，把首轮选择改为 `["a","ab","ax"]` 可复查纠正与叶后补位的区别。根占一行，表中路径相对初始 prompt，输出限额包含 ␃。按 case_id 将 JSONL 分组，调用 [replay](specsim/pool_stats.py) 可仅从事件复算占用、节点分类、轮和请求。新起草器按[注册表](specsim/drafters.py)接入，或向 [run_pool](specsim/proposals.py) 注入。仅支持 CPU 确定性合成时延，新候选池不接异步和窗口协议。
+
 ## E003-R1 停止、取消和统计边界
 
 [修订单](docs/tasks/SpecSim-E003-R1.md) · [修订报告与完整复现](reports/E003-R1.md) · [修复前后合成记录](results/E003-R1/)
