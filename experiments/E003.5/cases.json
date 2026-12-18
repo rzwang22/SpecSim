@@ -1,0 +1,39 @@
+{
+  "defaults": {"max_depth": 3, "capacity": 5, "budget": 4, "draft_us": 2, "verify_us": 5},
+  "tables": {
+    "step": {"": "a", "a": "b", "ab": "c"},
+    "block": {"": "abc"},
+    "fork": {"": ["a", "ab", "abc", "ax", "axx"], "ab": ["abc", "abcd"], "abc": ["abcd"], "axq": ["axqr"]},
+    "reordered": {"": ["a", "ax", "axx", "ab", "abc"], "ab": ["abc", "abcd"], "abc": ["abcd"], "axq": ["axqr"]}
+  },
+  "cases": [
+    {"id": "C1-ar", "method": "ar", "limit": 4, "private_target": "abcd"},
+    {"id": "C1-step", "method": "step", "table_name": "step", "limit": 4, "private_target": "abcd"},
+    {"id": "C1-block", "method": "block", "table_name": "block", "limit": 4, "private_target": "abcd"},
+    {"id": "C1-equal", "method": "block", "table_name": "block", "limit": 4, "draft_us": 6, "private_target": "abcd"},
+    {"id": "C1-first", "method": "block", "table": {"": "xbc", "a": "bcd"}, "limit": 4, "private_target": "abcd"},
+    {"id": "C1-middle", "method": "block", "table": {"": "axc", "ab": "cd"}, "limit": 4, "private_target": "abcd"},
+    {"id": "C1-eos", "method": "block", "table": {"": "a␃x"}, "limit": 2, "private_target": "a␃x"},
+    {"id": "C1-last", "method": "step", "table_name": "step", "limit": 1, "private_target": "ab"},
+    {"id": "C1-short", "method": "block", "table_name": "block", "limit": 2, "private_target": "abc"},
+    {"id": "C1-step-gap", "method": "step", "table": {"": "a"}, "limit": 3, "private_target": "abc"},
+    {"id": "C1-block-gap", "method": "block", "table": {"": "ab"}, "limit": 3, "private_target": "abc"},
+    {"id": "C1-target-gap", "method": "block", "table_name": "block", "limit": 4, "private_target": "ab"},
+    {"id": "C1-zero", "method": "block", "table_name": "block", "limit": 0, "private_target": "abcd"},
+    {"id": "C2-miss", "method": "ngram", "prompt": "pq", "limit": 1, "private_target": "r"},
+    {"id": "C2-one", "method": "ngram", "prompt": "abXab", "limit": 2, "private_target": "Xq"},
+    {"id": "C2-two", "method": "ngram", "prompt": "abXYab", "limit": 3, "private_target": "XYq"},
+    {"id": "C2-three", "method": "ngram", "prompt": "abXYZab", "limit": 4, "private_target": "XYZq"},
+    {"id": "C2-history", "method": "ngram", "prompt": "abXYa", "limit": 4, "private_target": "bXYq"},
+    {"id": "C2-nearest", "method": "ngram", "prompt": "abXabYZab", "limit": 4, "private_target": "YZ␃"},
+    {"id": "C2-repeat", "method": "ngram", "prompt": "aaaaa", "limit": 2, "private_target": "ax"},
+    {"id": "C2-short", "method": "ngram", "prompt": "a", "limit": 1, "private_target": "s"},
+    {"id": "C3-chain", "method": "tree", "table_name": "fork", "selection": {"": ["a", "ab", "abc"]}, "limit": 4, "private_target": "abcd"},
+    {"id": "C3-other", "method": "tree", "table_name": "fork", "selection": {"": ["a", "ax", "axx"]}, "limit": 4, "private_target": "abcd"},
+    {"id": "C3-siblings", "method": "tree", "table_name": "fork", "selection": {"": ["a", "ab", "ax"]}, "limit": 4, "private_target": "abcd"},
+    {"id": "C3-reverse", "method": "tree", "table_name": "reordered", "selection": {"": ["a", "ab", "ax"]}, "limit": 4, "private_target": "abcd"},
+    {"id": "C3-right", "method": "tree", "table_name": "fork", "selection": {"": ["a", "ab", "ax"]}, "limit": 4, "private_target": "axqr"},
+    {"id": "C3-target-gap", "method": "tree", "table_name": "fork", "selection": {"": ["a", "ab", "ax"]}, "limit": 4, "private_target": "a"},
+    {"id": "C3-many-last", "method": "tree", "table": {"": ["x", "y", "z"]}, "limit": 1, "private_target": "y"}
+  ]
+}
