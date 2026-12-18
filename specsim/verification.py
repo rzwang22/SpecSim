@@ -36,3 +36,38 @@ class TargetVerifier:
                 return Verdict(tuple(matched), stream[i], "correction" if has_child else "leaf")
             matched.append(path)
         return Verdict(tuple(matched), "", "matched" if self._single else "exhausted")
+
+
+EOS = "␃"  # One reserved code point (U+2403), counted like any other token.
+
+
+class GreedyVerifier:
+    """Read a target position only when a just-finished call requires it."""
+
+    def __init__(self, target, limit):
+        if not isinstance(target, str):
+            raise ValueError("expected a target string")
+        self._target = target
+        self._limit = limit
+
+    def __call__(self, rid, prefix, selected):
+        matched = []
+        cursor = len(prefix)
+        for path in selected:
+            if path[:-1] != (matched[-1] if matched else prefix):
+                raise ValueError("non-contiguous draft chain")
+            token = self._target[cursor:cursor + 1]
+            if not token:
+                return Verdict(tuple(matched), "", "target_uncovered")
+            if path[-1] != token:
+                return Verdict(tuple(matched), token, "correction")
+            matched.append(path)
+            cursor += 1
+            if token == EOS or cursor == self._limit:
+                return Verdict(tuple(matched), "", "accepted")
+
+        # An empty chain is one AR step. A full nonempty chain earns one bonus.
+        token = self._target[cursor:cursor + 1]
+        if not token:
+            return Verdict(tuple(matched), "", "target_uncovered")
+        return Verdict(tuple(matched), token, "bonus" if matched else "ar")

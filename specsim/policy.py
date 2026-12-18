@@ -14,6 +14,26 @@ class Work:
     resource: str
     parent: str = ""
     token: str = ""
+    round_id: int | None = None
+    verify_paths: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True)
+class Observation:
+    """The complete public input to a serial decision after settlement."""
+    now_us: int
+    request_id: str
+    prefix: str
+    candidates: tuple[str, ...]
+    remaining: int
+    round_id: int
+    previous_id: str | None
+    outcome: str | None
+
+
+@dataclass(frozen=True)
+class Stop:
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -25,6 +45,10 @@ class Plan:
     selection: dict[str, tuple[str, ...]] | None
     budget_rows: int | None
     consumes: dict[str, dict[str, str]]  # verification -> request -> draft ID
+
+    @classmethod
+    def empty_request(cls, rid):
+        return cls((rid,), {rid: ()}, {}, (), None, None, {})
 
 
 def verification_sources(work, raw, jobs):

@@ -24,7 +24,7 @@ def draft_table(pattern):
     return table
 
 
-@pytest.mark.parametrize("target", map("".join, product(ALPHABET, repeat=3)))
+@pytest.mark.parametrize("target", list(map("".join, product(ALPHABET, repeat=3))))
 @pytest.mark.parametrize("limit", range(4))
 def test_short_streams_against_independent_token_oracle(target, limit):
     # Take the public window first. A terminal token in its last slot still wins.

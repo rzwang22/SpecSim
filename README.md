@@ -1,6 +1,21 @@
 # SpecSim
 
-SpecSim 是一个小型投机解码离散事件仿真器。当前范围是 [E001 任务书](docs/tasks/SpecSim-E001.md) 的 10 个 CPU 合成配置。它能检查两批工作的排队和重叠、候选父子关系、拒绝后的迟到工作，以及固定验证行数下的路径结算。所有虚拟时间均为整数微秒。结果只用于验证指定输入上的执行语义。
+SpecSim 是一个小型投机解码离散事件仿真器。E002 在同一执行核心上运行纯 AR 和固定 K 链式贪心投机。每次结算只按已知信息派生下一项工作。时间为整数微秒，数据为 CPU 上的确定性合成输入。未做真实设备性能校准。
+
+## E002 动态解码
+
+[任务书](docs/tasks/SpecSim-E002.md) · [配置与设计](docs/design/E002.md) · [输入](experiments/E002/cases.json) · [报告](reports/E002.md) · [事件、按轮与按请求汇总](results/E002/)
+
+安装后，从根目录执行以下两条命令。第一条运行所有历史与本轮测试，第二条对配置中的每组输入分别运行 AR 和 SD。输出目录须为新目录。
+
+```bash
+python -m pytest -q
+python -m specsim.e002 --config experiments/E002/cases.json --output-dir runs/e002-replay
+```
+
+修改配置副本中的 k、limit 或 duration_us 可改变策略与模拟时延。更换 private_target 时要为新近可达的已提交前缀补全草稿表。␃ 表示一个 EOS，计入输出与上限。5 个有意缺少回放信息的运行单列为未覆盖，详见报告。旧版的静态参数修改示例见下文。
+
+## E001 静态实验与 R1
 
 [先验预测和依据](docs/design/E001.md) · [合成输入](experiments/E001/cases.json) · [独立手算测试](tests/) · [实验报告](reports/E001.md) · [原始结果](results/E001/)
 
@@ -8,7 +23,7 @@ SpecSim 是一个小型投机解码离散事件仿真器。当前范围是 [E001
 
 R1 将工作终止和草稿可用性分开检查。单位置验证可用 `"consumes":{"R":"D"}` 绑定同请求的直接起草前驱。旧格式按请求推断唯一的直接起草前驱，显式 `"consumes":{}` 只保留顺序约束。详见[依赖规则](docs/design/E001.md#e001-r1-后继工作的输入有效性)。激活环境后可用 `python -m pytest -q tests/test_r1.py` 单独复查修订。
 
-## 从空环境复现
+## 从空环境安装和复现
 
 从仓库根执行。支持 Python 3.11+，本轮实跑版本由 `.python-version` 固定为 CPython 3.12.13。使用 uv，锁文件含运行、构建和测试依赖及哈希，SimPy 4.1.2、pytest 9.2.0。无需 GPU 或外部推理服务。
 
@@ -19,6 +34,12 @@ uv pip install --require-hashes -r requirements.lock
 uv pip install --no-deps --no-build-isolation -e .
 uv pip check
 python -m pytest -q
+python -m specsim.e002 --config experiments/E002/cases.json --output-dir runs/e002-r1
+python -m specsim.e002 --config experiments/E002/cases.json --output-dir runs/e002-r2
+for file in events.jsonl requests.csv rounds.csv; do
+  cmp "runs/e002-r1/$file" "runs/e002-r2/$file"
+  cmp "runs/e002-r1/$file" "results/E002/$file"
+done
 python -m specsim.e001 --config experiments/E001/cases.json --output-dir runs/e001-r1
 python -m specsim.e001 --config experiments/E001/cases.json --output-dir runs/e001-r2
 cmp runs/e001-r1/events.jsonl runs/e001-r2/events.jsonl
@@ -27,9 +48,9 @@ cmp runs/e001-r1/events.jsonl results/E001/events.jsonl
 cmp runs/e001-r1/summary.csv results/E001/summary.csv
 ```
 
-已有相应环境时直接激活。每条实验命令独立运行全部配置，输出目录必须未创建。重复复现可将 r1、r2 换成 r3、r4。已装相同 Python 的环境也可用 `python -m venv .venv`，激活后以 `python -m pip` 替代 `uv pip`。只比较事件和汇总，清单另存启动时的 Git 版本、命令与墙钟。解压审查包时无 Git 元数据，重跑清单的版本字段为空，归档版本见包内说明。
+已有相应环境时直接激活。每条实验命令独立运行对应实验的全部配置，输出目录必须未创建。重复复现可将 r1、r2 换成 r3、r4。已装相同 Python 的环境也可用 `python -m venv .venv`，激活后以 `python -m pip` 替代 `uv pip`。只比较事件和汇总，清单另存启动时的 Git 版本、命令与墙钟。解压审查包时无 Git 元数据，重跑清单的版本字段为空，归档版本见包内说明。
 
-### 改一个输入
+### 改一个 E001 输入
 
 下面在忽略目录中产生独立配置，改变验证时延与目标流，不覆盖正式数据。
 
@@ -49,7 +70,7 @@ PY
 python -m specsim.e001 --config runs/custom.json --output-dir runs/custom-01
 ```
 
-## 审查入口
+## E001 审查入口
 
 - [policy.py](specsim/policy.py) 检查静态工作图、含根预算和选中树。只传公开字段。替换策略时构造新的 Plan，排队规则在 priority。
 - [engine.py](specsim/engine.py) 管理单个 SimPy 环境、容量为 1 的资源占用表和同刻结算。每个工作一次 timeout。时延函数接受 Work 并返回正整数。
@@ -61,4 +82,4 @@ python -m specsim.e001 --config runs/custom.json --output-dir runs/custom-01
 
 ## 协作和版本
 
-自 E001-R1 起，唯一授权目标为用户已设为 Public 的 [rzwang22/SpecSim](https://github.com/rzwang22/SpecSim)。历史任务书与报告保留原有记录。按 [AGENTS.md](AGENTS.md) 核实实际推送地址、账号、可见性和起始版本。main 保留初始化基线，E001 修订在 exp/e001 追加。只暂存本轮可公开的研究代码、文档与脱敏合成结果。排除凭证、私有 trace、未公开数据和独立审查或盲测材料。检查差异与待推送提交，复跑回归并显式推送实验分支。使用 git ls-remote 核对完整 SHA，每轮从提交导出仓库外的审查包。不更改可见性、不强推、不合并，交付后等待研究者审查。
+自 E001-R1 起，唯一授权目标为用户已设为 Public 的 [rzwang22/SpecSim](https://github.com/rzwang22/SpecSim)。历史任务书与报告保留原有记录。按 [AGENTS.md](AGENTS.md) 核实实际推送地址、账号、可见性和起始版本。main 保留初始化基线，E001 修订在 exp/e001 追加。E002 从审核通过的 d6089a67daf8db02c2a34e50d04144a3152bb261 创建 exp/e002。只暂存本轮可公开的研究代码、文档与脱敏合成结果。排除凭证、私有 trace、未公开数据和独立审查或盲测材料。检查差异与待推送提交，复跑回归并显式推送实验分支。使用 git ls-remote 核对完整 SHA，每轮从提交导出仓库外的审查包。不更改可见性、不强推、不合并，交付后等待研究者审查。
