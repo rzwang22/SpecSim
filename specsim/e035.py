@@ -22,13 +22,12 @@ def fixed_selection(selection):
     if not isinstance(selection, dict):
         raise ValueError("expected prefix-to-paths selection")
 
-    def select(nodes):
-        root = next(n.path[:-1] for n in nodes if n.parent_id is None)
+    def select(root, nodes):
         if root not in selection:
-            return select_all(nodes)
+            return select_all(root, nodes)
         paths = selection[root]
         ids = {n.path: n.node_id for n in nodes}
-        if not isinstance(paths, (list, tuple)) or any(p not in ids for p in paths):
+        if not isinstance(paths, (list, tuple)) or any(not isinstance(p, str) or p not in ids for p in paths):
             raise ValueError("selection includes unknown path")
         return tuple(ids[p] for p in sorted(paths))
 

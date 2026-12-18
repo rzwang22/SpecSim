@@ -21,7 +21,8 @@ def test_partial_use_and_publication_barrier():
         reads.append((events[-1]["t_us"], snapshot.prefix, snapshot.nodes))
         return fork(snapshot)
 
-    def select(nodes):
+    def select(root, nodes):
+        assert root == ""
         assert len(nodes) == 3
         assert sum(e["event"] == "pending" for e in events) == 3
         return tuple(n.node_id for n in nodes)
@@ -91,7 +92,8 @@ def test_illegal_group_is_charged_but_never_partly_published(fault):
 def test_invalid_selection_cannot_start_verification(choice):
     events = []
 
-    def selector(nodes):
+    def selector(root, nodes):
+        assert root == ""
         ids = {n.path: n.node_id for n in nodes}
         return {"unknown": ("wrong",), "duplicate": (ids["a"],) * 2,
                 "parent": (ids["ab"],), "budget": tuple(ids.values())}[choice]
@@ -119,7 +121,7 @@ def test_reject_unsupported_protocol_before_dispatch(protocol):
 @pytest.mark.parametrize("fault", ["source", "accept", "selection", "cost", "release", "read"])
 def test_corrupt_stream_rejected(fault):
     stream = deepcopy(run_pool(drafter=fork, target="abc", limit=3,
-                               selector=lambda ns: tuple(n.node_id for n in ns if n.path != "ax")))
+                               selector=lambda root, ns: tuple(n.node_id for n in ns if n.path != "ax")))
 
     def first(name):
         return next(e for e in stream if e["event"] == name)
@@ -148,7 +150,7 @@ def test_old_path_can_become_root_via_ar():
             return paths_result(s, ("a", "ab", "abc"))
         return DraftResult("miss")
 
-    events = run_pool(drafter=draft, selector=lambda ns: (ns[0].node_id,),
+    events = run_pool(drafter=draft, selector=lambda root, ns: (ns[0].node_id,) if ns else (),
                       target="abcd", limit=4)
     assert [e["snapshot"]["prefix"] for e in events
             if e["event"] == "draft_read"] == ["", "ab", "abc"]
@@ -218,7 +220,20 @@ def test_result_cannot_claim_a_gap_with_published_nodes(status):
 
 def test_empty_selection_cannot_accept_unselected_nodes():
     events = run_pool(drafter=None, initial=("a", "ab"), target="ab", limit=2,
-                      selector=lambda nodes: (), budget=1)
+                      selector=lambda root, nodes: (), budget=1)
     _, nodes, _, totals = replay(events)
     assert totals["ar_tokens"] == 2 and totals["accepted"] == 0
     assert [n["status"] for n in nodes] == ["unselected", "unselected"]
+
+
+def test_replay_rejects_unselected_match_even_when_selection_and_start_agree():
+    stream = run_pool(drafter=fork, target="abc", limit=3,
+                      selector=lambda root, ns: tuple(n.node_id for n in ns if n.path != "ax"))
+    x = next(e["node_id"] for e in stream if e["event"] == "pending" and e["path"] == "ax")
+    for e in stream:
+        if e["stage"] == "V" and e["event"] in ("select", "start"):
+            e["selected"][-1] = x
+            if e["event"] == "start":
+                e["paths"][-1] = "ax"
+    with pytest.raises(ValueError, match="verdict"):
+        replay(stream)

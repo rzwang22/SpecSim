@@ -148,11 +148,15 @@ class PoolPolicy:
         if self.draft and (view.outcome == "more" or (not view.nodes and view.outcome != "miss")):
             parent = view.nodes[-1].path if view.nodes else view.prefix
             return Work(f"{batch}.D{len(view.nodes)+1}", "D", parent=parent, **common)
-        selected = self.selector(view.nodes) if view.nodes and view.outcome != "miss" else ()
-        return Work(f"{batch}.V", "V", selected=tuple(selected), **common)
+        # Even an empty pool must reject explicit references to absent nodes.
+        available = () if view.outcome == "miss" else view.nodes
+        selected = tuple(self.selector(view.prefix, available))
+        if selected and not available:
+            raise ValueError("unknown selection on empty pool")
+        return Work(f"{batch}.V", "V", selected=selected, **common)
 
 
-def select_all(nodes):
+def select_all(root, nodes):
     return tuple(n.node_id for n in nodes)
 
 

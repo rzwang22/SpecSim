@@ -42,11 +42,12 @@ class _Reader:
     def take(self, kind, **fields):
         e = self.events.popleft()
         self.seq += 1
+        _check(e["event"] == kind, f"seq {self.seq} expected {kind}, got {e['event']}")
         _check(type(e["t_us"]) is int, "clock")
         if kind == "complete":
             self.time = e["t_us"]
         expected = self.identity | self.work | fields
-        expected.update(event=kind, seq=self.seq, t_us=self.time,
+        expected.update(seq=self.seq, t_us=self.time,
                         members=[self.identity["request_id"]])
         for key, value in expected.items():
             _check(e[key] == value, f"seq {self.seq} expected {kind}.{key}={value!r}")
@@ -190,6 +191,7 @@ def _round(log, number, root, works, seen):
     while True:
         work, inputs = _call(log, row, pool, works, stage)
         if work["stage"] == "V":
+            _check(not row["misses"] or not inputs["paths"], "miss requires AR")
             work["accepted"] = _verify(log, row, pool, inputs["paths"])
             work["result"] = row["reason"]
             break
