@@ -25,6 +25,8 @@ class TargetVerifier:
         if not stream.startswith(prefix):
             raise ValueError("committed prefix conflicts with verifier input")
         if self._single:
+            if len(prefix) == len(stream):
+                raise ValueError(f"target replay exhausted for {rid}")
             stream = stream[:len(prefix) + 1]
         matched = []
         for i in range(len(prefix), len(stream)):

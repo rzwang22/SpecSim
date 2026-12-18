@@ -9,6 +9,7 @@ from .policy import Work
 class Request:
     rid: str
     prefix: str = ""
+    prefix_producer: str | None = None
     # Path -> producing draft ID. Initial candidates have no producer.
     pending: dict[str, str | None] = field(default_factory=dict)
     retired: dict[str, str | None] = field(default_factory=dict)
@@ -21,11 +22,14 @@ class Request:
             raise ValueError(f"{work.id} has no live parent")
         self.drafts[work.id] = work
 
-    def lose_output(self, work):
+    def lose_output(self, work, *, started=True):
         """Record even a never-published output, without erasing a live path."""
         path = work.parent + work.token
         if path != self.prefix and path not in self.pending:
-            self.retired[path] = work.id
+            if started:
+                self.retired[path] = work.id
+            else:
+                self.retired.setdefault(path, work.id)
 
     def publish(self, work, emit):
         path = work.parent + work.token
@@ -57,7 +61,8 @@ class Request:
             return
         emit("commit", work, **context, tokens=list(self.prefix[len(old):]),
              prefix=self.prefix, reason=verdict.reason)
-        self.retired[old] = None
+        self.retired[old] = self.prefix_producer
+        self.prefix_producer = self.pending.get(self.prefix) if not verdict.extra else None
         for path in sorted(self.pending):
             if path.startswith(self.prefix) and len(path) > len(self.prefix):
                 continue

@@ -113,7 +113,7 @@ class Engine:
                 if producer in self.canceled:
                     reason = "dependency_canceled"
                 if work.stage == "D":
-                    self.requests[rid].lose_output(work)
+                    self.requests[rid].lose_output(work, started=False)
                 del self.ready[key]
                 self.canceled.add(key)
                 self.emit("cancel", work, request_id=rid, path=path, producer=producer,
@@ -140,7 +140,12 @@ class Engine:
             del self.ready[key]
             self.occupied[work.resource] = key
             starts[key] = duration
-            self.emit("start", work, duration_us=duration)
+            audit = {}
+            for rid, producer in self.plan.consumes[work.id].items():
+                prefix, paths = self.snapshots[key][rid]
+                if sum(p[:-1] == prefix for p in self.requests[rid].pending) > 1:
+                    audit[rid] = dict(producer=producer, path=paths[0])
+            self.emit("start", work, duration_us=duration, **({"inputs": audit} if audit else {}))
         # Change actual SimPy registration without changing queue arbitration.
         for key in self.plan.registration:
             if key in starts:
