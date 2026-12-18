@@ -1,0 +1,40 @@
+{
+  "async": {
+    "targets": {"accept": "ab", "reject": "zx", "eos": "␃"},
+    "old_us": [2000, 3000, 5000],
+    "verify_us": 3000, "restart_us": 1000,
+    "drafts": {"": "ab", "a": "b", "z": "x"}
+  },
+  "duration_us": {"D": 1000, "V": 3000},
+  "draft_tables": {
+    "figure": {
+      "": "a", "a": "b", "ab": "c",
+      "X": "d", "Xd": "e", "Xde": "f",
+      "Xdef": "g", "Xdefg": "h", "Xdefgh": "i",
+      "Xdefghi": "j", "Xdefghij": "k", "Xdefghijk": "l",
+      "XdefghY": "m", "XdefghYm": "n", "XdefghYmn": "o",
+      "XdefZ": "h", "XdefZh": "Y", "XdefZhY": "␃"
+    },
+    "chain": {"": "a", "a": "b", "ab": "c", "abc": "d", "abcd": "e", "abcde": "f", "abcdef": "g", "abcdefg": "h"},
+    "early": {"": "␃", "a": "b", "ab": "c"},
+    "eos": {"": "a", "a": "␃"},
+    "gap": {"": "a"}
+  },
+  "cases": [
+    {"id": "figure", "gamma": 3, "limit": 12, "table": "figure", "private_target": "XdefghY␃"},
+    {"id": "one-change", "gamma": 3, "limit": 12, "table": "figure", "private_target": "XdefZhY␃"},
+    {"id": "short-change", "gamma": 3, "limit": 12, "table": "figure", "private_target": "XdefZ␃"},
+    {"id": "unit", "gamma": 1, "limit": 4, "table": "chain", "private_target": "abcd"},
+    {"id": "draft-first", "gamma": 2, "limit": 7, "table": "chain", "private_target": "abcdefg"},
+    {"id": "target-first", "gamma": 3, "limit": 8, "table": "chain", "private_target": "abcdefgh", "duration_us": {"D": 2000, "V": 1000}},
+    {"id": "verify-tail", "gamma": 3, "limit": 3, "table": "chain", "private_target": "abc", "duration_us": {"D": 1000, "V": 5000}},
+    {"id": "zero", "gamma": 3, "limit": 0, "table": "chain", "private_target": "abc"},
+    {"id": "one", "gamma": 3, "limit": 1, "table": "chain", "private_target": "abc"},
+    {"id": "reject-eos", "gamma": 3, "limit": 3, "table": "early", "private_target": "abc"},
+    {"id": "accept-eos", "gamma": 3, "limit": 6, "table": "eos", "private_target": "a␃"},
+    {"id": "exact-eos", "gamma": 2, "limit": 2, "table": "eos", "private_target": "a␃"},
+    {"id": "correct-eos", "gamma": 2, "limit": 4, "table": "chain", "private_target": "a␃"},
+    {"id": "target-gap", "gamma": 3, "limit": 6, "table": "chain", "private_target": "ab"},
+    {"id": "draft-gap", "gamma": 3, "limit": 3, "table": "gap", "private_target": "abc"}
+  ]
+}
