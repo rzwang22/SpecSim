@@ -1,0 +1,35 @@
+{
+  "duration_us": {"D": 1000, "V": 4000},
+  "draft_tables": {
+    "shared": {"": "ax", "ab": "cd", "abcde": "fg", "axc": "de", "axcdef": "g"},
+    "wrong_first": {"": "xy", "a": "bc"},
+    "wrong_middle": {"": "axq", "ab": "cd"},
+    "all": {"": "ab", "abc": "de"},
+    "one": {"": "a", "ab": "c"},
+    "none": {},
+    "wide": {"": "abxyz"},
+    "accepted_end": {"": "a␃x"},
+    "corrected_end": {"": "ax"},
+    "false_end": {"": "␃xy", "a": "b"},
+    "partial": {"": "xy"}
+  },
+  "cases": [
+    {"id": "pair-1", "k": 2, "limit": 7, "table": "shared", "private_target": "abcdefg"},
+    {"id": "pair-2", "k": 2, "limit": 7, "table": "shared", "private_target": "axcdefg"},
+    {"id": "first-reject", "k": 2, "limit": 3, "table": "wrong_first", "private_target": "abc"},
+    {"id": "middle-reject", "k": 3, "limit": 4, "table": "wrong_middle", "private_target": "abcd"},
+    {"id": "all-accepted", "k": 2, "limit": 6, "table": "all", "private_target": "abcdef"},
+    {"id": "zero-k", "k": 0, "limit": 3, "table": "none", "private_target": "abc"},
+    {"id": "one-k", "k": 1, "limit": 3, "table": "one", "private_target": "abc"},
+    {"id": "wide", "k": 5, "limit": 2, "table": "wide", "private_target": "abc"},
+    {"id": "limit-zero", "k": 2, "limit": 0, "table": "none", "private_target": "abc"},
+    {"id": "limit-one", "k": 2, "limit": 1, "table": "wide", "private_target": "abc"},
+    {"id": "accepted-eos", "k": 3, "limit": 4, "table": "accepted_end", "private_target": "a␃"},
+    {"id": "correction-eos", "k": 2, "limit": 4, "table": "corrected_end", "private_target": "a␃"},
+    {"id": "bonus-eos", "k": 2, "limit": 4, "table": "all", "private_target": "ab␃"},
+    {"id": "unconfirmed-eos", "k": 3, "limit": 2, "table": "false_end", "private_target": "ab"},
+    {"id": "target-gap", "k": 2, "limit": 3, "table": "all", "private_target": "a"},
+    {"id": "bonus-gap", "k": 2, "limit": 3, "table": "all", "private_target": "ab"},
+    {"id": "draft-gap", "k": 2, "limit": 3, "table": "partial", "private_target": "abc"}
+  ]
+}
