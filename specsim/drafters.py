@@ -1,6 +1,7 @@
 """Deterministic proposal sources. Factories receive only draft-side data."""
 
 from .decode import DraftTable
+from .modulo import modulo
 from .proposals import DraftResult, paths_result
 from .verification import EOS
 
@@ -70,3 +71,4 @@ def tree(table):
 
 
 FACTORIES = {"ar": lambda table: None, "step": step, "block": block, "ngram": ngram, "tree": tree}
+FACTORIES["modulo"] = modulo

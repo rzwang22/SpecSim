@@ -34,6 +34,9 @@
     {"id": "C3-reverse", "method": "tree", "table_name": "reordered", "selection": {"": ["a", "ab", "ax"]}, "limit": 4, "private_target": "abcd"},
     {"id": "C3-right", "method": "tree", "table_name": "fork", "selection": {"": ["a", "ab", "ax"]}, "limit": 4, "private_target": "axqr"},
     {"id": "C3-target-gap", "method": "tree", "table_name": "fork", "selection": {"": ["a", "ab", "ax"]}, "limit": 4, "private_target": "a"},
-    {"id": "C3-many-last", "method": "tree", "table": {"": ["x", "y", "z"]}, "limit": 1, "private_target": "y"}
+    {"id": "C3-many-last", "method": "tree", "table": {"": ["x", "y", "z"]}, "limit": 1, "private_target": "y"},
+    {"id": "D-switch", "method": "modulo", "limit": 7, "private_target": "axbcbcd"},
+    {"id": "D-eos", "method": "modulo", "limit": 3, "private_target": "xb␃"},
+    {"id": "D-gap", "method": "modulo", "limit": 2, "private_target": "a"}
   ]
 }
