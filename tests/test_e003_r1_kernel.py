@@ -89,3 +89,34 @@ def test_queue_is_settled_once_before_policy_decides(kind):
         assert (totals["draft_busy_us"], totals["verify_busy_us"], totals["overlap_us"]) == (6, 6, 3)
         assert (totals["invalid_draft_us"], totals["invalid_tail_us"], totals["drain_us"]) == (3, 0, 9)
     assert runs[0] == runs[1]
+
+
+@pytest.mark.parametrize("target", ["zx", "bd"])
+def test_queued_verifier_loses_removed_or_already_resolved_candidate(target):
+    from specsim.policy import Stop, Work
+
+    def decide(view):
+        if not view.settled:
+            return tuple(Work(f"V{i}", "V", "one", ("R",), (), "verify", round_id=1,
+                              verify_paths=(path,)) for i, path in enumerate("ab"))
+        return () if view.active else Stop("client_cancel")
+
+    engine, audit = instrument(decide, target, {}, 3, 3, False, initial=("a", "b"))
+    events = engine.run()
+    cancel, = select(events, "cancel")
+    assert (cancel["work_id"], cancel["path"], cancel["t_us"]) == ("V1", "b", 3)
+    assert audit["observations"][-1] == [3, target[0], [], cancel["seq"]]
+    assert audit["charged"] == ["V0"] and audit["target_reads"] == [[3, 0]]
+    assert not residual(engine)
+
+
+def test_unknown_verification_path_is_still_an_error():
+    from specsim.policy import Work
+
+    def malformed(view):
+        return Work("V", "V", "one", ("R",), (), "verify", round_id=1, verify_paths=("x",))
+
+    engine, audit = instrument(malformed, "ab", {}, 3, 3, False)
+    with pytest.raises(ValueError, match="stale verification inputs"):
+        engine.run()
+    assert not audit["charged"]
