@@ -40,6 +40,7 @@ class Engine:
         self.completed = set()
         self.canceled = set()
         self.finished = []   # notifications not yet settled
+        self.queued_inputs = {}  # dynamic V -> root, immutable path/source pairs
         self.snapshots = {}  # verifier input frozen at dispatch
 
     def emit(self, event, work=None, *, request_id=None, branch_id=None, **details):
@@ -122,6 +123,13 @@ class Engine:
                     or action.members != (rid,) or action.round_id != self.round_id
                     or action.stage not in ("D", "V")):
                 raise ValueError("invalid dynamic work or dependency")
+            if action.stage == "V" and action.verify_paths is not None:
+                paths = tuple(action.verify_paths)
+                if any(path not in state.pending or path[:-1] != parent
+                       for parent, path in zip((state.prefix, *paths), paths)):
+                    raise ValueError("stale verification inputs")
+                self.queued_inputs[action.id] = (
+                    state.prefix, tuple((p, state.pending[p]) for p in paths))
             self.jobs[action.id] = action
             self.waiting.add(action.id)
             self.emit("create", action, prefix=view.prefix, remaining=view.remaining,
@@ -137,7 +145,10 @@ class Engine:
         for rid in work.members:
             state = self.requests[rid]
             bindings = self.plan.consumes.get(work.id, {})
-            if work.verify_paths is not None:
+            if work.id in self.queued_inputs:
+                _, bound = self.queued_inputs.pop(work.id)
+                paths = tuple(p for p, _ in bound)
+            elif work.verify_paths is not None:
                 paths = work.verify_paths
                 if any(path not in state.pending or path[:-1] != parent
                        for parent, path in zip((state.prefix, *paths), paths)):
@@ -168,16 +179,16 @@ class Engine:
             if work.parent in state.retired:
                 return rid, work.parent, state.retired[work.parent], "parent_retired"
         else:
-            # A queued dynamic verification can lose its explicitly named
-            # next candidate to a commit on the same request.
-            if work.verify_paths:
+            if work.id in self.queued_inputs:
                 rid, = work.members
                 state = self.requests[rid]
-                path = work.verify_paths[0]
-                if path in state.retired:
-                    return rid, path, state.retired[path], "draft_unavailable"
-                if path and path == state.prefix:
-                    return rid, path, state.prefix_producer, "draft_unavailable"
+                root, bound = self.queued_inputs[work.id]
+                for path, producer in bound:
+                    if (state.prefix != root or path not in state.pending
+                            or state.pending[path] != producer):
+                        return rid, path, producer, "draft_unavailable"
+                if state.prefix != root:  # an empty AR input still binds its root
+                    return rid, root, None, "draft_unavailable"
             for rid, key in self.plan.consumes.get(work.id, {}).items():
                 source = self.jobs[key]
                 path = source.parent + source.token
@@ -200,6 +211,7 @@ class Engine:
                 work = self.jobs[key]
                 if self.stopped:
                     del self.ready[key]
+                    self.queued_inputs.pop(key, None)
                     self.canceled.add(key)
                     self.emit("cancel", work, reason="request_stopped")
                     changed = True
@@ -213,6 +225,7 @@ class Engine:
                 if work.stage == "D" and work.token:
                     self.requests[rid].lose_output(work, started=False)
                 del self.ready[key]
+                self.queued_inputs.pop(key, None)
                 self.canceled.add(key)
                 self.emit("cancel", work, request_id=rid, path=path, producer=producer,
                           reason=reason)
@@ -417,7 +430,8 @@ class Engine:
             if self.finished:
                 self.settle()
                 self.dispatch()
-        if (self.waiting or self.ready or self.joins or self.snapshots or self.queries
+        if (self.waiting or self.ready or self.joins or self.queued_inputs
+                or self.snapshots or self.queries
                 or self.completed | self.canceled != self.jobs.keys()):
             raise RuntimeError("deadlock or unsatisfied dependency")
         if self.policy is not None and not self.stopped:
