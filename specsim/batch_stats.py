@@ -1,0 +1,419 @@
+"""Audit one multi-request trace. No scheduler, drafter or verifier dependencies."""
+from collections import deque
+from dataclasses import dataclass
+import json
+
+from .stats import overlap_us
+
+WORK_FIELDS = ("case_id", "work_id", "step", "stage", "batch_id", "members", "resource", "deps",
+               "ready_us", "start_us", "release_us", "duration_us", "rows", "inputs")
+REQUEST_FIELDS = ("case_id", "request_id", "limit", "arrival_us", "admit_us", "wait_us", "batch",
+                  "slot", "first_commit_us", "last_commit_us", "stop_us", "stop_reason", "output",
+                  "accepted", "gap_offset")
+STEP_FIELDS = ("case_id", "step", "target", "draft", "slots", "balance", "waiting", "prepared",
+               "fallback", "start_us", "producer", "sent_us", "verification", "rows", "v_done_us",
+               "y_done_us", "d_ready_us", "sync_us", "sync_wait_us", "draft_wait_us", "increments")
+PHASES = ("create", "ready", "start", "complete", "release")
+
+
+def check(ok, message):
+    if not ok:
+        raise ValueError(f"invalid batch trace: {message}")
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def expect(record, **fields):
+    for k, v in fields.items():
+        # Strictly distinguish JSON integers, booleans and floats, even inside snapshots.
+        check(encode(record[k]) == encode(v), f"seq {record['seq']} unexpected {k}")
+
+
+@dataclass
+class Call:
+    create: dict
+    ready: dict
+    start: dict
+    complete: dict
+    release: dict
+
+    @property
+    def key(self):
+        return self.start["work_id"]
+
+    @property
+    def end(self):
+        return self.release["t_us"]
+
+    def row(self):
+        row = {k: self.start[k] for k in ("case_id", "work_id", "step", "stage", "batch_id",
+                                          "resource", "duration_us")}
+        return dict(**row, members=encode(self.start["members"]), deps=encode(self.start["deps"]),
+                    ready_us=self.ready["t_us"], start_us=self.start["t_us"], release_us=self.end,
+                    rows=self.start.get("rows"), inputs=encode(self.start.get("inputs", self.start.get("source"))))
+
+
+def physical(events, settings):
+    """Match unique work intervals first. Only then interpret member events."""
+    timeline, jobs, devices, released = deque(), {}, {}, set()
+    now = 0
+    for seq, e in enumerate(events, 1):
+        expect(e, seq=seq, case_id=settings["case_id"])
+        check(type(e["t_us"]) is int and e["t_us"] >= now, "clock")
+        now = e["t_us"]
+        key, stage, event = e["work_id"], e["stage"], e["event"]
+        if key is None:
+            expect(e, stage=None, resource=None, deps=[], batch_id=None,
+                   members=[] if e["request_id"] is None else [e["request_id"]])
+        else:
+            if event == "create":
+                check(key not in jobs and stage in settings["costs"] and e["members"]
+                      and set(e["deps"]) <= released, "duplicate, empty or premature work")
+                jobs[key] = []
+            else:
+                first = jobs[key][0]
+                expect(e, **{k: first[k] for k in ("members", "step", "batch_id", "stage", "deps")})
+            expect(e, resource=settings["resources"][stage])
+            if event in PHASES:
+                group = jobs[key]
+                check(event == PHASES[len(group)], "work lifecycle")
+                group.append(e)
+                resource = e["resource"]
+                if event == "start":
+                    check(resource not in devices, "double booking")
+                    devices[resource] = key
+                    expect(e, duration_us=settings["costs"][stage])
+                if event == "release":
+                    check(devices.pop(resource) == key, "wrong device owner")
+                    released.add(key)
+                    check(group[3]["t_us"] == now and now > group[2]["t_us"]
+                          and now - group[2]["t_us"] == group[2]["duration_us"], "duration")
+                continue
+            check(key in released, "premature read or settlement")
+        timeline.append(e)
+    check(not devices and released == jobs.keys(), "unreleased or missing work")
+    calls = [Call(*group) for group in jobs.values()]
+    return timeline, sorted(calls, key=lambda c: c.start["seq"])
+
+
+class Audit:
+    def __init__(self, events):
+        settings = events[0]
+        self.events, self.calls = physical(events, settings)
+        self.case = settings["case_id"]
+        self.mode = settings["mode"]
+        self.costs = settings["costs"]
+        self.shared = settings["resources"]["D"] == settings["resources"]["V"]
+        self.number = 0
+        self.take("scenario", 0)
+        m = settings["m"]
+        check(self.mode in ("single", "dual", "ar", "serial") and type(m) is int and m > 0,
+              "mode or capacity")
+        check(set(self.costs) == set("DVXY") and all(type(c) is int and c >= 0
+              for c in self.costs.values()) and self.costs["D"] and self.costs["V"], "cost model")
+        self.jobs = {}
+        for c in self.calls:
+            index = tuple(c.start[k] for k in ("step", "batch_id", "stage"))
+            check(index not in self.jobs, "duplicate stage in batch step")
+            self.jobs[index] = c
+        self.slots = {b: [None] * m for b in "AB"}
+        self.waiting = deque()
+        self.requests, self.params, self.prepared, self.gaps = {}, {}, {}, {}
+        self.seen, self.steps = set(), []
+        self.ordinal = {}
+        self.target = "A"
+        for rid in settings["order"]:
+            check(rid and rid not in self.requests, "request identity")
+            arrival = self.take("arrival", 0, request_id=rid)
+            self.params[rid] = arrival
+            limit = arrival["limit"]
+            check(type(limit) is int and limit >= 0 and all(type(arrival[k]) is int
+                  and arrival[k] > 0 for k in ("max_depth", "capacity", "budget")), "limits")
+            self.ordinal[rid] = 1
+            row = self.requests[rid] = dict.fromkeys(REQUEST_FIELDS)
+            row.update(case_id=self.case, request_id=rid, limit=limit, arrival_us=0,
+                       output="", accepted=0)
+            if limit:
+                self.take("enqueue", 0, request_id=rid)
+                self.waiting.append(rid)
+            else:
+                self.stop(rid, "limit", 0)
+        while self.waiting:
+            side = "A" if self.mode == "single" or self.balance() >= 0 else "B"
+            if None not in self.slots[side]:
+                break
+            self.admit(side, 0)
+
+    def take(self, kind, time, call=None, **fields):
+        e = self.events.popleft()
+        expect(e, event=kind, t_us=time, step=self.number, work_id=call.key if call else None, **fields)
+        return e
+
+    def group(self, side):
+        return [r for r in self.slots[side] if r is not None]
+
+    def balance(self):
+        return len(self.group("B")) - len(self.group("A"))
+
+    def admit(self, side, t):
+        slot = self.slots[side].index(None)
+        rid = self.waiting.popleft()
+        self.slots[side][slot] = rid
+        self.take("admit", t, request_id=rid, batch=side, slot=slot, balance=self.balance())
+        self.requests[rid].update(admit_us=t, wait_us=t, batch=side, slot=slot)
+
+    def stop(self, rid, reason, t):
+        row = self.requests[rid]
+        check(row["stop_us"] is None, "double stop")
+        self.take("stop", t, request_id=rid, prefix=row["output"], reason=reason)
+        row.update(stop_us=t, stop_reason=reason)
+        if row["batch"]:
+            side, slot = row["batch"], row["slot"]
+            self.slots[side][slot] = None
+            self.take("recycle", t, request_id=rid, batch=side, slot=slot, balance=self.balance())
+
+    def call(self, side, stage, ready, start=None):
+        c = self.jobs.pop((self.number, side, stage))
+        expect(c.create, members=self.group(side), t_us=ready)
+        expect(c.ready, t_us=ready)
+        expect(c.start, t_us=ready if start is None else start)
+        return c
+
+    def gap(self, c, rid, reason, prefix):
+        self.take("gap", c.end, c, request_id=rid, offset=len(prefix), confirmed=prefix, reason=reason)
+        self.gaps[rid] = reason
+        self.requests[rid]["gap_offset"] = len(prefix)
+
+    def draft(self, c):
+        missing = False
+        snapshots = []
+        for rid in c.start["members"]:
+            params, row = self.params[rid], self.requests[rid]
+            root = row["output"]
+            depth = min(row["limit"] - len(root), params["max_depth"])
+            snapshot = dict(work_id=c.key, request_id=rid, round_id=self.ordinal[rid],
+                            prompt=params["prompt"], prefix=root, parent=root, depth=depth, nodes=[])
+            snapshots.append(snapshot)
+            check(rid not in self.prepared, "overwriting prepared draft")
+            e = self.take("draft_read", c.end, c, request_id=rid, branch_id=root,
+                          snapshot=snapshot, more=False)
+            nodes, status = e["nodes"], e["status"]
+            check(status in ("hit", "miss", "draft_uncovered") and isinstance(nodes, list)
+                  and len(nodes) <= params["capacity"] and bool(nodes) == (status == "hit"),
+                  "draft result")
+            if status == "draft_uncovered":
+                missing = True
+                self.gap(c, rid, status, root)
+                continue
+            pool = {}
+            for node in nodes:
+                path, key = node["path"], node["node_id"]
+                check(isinstance(key, str) and key and (rid, key) not in self.seen
+                      and path.startswith(root) and path not in pool and "␃" not in path[:-1]
+                      and len(root) < len(path) <= len(root) + depth, "illegal node")
+                parent = None if path[:-1] == root else pool[path[:-1]]
+                expected = dict(request_id=rid, path=path, node_id=key, parent_id=parent,
+                                producer=c.key, round_id=self.ordinal[rid], token=path[-1])
+                check(encode(node) == encode(expected), "foreign or malformed node")
+                self.take("pending", c.end, c, branch_id=root, request_id=rid, path=path,
+                          producer=c.key, parent_id=parent, node_id=key, reason="draft_complete")
+                pool[path] = key
+                self.seen.add((rid, key))
+            self.prepared[rid] = (c.key, pool)
+        expect(c.start, inputs=snapshots)
+        if not missing:
+            self.take("prepared", c.end, c)
+        return not missing
+
+    def validate_inputs(self, c, producer):
+        inputs = []
+        for rid in c.start["members"]:
+            actual, pool = self.prepared[rid] if producer else (None, {})
+            check(actual == producer, "prepared source")
+            row = self.requests[rid]
+            budget = self.params[rid]["budget"]
+            check(1 + len(pool) <= budget, "row budget")
+            inputs.append(dict(request_id=rid, prefix=row["output"], producer=producer,
+                               remaining=row["limit"] - len(row["output"]), budget=budget,
+                               round_id=self.ordinal[rid], paths=list(pool), selected=list(pool.values()),
+                               rows=1 + len(pool)))
+        expect(c.start, inputs=inputs, rows=sum(i["rows"] for i in inputs))
+
+    def verify(self, c):
+        results = {}
+        for rid in c.start["members"]:
+            source, pool = self.prepared.pop(rid) if self.mode != "ar" else (None, {})
+            row = self.requests[rid]
+            root = cursor = row["output"]
+            matched, extra = [], ""
+            while True:
+                read = self.take("target_read", c.end, c, request_id=rid, branch_id=root,
+                                 offset=len(cursor))
+                token = read["token"]
+                check(isinstance(token, str) and len(token) <= 1, "target token")
+                if not token:
+                    reason = "target_uncovered"
+                    break
+                if cursor + token not in pool:
+                    extra = token
+                    reason = ("correction" if any(p[:-1] == cursor for p in pool)
+                              else "bonus" if matched else "ar")
+                    cursor += token
+                    break
+                cursor += token
+                matched.append(cursor)
+                if cursor.endswith("␃") or len(cursor) == row["limit"]:
+                    reason = "accepted"
+                    break
+            self.take("verdict", c.end, c, request_id=rid, branch_id=root,
+                      matched=matched, extra=extra, reason=reason)
+            if reason == "target_uncovered":
+                self.gap(c, rid, reason, cursor)
+            results[rid] = (cursor, matched, reason, pool, source)
+        return results
+
+    def commit(self, c, t, rid, cursor, matched, reason, pool, source):
+        row = self.requests[rid]
+        root = row["output"]
+        delta = cursor[len(root):]
+        for path in matched:
+            self.take("accept", t, c, request_id=rid, branch_id=root, path=path,
+                      producer=source, node_id=pool[path], token=path[-1])
+        if delta:
+            self.take("commit", t, c, request_id=rid, branch_id=root, prefix=cursor,
+                      tokens=list(delta), reason=reason)
+            row.update(output=cursor, last_commit_us=t, first_commit_us=row["first_commit_us"] or t)
+        row["accepted"] += len(matched)
+        self.ordinal[rid] += 1
+        remaining = set(pool)
+        for _ in pool:
+            path = self.events[0]["path"]
+            check(path in remaining, "duplicate retirement")
+            remaining.remove(path)
+            why = ("resolved" if cursor.startswith(path) else
+                   "round_closed" if path.startswith(cursor) else "prefix_conflict")
+            self.take("retire", t, c, request_id=rid, branch_id=root, path=path,
+                      node_id=pool[path], producer=source, reason=why)
+        if rid in self.gaps:
+            self.stop(rid, self.gaps[rid], t)
+        elif cursor.endswith("␃") or len(cursor) == row["limit"]:
+            self.stop(rid, "eos" if cursor.endswith("␃") else "limit", t)
+        return delta
+
+    def step(self, now):
+        self.number += 1
+        side = self.target
+        other = "B" if side == "A" else "A"
+        group = self.group(side)
+        ar = self.mode == "ar"
+        parallel = self.mode == "dual" and bool(self.group(other))
+        prepared = group[0] in self.prepared
+        source = self.prepared[group[0]][0] if prepared else None
+        fallback = self.mode == "dual" and not parallel and not prepared
+        self.take("step", now, target=side, draft=other if parallel else None,
+                  slots=self.slots, waiting=list(self.waiting), balance=self.balance(),
+                  prepared=prepared, producer=source, fallback=fallback)
+        row = dict.fromkeys(STEP_FIELDS)
+        row.update(case_id=self.case, step=self.number, target=side, draft=other if parallel else None,
+                   slots=encode(self.slots), balance=self.balance(), waiting=encode(list(self.waiting)),
+                   prepared=prepared, fallback=fallback, start_us=now, rows=0,
+                   sync_wait_us=0, draft_wait_us=0)
+        self.steps.append(row)
+        if not ar:
+            if not prepared:
+                d = self.call(side, "D", now)
+                if not self.draft(d):
+                    return d.end
+                source, now = d.key, d.end
+            if self.costs["X"]:
+                x = self.call(side, "X", now)
+                expect(x.start, source=source)
+                now = x.end
+            self.take("sent", now, batch=side, producer=source, recipients=group)
+            row.update(sent_us=now, producer=source)
+        v = self.call(side, "V", now)
+        self.validate_inputs(v, source)
+        checks = [v]
+        d_end = None
+        if parallel:
+            d = self.call(other, "D", now, v.end if self.shared else now)
+            d_end = d.end
+            checks.append(d)
+        returned = v.end
+        if not ar and self.costs["Y"]:
+            y = self.call(side, "Y", v.end)
+            expect(y.start, source=v.key)
+            returned = y.end
+            checks.append(y)
+        # Consume private reads in the actual release order, including ties.
+        for c in sorted(checks, key=lambda c: c.release["seq"]):
+            if c.start["stage"] == "D":
+                self.draft(c)
+            elif c is v:
+                results = self.verify(v)
+            if not ar and (c.start["stage"] == "Y" or (c is v and not self.costs["Y"])):
+                self.take("returned", returned, batch=side, source=v.key, recipients=group)
+        sync = max(returned, d_end or 0)
+        clocks = dict(verification=v.key, v_done_us=v.end, y_done_us=None if ar else returned,
+                      d_ready_us=d_end)
+        self.take("sync", sync, target=side, **clocks)
+        deltas = {rid: self.commit(v, sync, rid, *result) for rid, result in results.items()}
+        row.update(**clocks, sync_us=sync, rows=v.start["rows"], increments=encode(deltas),
+                   sync_wait_us=sync-returned, draft_wait_us=sync-d_end if parallel else 0)
+        if not self.gaps:
+            if self.group(other):
+                self.take("swap", sync, previous=side, target=other, balance=self.balance())
+                self.target = other
+            while self.waiting and None in self.slots[side]:
+                self.admit(side, sync)
+        return sync
+
+    def run(self):
+        now = 0
+        while not self.gaps and self.group(self.target):
+            now = self.step(now)
+        if self.gaps:
+            for rid, row in self.requests.items():
+                if row["stop_us"] is not None:
+                    continue
+                if rid in self.prepared:
+                    producer, pool = self.prepared.pop(rid)
+                    self.take("discard", now, request_id=rid, reason="scenario_uncovered",
+                              producer=producer, selected=list(pool.values()))
+                self.stop(rid, self.gaps.get(rid, "scenario_uncovered"), now)
+        self.take("end", now, covered=not self.gaps)
+        check(not self.jobs and not self.events and not self.prepared and
+              all(r["stop_us"] is not None for r in self.requests.values()), "residual work")
+        return [c.row() for c in self.calls], self.steps, list(self.requests.values()), self.summary(now)
+
+    def summary(self, now):
+        requests, steps = list(self.requests.values()), self.steps
+        tokens = sum(len(r["output"]) for r in requests)
+        spans = {s: [(c.start["t_us"], c.end) for c in self.calls if c.start["stage"] == s]
+                 for s in "DVXY"}
+        out = dict(case_id=self.case, mode=self.mode, covered=not self.gaps, requests=len(requests),
+                   steps=len(steps), drain_us=now, output_tokens=tokens,
+                   tokens_per_s=round(tokens * 1e6 / now, 6) if now and not self.gaps else None,
+                   accepted=sum(r["accepted"] for r in requests),
+                   rows=sum(s["rows"] for s in steps),
+                   dv_overlap_us=overlap_us(spans["D"], spans["V"]),
+                   dy_overlap_us=overlap_us(spans["D"], spans["Y"]),
+                   sync_wait_us=sum(s["sync_wait_us"] for s in steps),
+                   draft_wait_us=sum(s["draft_wait_us"] for s in steps),
+                   fallbacks=sum(s["fallback"] for s in steps),
+                   sends=sum(s["sent_us"] is not None for s in steps),
+                   returns=sum(s["y_done_us"] is not None for s in steps))
+        for stage, intervals in spans.items():
+            out[stage + "_calls"] = len(intervals)
+            out[stage + "_busy_us"] = sum(end - start for start, end in intervals)
+        return out
+
+
+def replay(events):
+    """Reconstruct work, step, request and global ledgers without private tapes."""
+    try:
+        return Audit(list(events)).run()
+    except (KeyError, TypeError, IndexError, AttributeError) as exc:
+        raise ValueError(f"malformed or missing batch event: {exc}") from exc
