@@ -59,7 +59,7 @@ def summarize(events: Iterable[dict]) -> dict:
             if request in outputs:
                 raise ValueError(f"duplicate request {request}")
             outputs[request], pending[request], accepted[request] = "", set(), 0
-        elif event == "pending":
+        elif event in ("pending", "staged"):
             pending[request].add(row["path"])
         elif event == "retire":
             pending[request].remove(row["path"])

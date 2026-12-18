@@ -5,6 +5,7 @@ from math import inf
 
 import simpy
 
+from .join import ChainJoin
 from .policy import Observation, Plan, Stop, priority
 from .state import Request
 
@@ -25,6 +26,7 @@ class Engine:
         self.reverse = reverse
         self.by_parent = by_parent
         self.round_id = 1
+        self.joins = {}  # batch -> forward/chain barrier, no resource held
         self.queries = {}  # immutable (key, offset) independent of branch retirement
         if policy is not None and (self.jobs or len(plan.requests) != 1):
             raise ValueError("dynamic policy requires an empty single-request plan")
@@ -74,6 +76,12 @@ class Engine:
                       budget_rows=self.plan.budget_rows, rows_by_request=rows,
                       logical_rows=total, physical_rows=total)
 
+    def retire_pending(self, state, trigger):
+        for path in sorted(state.pending):
+            state.retired[path] = state.pending.pop(path)
+            self.emit("retire", trigger, request_id=state.rid, path=path, reason="request_stopped")
+        state.drafts.clear()
+
     def resume(self, settled=()):
         """One decision per settlement, including all results and outstanding IDs."""
         if self.policy is None or self.stopped:
@@ -88,10 +96,7 @@ class Engine:
                            prior, outcome, settled, active)
         actions = self.policy(view)
         if isinstance(actions, Stop):
-            for path in sorted(state.pending):
-                state.retired[path] = state.pending.pop(path)
-                self.emit("retire", self.jobs.get(prior), request_id=rid,
-                          path=path, reason="request_stopped")
+            self.retire_pending(state, self.jobs.get(prior))
             self.stopped = True
             self.emit("stop", request_id=rid, prefix=state.prefix, reason=actions.reason)
             return
@@ -131,8 +136,12 @@ class Engine:
                     raise ValueError("single-position verification requires one candidate")
             else:
                 paths = self.plan.selection[rid]
-            inputs[rid] = (state.prefix, paths)
+            inputs[rid] = (state.prefix, paths, tuple(state.pending[p] for p in paths))
         self.snapshots[work.id] = inputs
+        if work.join_steps:
+            if len(inputs) != 1 or work.batch in self.joins or work.join_steps < 0:
+                raise ValueError("expected one forward per joined chain")
+            self.joins[work.batch] = ChainJoin(work, paths[-1] if paths else state.prefix)
 
     def lost_input(self, work):
         """Identify a known loss, leaving unknown or malformed inputs as errors."""
@@ -208,7 +217,7 @@ class Engine:
             starts[key] = duration
             audit = {}
             for rid, producer in self.plan.consumes.get(work.id, {}).items():
-                prefix, paths = self.snapshots[key][rid]
+                prefix, paths, _ = self.snapshots[key][rid]
                 if sum(p[:-1] == prefix for p in self.requests[rid].pending) > 1:
                     audit[rid] = dict(producer=producer, path=paths[0])
             info = {"inputs": audit} if audit else {}
@@ -217,9 +226,10 @@ class Engine:
                     info["query_key"], info["offset"] = self.queries[key]
                 else:
                     rid, = work.members
-                    prefix, paths = self.snapshots[key][rid]
+                    prefix, paths, _ = self.snapshots[key][rid]
                     info.update(prefix=prefix, context=paths[-1] if paths else prefix,
-                                bindings=self.bindings(rid, paths))
+                                prefix_producer=self.requests[rid].prefix_producer,
+                                bindings=self.bindings(rid, paths), join_steps=work.join_steps)
             self.emit("start", work, duration_us=duration, **info)
         # Change actual SimPy registration without changing queue arbitration.
         order = self.plan.registration or tuple(starts)
@@ -230,19 +240,31 @@ class Engine:
     def bindings(self, rid, paths):
         return [dict(path=p, producer=self.requests[rid].pending[p]) for p in paths]
 
-    def verify(self, work):
-        for rid, (prefix, paths) in self.snapshots.pop(work.id).items():
+    def verify(self, work, head=None):
+        for rid, (prefix, paths, producers) in self.snapshots.pop(work.id).items():
             state = self.requests[rid]
             if state.prefix != prefix:
                 raise ValueError("overlapping verification of a stale prefix")
+            if any(p not in state.pending or state.pending[p] != source
+                   for p, source in zip(paths, producers, strict=True)):
+                raise ValueError("stale verification producer")
+            if head is not None:
+                # An earlier chain head is already published. A same-tick one
+                # can be compared privately, without calling the policy.
+                path = head.parent + head.token
+                if path not in state.pending:
+                    if head.id not in self.completed or head.id in state.invalid:
+                        raise ValueError("unavailable comparison input")
+                    state.pending[path] = head.id
+                    self.emit("staged", head, path=path, reason="private_comparison")
+                if state.pending[path] != head.id:
+                    raise ValueError("stale comparison producer")
+                paths += (path,)
             verdict = self.verifier(rid, prefix, paths)
             if self.audit:
                 count = len(verdict.accepted) + (verdict.reason == "correction")
                 self.emit("compare", work, bindings=self.bindings(rid, paths[:count]))
             state.settle(work, verdict, self.emit)
-            if self.audit:
-                for path, producer in state.pending.items():
-                    self.emit("retain", work, path=path, producer=producer)
             if self.policy is not None and state.prefix == prefix and verdict.reason != "target_uncovered":
                 raise ValueError("verification made no progress")
         self.round_id += 1
@@ -285,24 +307,73 @@ class Engine:
     def settle(self):
         batch = [self.jobs[k] for k in sorted(self.finished)]
         self.finished.clear()
-        outcomes = {}
         for work in batch:
             self.emit("complete", work)
             del self.occupied[work.resource]
             self.emit("release", work)
             self.completed.add(work.id)
-        for work in batch:
-            if work.stage == "V":
-                if self.audit:
-                    self.emit("result", work, reason="forward_ready")
-                if self.stopped:
-                    del self.snapshots[work.id]
-                    self.emit("discard", work, reason="request_stopped")
-                    continue
-                outcomes[work.id] = self.verify(work)
+
+        outcomes, drafts, decisions = {}, {}, []
         for work in batch:
             if work.stage == "D":
-                outcomes[work.id] = self.publish(work, self.read_draft(work))
+                result = drafts[work.id] = self.read_draft(work)
+                if work.batch in self.joins:
+                    self.joins[work.batch].receive(work, result)
+                continue
+            if self.audit:
+                self.emit("result", work, reason="forward_ready")
+            if self.stopped:
+                del self.snapshots[work.id]
+                self.emit("discard", work, reason="request_stopped")
+            elif work.join_steps:
+                self.joins[work.batch].forward_ready = True
+                outcomes[work.id] = "forward_ready"
+            else:
+                decisions.append((work, None))
+
+        for key, join in list(self.joins.items()):
+            if not (join.forward_ready and join.chain_ready):
+                continue
+            del self.joins[key]
+            work = join.forward
+            if join.missing:
+                del self.snapshots[work.id]
+                self.emit("discard", work, reason="draft_uncovered")
+                outcomes[work.id] = "draft_uncovered"
+            else:
+                decisions.append((work, join.head))
+
+        for work, head in decisions:
+            if head and head.id in drafts:
+                # The comparison itself consumes the privately staged result.
+                del drafts[head.id]
+                outcomes[head.id] = "staged"
+            outcomes[work.id] = self.verify(work, head)
+
+        # A missing target ends the replay. A simultaneous private result
+        # cannot become a new visible candidate on the way to Stop.
+        gap = "target_uncovered" in outcomes.values()
+        for key, result in drafts.items():
+            work = self.jobs[key]
+            if gap and result is not None:
+                self.emit("discard", work, path=result.parent + result.token,
+                          reason="target_uncovered")
+                outcomes[key] = "discard"
+                continue
+            reason = self.publish(work, result)
+            if reason == "draft_uncovered" and work.batch in self.joins:
+                reason = "waiting_for_forward"
+            outcomes[key] = reason
+        if self.policy is not None:
+            for key, reason in outcomes.items():
+                if reason in ("target_uncovered", "draft_uncovered"):
+                    self.retire_pending(self.requests[self.plan.requests[0]], self.jobs[key])
+                    break
+        if self.audit:
+            for work, _ in decisions:
+                if outcomes[work.id] != "target_uncovered":
+                    for path, producer in self.requests[work.members[0]].pending.items():
+                        self.emit("retain", work, path=path, producer=producer)
         self.resume(tuple(sorted(outcomes.items())))
 
     def run(self):
@@ -319,7 +390,8 @@ class Engine:
             if self.finished:
                 self.settle()
                 self.dispatch()
-        if self.waiting or self.ready or self.completed | self.canceled != self.jobs.keys():
+        if (self.waiting or self.ready or self.joins or self.snapshots
+                or self.completed | self.canceled != self.jobs.keys()):
             raise RuntimeError("deadlock or unsatisfied dependency")
         if self.policy is not None and not self.stopped:
             raise RuntimeError("dynamic request drained without a stop reason")

@@ -1,6 +1,19 @@
 # SpecSim
 
-SpecSim 是一个小型投机解码离散事件仿真器。E002 在同一执行核心上运行纯 AR 和固定 K 链式贪心投机。每次结算只按已知信息派生下一项工作。时间为整数微秒，数据为 CPU 上的确定性合成输入。未做真实设备性能校准。
+SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
+
+## E003 同一请求的并行起草与验证
+
+[任务书](docs/tasks/SpecSim-E003.md) · [论文映射、手算和事件字典](docs/design/E003.md) · [输入](experiments/E003/cases.json) · [报告](reports/E003.md) · [事件和汇总](results/E003/)
+
+先按下方环境步骤安装。A 的旧版反例单独归档。正式命令一次运行 A 的异步协议与 B 的三策略对照。输出目录必须不存在。
+
+```bash
+python -m pytest -q -W error
+python -m specsim.e003 --config experiments/E003/cases.json --output-dir runs/e003-replay
+```
+
+B 的草稿表按**完整父路径**给出下一字符。修改 gamma、limit、duration_us 或 private_target 时，应补齐各策略实际可达的路径。全局 duration_us 可由单例覆盖。核查时用 events.jsonl 按 case_id 分组，交给 [summarize_windows](specsim/windows.py) 重建窗口增量与请求总量。两轮复跑、基线探针和历史比对见[报告](reports/E003.md)。公开上限按已提交字符计，␃ 占一个位置。回放缺口单列，不补造结果。
 
 ## E002 动态解码
 
@@ -78,8 +91,8 @@ python -m specsim.e001 --config runs/custom.json --output-dir runs/custom-01
 - [state.py](specsim/state.py) 更新请求前缀、候选、祖先和失效原因。待定后缀不是输出。失效整项与尾段有包含关系。
 - [stats.py](specsim/stats.py) 的 summarize 仅以单场景事件为输入。[契约测试](tests/test_contract.py) 从 JSONL 重放所有案例并逐列核对 CSV。输入及字段详见[设计记录](docs/design/E001.md#输入与事件字典)。
 
-本轮不含在线组批、动态预算优化、完整论文窗口策略、随机采样、KV 管理、CUDA Graph、算子或真实硬件成本。固定时延不能用于预测真机性能。
+当前不含在线组批、动态预算优化、随机采样、KV 管理、CUDA Graph、算子或真实硬件成本。固定时延不能用于预测真机性能。
 
 ## 协作和版本
 
-自 E001-R1 起，唯一授权目标为用户已设为 Public 的 [rzwang22/SpecSim](https://github.com/rzwang22/SpecSim)。历史任务书与报告保留原有记录。按 [AGENTS.md](AGENTS.md) 核实实际推送地址、账号、可见性和起始版本。main 保留初始化基线，E001 修订在 exp/e001 追加。E002 从审核通过的 d6089a67daf8db02c2a34e50d04144a3152bb261 创建 exp/e002。只暂存本轮可公开的研究代码、文档与脱敏合成结果。排除凭证、私有 trace、未公开数据和独立审查或盲测材料。检查差异与待推送提交，复跑回归并显式推送实验分支。使用 git ls-remote 核对完整 SHA，每轮从提交导出仓库外的审查包。不更改可见性、不强推、不合并，交付后等待研究者审查。
+自 E001-R1 起，唯一授权目标为用户已设为 Public 的 [rzwang22/SpecSim](https://github.com/rzwang22/SpecSim)。历史任务书与报告保留原有记录。按 [AGENTS.md](AGENTS.md) 核实实际推送地址、账号、可见性和起始版本。main 保留初始化基线，E001 修订在 exp/e001 追加。E002 从审核通过的 d6089a67daf8db02c2a34e50d04144a3152bb261 创建 exp/e002。E003 从审核通过的 c449fe85e195f254b39f1da6b8fc3c94dfdcfee4 创建 exp/e003。只暂存本轮可公开的研究代码、文档与脱敏合成结果。排除凭证、私有 trace、未公开数据和独立审查或盲测材料。检查差异与待推送提交，复跑回归并显式推送实验分支。使用 git ls-remote 核对完整 SHA，每轮从提交导出仓库外的审查包。不更改可见性、不强推、不合并，交付后等待研究者审查。

@@ -1,4 +1,4 @@
-"""Public asynchronous one-position protocol, with independent devices."""
+"""Public asynchronous and synchronized policies on independent devices."""
 
 from .decode import DraftTable
 from .engine import Engine
@@ -55,3 +55,42 @@ def micro(*, target, old_us, reverse=False, case_id="async", drafts=None,
     return Engine(case_id, plan, cost, GreedyVerifier(target, 2, bonus=False), [],
                   policy=one_position, draft_provider=DraftTable(drafts), limit=2,
                   audit=True, reverse=reverse).run()
+
+
+class WindowPolicy:
+    """Greedy PRE/POST. The only persistent state is the current dispatch plan."""
+
+    def __init__(self, gamma):
+        self.gamma = gamma
+        self.forward_id = None
+        self.last_draft = None
+
+    def __call__(self, view):
+        if stop := termination(view):
+            return stop
+        outcomes = dict(view.settled)
+        parent = view.candidates[-1] if view.candidates else view.prefix
+        batch = f"r{view.round_id}"
+        deps = tuple(outcomes)
+        verdict = outcomes.get(self.forward_id)
+        opening = not outcomes or verdict in ("accepted", "correction")
+        if opening:
+            self.mode = "POST" if verdict == "accepted" else "PRE"
+            room = view.remaining - len(view.candidates)
+            self.steps = 0 if parent.endswith(EOS) else min(self.gamma, room)
+            self.issued = 0
+            self.forward_id = f"{batch}.V"
+        elif self.last_draft not in outcomes or outcomes[self.last_draft] is not None:
+            return ()  # forward ready first or missing draft, still waiting
+        common = dict(batch=batch, members=(view.request_id,), round_id=view.round_id,
+                      mode=self.mode, deps=deps)
+        actions = []
+        if opening:
+            actions.append(Work(self.forward_id, "V", resource="verify",
+                                verify_paths=view.candidates, join_steps=self.steps,
+                                stop_token=EOS, **common))
+        if self.issued < self.steps and not parent.endswith(EOS):
+            self.issued += 1
+            self.last_draft = f"{batch}.D{self.issued}"
+            actions.append(Work(self.last_draft, "D", resource="draft", parent=parent, **common))
+        return tuple(actions)

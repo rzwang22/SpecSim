@@ -17,6 +17,8 @@ class Work:
     round_id: int | None = None
     verify_paths: tuple[str, ...] | None = None
     mode: str = ""
+    join_steps: int = 0  # wait for up to N new drafts, compare at most the first
+    stop_token: str | None = None
 
 
 @dataclass(frozen=True)

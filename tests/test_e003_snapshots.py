@@ -73,3 +73,20 @@ def test_logical_stop_freezes_prefix_even_with_active_forward():
     assert (stop["prefix"], stop["t_us"], stop["reason"]) == ("", 2000, "draft_uncovered")
     assert not any(e["event"] in ("commit", "verdict") for e in events)
     assert events[-1]["event"] == "discard" and events[-1]["t_us"] == 3000
+
+
+def test_verification_binds_identity_not_only_path(monkeypatch):
+    from specsim.engine import Engine
+    from specsim.parallel import micro
+
+    original = Engine.execute
+
+    def substitute(engine, key, duration):
+        yield from original(engine, key, duration)
+        # Inject a same-path producer swap after start but before verification.
+        if engine.jobs[key].stage == "V":
+            engine.requests["R"].pending["a"] = "other"
+
+    monkeypatch.setattr(Engine, "execute", substitute)
+    with pytest.raises(ValueError, match="producer"):
+        micro(target="␃", old_us=5000)

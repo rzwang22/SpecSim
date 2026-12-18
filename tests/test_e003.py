@@ -158,3 +158,24 @@ def test_stable_files_and_independent_reference(tmp_path):
                 assert row["output"] == reference
                 end = "eos" if reference.endswith("␃") else "limit"
                 assert row["stop_reason"] == ("target_uncovered" if case["id"] == "target-gap" else end)
+
+
+@pytest.mark.parametrize("width,target", [(1, ""), (3, "ab")])
+def test_gap_cannot_expose_an_unpublished_candidate(monkeypatch, width, target):
+    from specsim.parallel import WindowPolicy
+
+    original = WindowPolicy.__call__
+    observations = []
+
+    def capture(policy, view):
+        observations.append(view)
+        return original(policy, view)
+
+    monkeypatch.setattr(WindowPolicy, "__call__", capture)
+    events = simulate(mode="PEARL", gamma=width, target=target, limit=6,
+                      drafts=DATA["draft_tables"]["chain"],
+                      duration_us={"D": 1, "V": width})
+    assert events[-1]["reason"] == "target_uncovered"
+    assert not observations[-1].candidates
+    assert all(e["round_id"] and e["work_id"] for e in by(events, "retire"))
+    assert not [e for e in by(events, "pending") if e["t_us"] == events[-1]["t_us"]]

@@ -25,6 +25,8 @@
     {"id": "one-change", "gamma": 3, "limit": 12, "table": "figure", "private_target": "XdefZhY␃"},
     {"id": "short-change", "gamma": 3, "limit": 12, "table": "figure", "private_target": "XdefZ␃"},
     {"id": "unit", "gamma": 1, "limit": 4, "table": "chain", "private_target": "abcd"},
+    {"id": "unit-tie", "gamma": 1, "limit": 3, "table": "chain", "private_target": "ab␃", "duration_us": {"D": 1000, "V": 1000}},
+    {"id": "cross-loss", "gamma": 3, "limit": 6, "table": "chain", "private_target": "a␃"},
     {"id": "draft-first", "gamma": 2, "limit": 7, "table": "chain", "private_target": "abcdefg"},
     {"id": "target-first", "gamma": 3, "limit": 8, "table": "chain", "private_target": "abcdefgh", "duration_us": {"D": 2000, "V": 1000}},
     {"id": "verify-tail", "gamma": 3, "limit": 3, "table": "chain", "private_target": "abc", "duration_us": {"D": 1000, "V": 5000}},
