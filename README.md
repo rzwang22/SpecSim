@@ -4,6 +4,10 @@ SpecSim 是一个小型投机解码离散事件仿真器。当前范围是 [E001
 
 [先验预测和依据](docs/design/E001.md) · [合成输入](experiments/E001/cases.json) · [独立手算测试](tests/) · [实验报告](reports/E001.md) · [原始结果](results/E001/)
 
+[E001-R1 修订报告](reports/E001-R1.md) · [后继依赖回归](tests/test_r1.py) · [修复前后合成记录](results/E001-R1/)
+
+R1 将工作终止和草稿可用性分开检查。单位置验证可用 `"consumes":{"R":"D"}` 绑定同请求的直接起草前驱。旧格式按请求推断唯一的直接起草前驱，显式 `"consumes":{}` 只保留顺序约束。详见[依赖规则](docs/design/E001.md#e001-r1-后继工作的输入有效性)。激活环境后可用 `python -m pytest -q tests/test_r1.py` 单独复查修订。
+
 ## 从空环境复现
 
 从仓库根执行。支持 Python 3.11+，本轮实跑版本由 `.python-version` 固定为 CPython 3.12.13。使用 uv，锁文件含运行、构建和测试依赖及哈希，SimPy 4.1.2、pytest 9.2.0。无需 GPU 或外部推理服务。
@@ -57,4 +61,4 @@ python -m specsim.e001 --config runs/custom.json --output-dir runs/custom-01
 
 ## 协作和版本
 
-只使用个人私有库 [rzwang22/SpecSim](https://github.com/rzwang22/SpecSim)。按 [AGENTS.md](AGENTS.md) 核实实际推送地址、账号、可见性和起始版本。main 只初始化一次，E001 修订在 exp/e001 追加。只暂存本轮文件，检查差异、密钥与待推送提交，复跑回归并显式推送实验分支。使用 git ls-remote 核对完整 SHA，每轮从提交导出仓库外的审查包。不强推、不自动合并，交付后等待研究者审查。
+自 E001-R1 起，唯一授权目标为用户已设为 Public 的 [rzwang22/SpecSim](https://github.com/rzwang22/SpecSim)。历史任务书与报告保留原有记录。按 [AGENTS.md](AGENTS.md) 核实实际推送地址、账号、可见性和起始版本。main 保留初始化基线，E001 修订在 exp/e001 追加。只暂存本轮可公开的研究代码、文档与脱敏合成结果。排除凭证、私有 trace、未公开数据和独立审查或盲测材料。检查差异与待推送提交，复跑回归并显式推送实验分支。使用 git ls-remote 核对完整 SHA，每轮从提交导出仓库外的审查包。不更改可见性、不强推、不合并，交付后等待研究者审查。

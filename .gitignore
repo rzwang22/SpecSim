@@ -23,3 +23,14 @@ models/
 *.safetensors
 *.pt
 *.bin
+
+# Local instructions, independent reviews and non-public inputs
+/SpecSim-E*-R[0-9]*.md
+SpecSim-*[Rr]eview*
+[Rr]eview/
+[Rr]eviews/
+[Rr]eviewer*/
+*[Bb]lind*
+private/
+private_traces/
+unpublished/
