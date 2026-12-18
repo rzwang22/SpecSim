@@ -13,7 +13,7 @@ from .state import Request
 class Engine:
     def __init__(self, case_id, plan: Plan, latency, verifier, events, *,
                  policy=None, draft_provider=None, limit=None,
-                 audit=False, reverse=False, by_parent=False):
+                 audit=False, reverse=False, by_parent=False, pool=None):
         self.env = simpy.Environment()
         self.case_id = case_id
         self.plan = plan
@@ -25,6 +25,9 @@ class Engine:
         self.audit = audit
         self.reverse = reverse
         self.by_parent = by_parent
+        self.pool = pool
+        if pool is not None and (policy is None or audit or by_parent):
+            raise ValueError("expected serial candidate-pool protocol")
         self.round_id = 1
         self.joins = {}  # batch -> forward/chain barrier, no resource held
         self.queries = {}  # immutable (key, offset) independent of branch retirement
@@ -53,6 +56,9 @@ class Engine:
             request_id = members[0]
         if work and work.stage == "D":
             branch_id = work.parent
+        if self.pool is not None and event in ("accept", "retire"):
+            node = self.pool.live[details["path"]]
+            details.update(node_id=node.node_id, producer=node.producer)
         self.events.append(dict(
             case_id=self.case_id, seq=len(self.events) + 1, t_us=self.env.now,
             event=event, work_id=work.id if work else None, request_id=request_id,
@@ -62,7 +68,11 @@ class Engine:
 
     def initialize(self):
         for rid, state in self.requests.items():
-            self.emit("request", request_id=rid, branch_id="", prefix="")
+            info = self.pool.settings if self.pool is not None else {}
+            self.emit("request", request_id=rid, branch_id="", prefix="", **info)
+            if self.pool is not None:
+                self.pool.seed(state, self.plan.initial[rid], self.emit)
+                continue
             for path in self.plan.initial[rid]:
                 state.pending[path] = None
                 self.emit("pending", request_id=rid, branch_id=path[:-1],
@@ -77,11 +87,16 @@ class Engine:
                       budget_rows=self.plan.budget_rows, rows_by_request=rows,
                       logical_rows=total, physical_rows=total)
 
-    def retire_pending(self, state, trigger):
+    def retire_pending(self, state, trigger, reason="request_stopped"):
         for path in sorted(state.pending):
             state.retired[path] = state.pending.pop(path)
-            self.emit("retire", trigger, request_id=state.rid, path=path, reason="request_stopped")
+            self.emit("retire", trigger, request_id=state.rid, path=path, reason=reason)
         state.drafts.clear()
+        if self.pool is not None:
+            # No consumers survive a serial round. A retired descendant
+            # can later become the committed root through AR or a bonus.
+            self.pool.live.clear()
+            state.retired.clear()
 
     def retire_joins(self, rid):
         """End logical waits. In-flight inputs still belong to their devices."""
@@ -110,7 +125,8 @@ class Engine:
         active = tuple(sorted(self.occupied.values())) + tuple(sorted(self.waiting | self.ready.keys()))
         view = Observation(self.env.now, rid, state.prefix, tuple(state.pending),
                            self.limit - len(state.prefix), self.round_id,
-                           prior, outcome, settled, active)
+                           prior, outcome, settled, active,
+                           tuple(self.pool.live.values()) if self.pool is not None else ())
         actions = self.policy(view)
         if isinstance(actions, Stop):
             self.retire_joins(rid)
@@ -118,11 +134,18 @@ class Engine:
             self.stopped = True
             self.emit("stop", request_id=rid, prefix=state.prefix, reason=actions.reason)
             return
+        if self.pool is not None and (isinstance(actions, tuple) or actions.join_steps
+                                      or actions.verify_paths is not None or active):
+            raise ValueError("candidate pool requires one serial action")
         for action in actions if isinstance(actions, tuple) else (actions,):
             if (action.id in self.jobs or not self.completed.issuperset(action.deps)
                     or action.members != (rid,) or action.round_id != self.round_id
                     or action.stage not in ("D", "V")):
                 raise ValueError("invalid dynamic work or dependency")
+            if self.pool is not None and action.stage == "V":
+                self.pool.selection(state, action)
+            elif action.selected is not None:
+                raise ValueError("node selection requires a candidate pool")
             if action.stage == "V" and action.verify_paths is not None:
                 paths = tuple(action.verify_paths)
                 if any(path not in state.pending or path[:-1] != parent
@@ -145,7 +168,11 @@ class Engine:
         for rid in work.members:
             state = self.requests[rid]
             bindings = self.plan.consumes.get(work.id, {})
-            if work.id in self.queued_inputs:
+            if self.pool is not None:
+                paths = self.pool.selection(state, work)
+                self.emit("select", work, root=state.prefix, budget=self.pool.settings["budget"],
+                          selected=list(work.selected), rows=1 + len(paths))
+            elif work.id in self.queued_inputs:
                 _, bound = self.queued_inputs.pop(work.id)
                 paths = tuple(p for p, _ in bound)
             elif work.verify_paths is not None:
@@ -245,8 +272,11 @@ class Engine:
                 self.snapshot(work)
             else:
                 state = self.requests[work.members[0]]
-                state.begin(work)
-                if self.draft_provider is not None:
+                if self.pool is not None:
+                    self.queries[key] = self.pool.snapshot(state, work)
+                else:
+                    state.begin(work)
+                if self.pool is None and self.draft_provider is not None:
                     base = work.parent if self.by_parent else state.prefix
                     self.queries[key] = (base, len(work.parent) - len(base))
             duration = self.latency(work)
@@ -261,6 +291,12 @@ class Engine:
                 if sum(p[:-1] == prefix for p in self.requests[rid].pending) > 1:
                     audit[rid] = dict(producer=producer, path=paths[0])
             info = {"inputs": audit} if audit else {}
+            if self.pool is not None:
+                if work.stage == "D":
+                    info["snapshot"] = self.queries[key].record()
+                else:
+                    prefix, paths, _ = self.snapshots[key][work.members[0]]
+                    info.update(prefix=prefix, paths=list(paths), selected=list(work.selected))
             if self.audit:
                 if work.stage == "D":
                     info["query_key"], info["offset"] = self.queries[key]
@@ -300,17 +336,30 @@ class Engine:
                 if state.pending[path] != head.id:
                     raise ValueError("stale comparison producer")
                 paths += (path,)
-            verdict = self.verifier(rid, prefix, paths)
+            if self.pool is not None:
+                if self.pool.selection(state, work) != paths:
+                    raise ValueError("stale selected identities")
+
+                def record(offset, token):
+                    self.emit("target_read", work, offset=offset, token=token)
+
+                verdict = self.verifier(rid, prefix, paths, record)
+            else:
+                verdict = self.verifier(rid, prefix, paths)
             if self.audit:
                 count = len(verdict.accepted) + (verdict.reason == "correction")
                 self.emit("compare", work, bindings=self.bindings(rid, paths[:count]))
             state.settle(work, verdict, self.emit)
+            if self.pool is not None:
+                self.retire_pending(state, work, "round_closed")
             if self.policy is not None and state.prefix == prefix and verdict.reason != "target_uncovered":
                 raise ValueError("verification made no progress")
         self.round_id += 1
         return verdict.reason
 
     def read_draft(self, work):
+        if self.pool is not None:
+            return self.draft_provider(self.queries[work.id])
         if self.draft_provider is None:
             return work
         base, offset = self.queries.pop(work.id)
@@ -328,6 +377,8 @@ class Engine:
 
     def publish(self, work, result):
         state = self.requests[work.members[0]]
+        if self.pool is not None:
+            return self.pool.publish(state, work, self.queries.pop(work.id), result, self.emit)
         if self.stopped or work.id in state.invalid:
             reason = state.invalid.get(work.id, "request_stopped")
             if result is not None:

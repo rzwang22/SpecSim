@@ -140,3 +140,85 @@ def test_corrupt_stream_rejected(fault):
         first("target_read")["token"] = "x"
     with pytest.raises(ValueError):
         replay(stream)
+
+
+def test_old_path_can_become_root_via_ar():
+    def draft(s):
+        if not s.prefix:
+            return paths_result(s, ("a", "ab", "abc"))
+        return DraftResult("miss")
+
+    events = run_pool(drafter=draft, selector=lambda ns: (ns[0].node_id,),
+                      target="abcd", limit=4)
+    assert [e["snapshot"]["prefix"] for e in events
+            if e["event"] == "draft_read"] == ["", "ab", "abc"]
+    assert replay(events)[-1]["output"] == "abcd"
+
+
+def test_no_recycling_node_ids_after_retirement():
+    events = []
+
+    def draft(s):
+        if not s.prefix:
+            return paths_result(s, ("a",))
+        n, = paths_result(s, ("abc",)).nodes
+        return DraftResult("hit", (replace(n, node_id="r1.D1/a"),))
+
+    with pytest.raises(ValueError, match="identity"):
+        run_pool(drafter=draft, target="abc", limit=3, events=events)
+    assert [e["stage"] for e in events if e["event"] == "release"] == ["D", "V", "D"]
+
+
+def test_first_incomplete_call_stops_and_charges():
+    events = run_pool(drafter=lambda s: DraftResult("draft_uncovered"), target="abc", limit=3)
+    assert replay(events)[-1]["stop_reason"] == "draft_uncovered"
+    assert events[-1]["t_us"] == 2
+
+
+def test_step_snapshots_are_immutable_and_visible_only_after_completion(monkeypatch):
+    from dataclasses import FrozenInstanceError
+
+    from specsim.proposals import PoolPolicy
+
+    observations, charges, events = [], [], []
+    decide = PoolPolicy.__call__
+
+    def inspect(self, view):
+        observations.append((view.now_us, tuple(n.path for n in view.nodes)))
+        return decide(self, view)
+
+    def latency(work):
+        charges.append((work.stage, work.parent, work.token, work.selected))
+        return 3
+
+    def step(s):
+        assert events[-1]["event"] == "release"
+        with pytest.raises(FrozenInstanceError):
+            s.parent = "swap"
+        path = s.parent + ("b" if s.nodes else "a")
+        return paths_result(s, (path,), more=not s.nodes)
+
+    monkeypatch.setattr(PoolPolicy, "__call__", inspect)
+    run_pool(drafter=step, target="ab", limit=2, events=events, latency=latency)
+    assert observations == [(0, ()), (3, ("a",)), (6, ("a", "ab")), (9, ())]
+    assert charges == [("D", "", "", None), ("D", "a", "", None),
+                       ("V", "", "", ("r1.D1/a", "r1.D2/ab"))]
+    assert replay(events)[-1]["drain_us"] == 9
+
+
+@pytest.mark.parametrize("status", ["miss", "draft_uncovered"])
+def test_result_cannot_claim_a_gap_with_published_nodes(status):
+    events = []
+    with pytest.raises(ValueError):
+        run_pool(drafter=lambda s: replace(fork(s), status=status),
+                 target="abc", limit=3, events=events)
+    assert events[-1]["event"] == "release" and events[-1]["t_us"] == 2
+    assert all(e["event"] != "pending" for e in events)
+
+
+def test_empty_selection_cannot_accept_unselected_nodes():
+    events = run_pool(drafter=None, initial=("a", "ab"), target="ab", limit=2,
+                      selector=lambda nodes: (), budget=1)
+    _, nodes, _, totals = replay(events)
+    assert totals["ar_tokens"] == 2 and totals["accepted"] == 0
+    assert [n["status"] for n in nodes] == ["unselected", "unselected"]

@@ -75,3 +75,32 @@ class GreedyVerifier:
         if not token:
             return Verdict(tuple(matched), "", "target_uncovered")
         return Verdict(tuple(matched), token, "bonus" if matched else "ar")
+
+
+class TreeVerifier:
+    """Only descend through selected children, reading one private position at a time."""
+
+    def __init__(self, target, limit):
+        if not isinstance(target, str):
+            raise ValueError("expected a target string")
+        self._target = target
+        self._limit = limit
+
+    def __call__(self, rid, prefix, selected, record):
+        children = {}
+        for path in selected:
+            children.setdefault(path[:-1], set()).add(path)
+        matched = []
+        while len(prefix) < self._limit and not prefix.endswith(EOS):
+            pos = len(prefix)
+            token = self._target[pos:pos + 1]
+            record(pos, token)
+            if not token:
+                return Verdict(tuple(matched), "", "target_uncovered")
+            if prefix not in children:
+                return Verdict(tuple(matched), token, "bonus" if matched else "ar")
+            if prefix + token not in children[prefix]:
+                return Verdict(tuple(matched), token, "correction")
+            prefix += token
+            matched.append(prefix)
+        return Verdict(tuple(matched), "", "accepted")

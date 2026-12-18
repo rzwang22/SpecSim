@@ -5,6 +5,17 @@ from graphlib import CycleError, TopologicalSorter
 
 
 @dataclass(frozen=True)
+class Node:
+    node_id: str
+    request_id: str
+    path: str
+    token: str
+    parent_id: str | None
+    producer: str | None
+    round_id: int
+
+
+@dataclass(frozen=True)
 class Work:
     id: str
     stage: str
@@ -19,6 +30,7 @@ class Work:
     mode: str = ""
     join_steps: int = 0  # wait for up to N new drafts, compare at most the first
     stop_token: str | None = None
+    selected: tuple[str, ...] | None = None  # published node IDs
 
 
 @dataclass(frozen=True)
@@ -34,6 +46,7 @@ class Observation:
     outcome: str | None
     settled: tuple[tuple[str, str | None], ...] = ()
     active: tuple[str, ...] = ()
+    nodes: tuple[Node, ...] = ()
 
 
 @dataclass(frozen=True)
