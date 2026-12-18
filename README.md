@@ -2,6 +2,12 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E003-R1 停止、取消和统计边界
+
+[修订单](docs/tasks/SpecSim-E003-R1.md) · [修订报告与完整复现](reports/E003-R1.md) · [修复前后合成记录](results/E003-R1/)
+
+激活环境后执行 `python -m pytest -q -W error tests/test_e003_r1*.py` 检查新增回归。用 `PYTHONPATH=. python tests/e003_r1_cases.py | cmp - results/E003-R1/after.jsonl` 核对修订记录。异步复用等待从后续验证实际开工绑定确认，跨窗接受仍以判决为准。
+
 ## E003 同一请求的并行起草与验证
 
 [任务书](docs/tasks/SpecSim-E003.md) · [论文映射、手算和事件字典](docs/design/E003.md) · [输入](experiments/E003/cases.json) · [报告](reports/E003.md) · [事件和汇总](results/E003/)
