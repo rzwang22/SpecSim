@@ -14,6 +14,8 @@ STEP_FIELDS = ("case_id", "step", "target", "draft", "slots", "balance", "waitin
                "fallback", "start_us", "producer", "sent_us", "verification", "rows", "v_done_us",
                "y_done_us", "d_ready_us", "sync_us", "sync_wait_us", "draft_wait_us", "increments")
 PHASES = ("create", "ready", "start", "complete", "release")
+START_FIELDS = {"D": {"inputs"}, "V": {"inputs", "rows"}, "X": {"source"}, "Y": {"source"}}
+RESERVED = set().union(*START_FIELDS.values())
 
 
 def check(ok, message):
@@ -50,9 +52,11 @@ class Call:
     def row(self):
         row = {k: self.start[k] for k in ("case_id", "work_id", "step", "stage", "batch_id",
                                           "resource", "duration_us")}
+        fields = START_FIELDS[row["stage"]]
+        payload = self.start["source" if "source" in fields else "inputs"]
         return dict(**row, members=encode(self.start["members"]), deps=encode(self.start["deps"]),
                     ready_us=self.ready["t_us"], start_us=self.start["t_us"], release_us=self.end,
-                    rows=self.start.get("rows"), inputs=encode(self.start.get("inputs", self.start.get("source"))))
+                    rows=self.start["rows"] if "rows" in fields else None, inputs=encode(payload))
 
 
 def physical(events, settings):
@@ -84,6 +88,8 @@ def physical(events, settings):
                 group.append(e)
                 resource = e["resource"]
                 if event == "start":
+                    check(RESERVED.intersection(e) == START_FIELDS[stage],
+                          f"{key} incompatible or missing start fields")
                     check(resource not in devices, "double booking")
                     devices[resource] = key
                     expect(e, duration_us=settings["costs"][stage])
@@ -403,7 +409,11 @@ class Audit:
         self.take("end", now, covered=not self.gaps)
         check(not self.jobs and not self.events and not self.drafts and not self.prepared and
               all(r["stop_us"] is not None for r in self.requests.values()), "residual work")
-        return [c.row() for c in self.calls], self.steps, list(self.requests.values()), self.summary(now)
+        works = [c.row() for c in self.calls]
+        total = self.summary(now)
+        check(sum(w["rows"] for w in works if w["stage"] == "V") == total["rows"],
+              "physical and per-step verification rows disagree")
+        return works, self.steps, list(self.requests.values()), total
 
     def summary(self, now):
         requests, steps = list(self.requests.values()), self.steps
