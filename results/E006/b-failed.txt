@@ -1,0 +1,7 @@
+tests/test_e006_shape.py::test_real_clock_and_source[rate0-6-fixed-None-fees0-14]
+tests/test_e006_shape.py::test_real_clock_and_source[rate1-6-exact-None-fees1-22]
+tests/test_e006_shape.py::test_real_clock_and_source[rate2-8-bucket-8-fees2-26]
+tests/test_e006_shape.py::test_real_clock_and_source[rate3-6-exact-None-fees3-25]
+tests/test_e006_shape.py::test_one_more_row[4-4-0]
+tests/test_e006_shape.py::test_one_more_row[5-8-3]
+tests/test_e006_shape.py::test_ar_no_sd_budget_and_custom_fallback_fee
