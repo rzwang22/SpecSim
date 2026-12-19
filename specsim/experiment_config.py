@@ -86,17 +86,34 @@ def request(data, path, seen):
     return spec
 
 
-def load_cases(raw):
+def models(data, path):
+    from .shape import tariff
+
+    require(isinstance(data, list) and data, path, "expected nonempty model array")
+    ids, result = {}, []
+    for i, value in enumerate(data):
+        at = f"{path}[{i}]"
+        require(isinstance(value, dict), at, "expected model object")
+        name(value.get("id"), at + ".id", ids)
+        rate = tariff({k: v for k, v in value.items() if k != "id"}, at)
+        result.append(dict(id=value["id"], **rate.record()))
+    return result
+
+
+def load_cases(raw, *, shaped=False):
     cases = fields(decode(raw), "$", ("cases",), {})["cases"]
     require(isinstance(cases, list) and cases, "$.cases", "expected nonempty array")
     seen = {}
     normalized = []
     for i, data in enumerate(cases):
         path = f"$.cases[{i}]"
-        case = fields(data, path, ("id", "requests", "policies", "batch_budget"),
-                      dict(m=1, d=2, v=5, x=0, y=0))
+        controls = ("models", "budgets") if shaped else ("batch_budget",)
+        defaults = dict(m=1, d=2, x=0, y=0)
+        if not shaped:
+            defaults["v"] = 5
+        case = fields(data, path, ("id", "requests", "policies", *controls), defaults)
         name(case["id"], path + ".id", seen)
-        for k in ("m", "d", "v", "x", "y", "batch_budget"):
+        for k in defaults:
             integer(case[k], f"{path}.{k}", int(k in ("m", "d", "v")))
         policies = case["policies"]
         require(isinstance(policies, list) and policies, path + ".policies", "expected nonempty array")
@@ -110,6 +127,14 @@ def load_cases(raw):
         ids = {}
         case["requests"] = [request(r, f"{path}.requests[{j}]", ids) for j, r in enumerate(members)]
         n = min(case["m"], sum(r["limit"] > 0 for r in case["requests"]))
-        require(case["batch_budget"] >= n, path + ".batch_budget", "insufficient root rows")
+        if shaped:
+            case["models"] = models(case["models"], path + ".models")
+            budgets = case["budgets"]
+            require(isinstance(budgets, list) and budgets, path + ".budgets", "expected nonempty array")
+            for j, b in enumerate(budgets):
+                integer(b, f"{path}.budgets[{j}]", n)
+                require(b not in budgets[:j], f"{path}.budgets[{j}]", "duplicate budget")
+        else:
+            integer(case["batch_budget"], path + ".batch_budget", n)
         normalized.append(case)
     return normalized
