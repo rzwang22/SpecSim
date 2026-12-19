@@ -1,0 +1,4 @@
+tests/test_e006_ar.py::test_b1_same_targets_different_admission[ar_single-4-stops1]
+tests/test_e006_ar.py::test_fifo_eos_replacement_and_busy_time[True]
+tests/test_e006_ar.py::test_fifo_eos_replacement_and_busy_time[False]
+tests/test_e006_ar.py::test_ar_gap_and_empty_do_not_report_mean
