@@ -3,7 +3,7 @@
 from collections import deque
 
 from .batch_data import Member
-from .budget import View, freeze
+from .budget import View, decide
 from .e001 import fixed_latency
 from .engine import Engine
 from .policy import Plan, Work, label
@@ -144,7 +144,7 @@ class BatchController:
         if self.selector is not None:
             offers = (self.members[r].offer() for r in self.group(self.target))
             view = View(self.batch_budget, tuple(sorted(offers, key=lambda o: o.arrival)))
-            decision = freeze(view, self.selector(view))
+            decision = decide(view, self.selector)
             for row in decision["allocations"]:
                 self.members[row["request_id"]].bind(row["selected"])
             self.emit("select", policy=self.policy, producer=self.ready[self.target], **decision)

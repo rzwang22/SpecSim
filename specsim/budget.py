@@ -1,6 +1,9 @@
 """Public selection contract. No models, tapes, costs or event engine."""
 from collections import Counter
-from dataclasses import dataclass
+from copy import deepcopy
+from dataclasses import asdict, dataclass
+from itertools import islice
+import json
 
 from .policy import Node
 
@@ -60,6 +63,21 @@ def bind_scores(root, nodes, pairs):
     for node in nodes:
         node["score"] = scores[node["path"]]
     return scores
+
+
+def decide(view, selector):
+    """Isolate the live pool and validate even lazy callbacks before any transfer."""
+    public = deepcopy(view)
+    result = selector(public)
+    try:
+        sequence = iter(result)
+    except TypeError as exc:
+        raise ValueError("expected a sequence of picks") from exc
+    # One surplus pick suffices to prove overflow, even for an unbounded iterator.
+    picks = tuple(islice(sequence, 1 + sum(len(o.options) for o in view.offers)))
+    if json.dumps(asdict(public)) != json.dumps(asdict(view)):
+        raise ValueError("selector modified the published snapshot")
+    return freeze(public, picks)
 
 
 def freeze(view, decision):

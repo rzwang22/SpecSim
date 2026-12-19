@@ -226,9 +226,11 @@ class Audit:
 
     def gap(self, c, rid, reason, prefix, provided=0):
         offset = len(prefix) + provided
-        self.take("gap", c.end, c, request_id=rid, offset=offset, confirmed=prefix, reason=reason)
+        event = self.take("gap", c.end, c, request_id=rid, offset=offset,
+                          confirmed=prefix, reason=reason)
         self.gaps[rid] = reason
         self.requests[rid]["gap_offset"] = offset
+        return event
 
     def draft(self, c):
         missing = False
@@ -331,12 +333,12 @@ class Audit:
                 if cursor.endswith("␃") or len(cursor) == row["limit"]:
                     reason = "accepted"
                     break
-            verdict = self.take("verdict", c.end, c, request_id=rid, branch_id=root,
+            settled = self.take("verdict", c.end, c, request_id=rid, branch_id=root,
                                 matched=matched, extra=extra, reason=reason)
             if reason == "target_uncovered":
-                self.gap(c, rid, reason, cursor)
+                settled = self.gap(c, rid, reason, cursor)
             results[rid] = (cursor, matched, reason, published, source)
-        return results, verdict  # Last member of the nonempty, frozen batch.
+        return results, settled  # Last member of the nonempty, frozen batch.
 
     def commit(self, c, t, rid, cursor, matched, reason, pool, source):
         row = self.requests[rid]
@@ -419,10 +421,10 @@ class Audit:
         if parallel:
             d = self.call(other, "D", now, trigger, after=launch, start=v.end if self.shared else now)
             d_end = d.end
-        results, verdict = self.verify(v, selected)
+        results, settled = self.verify(v, selected)
         receipt = v
         if not ar and self.costs["Y"]:
-            receipt = self.call(side, "Y", v.end, [v.key], after=verdict)
+            receipt = self.call(side, "Y", v.end, [v.key], after=settled)
             expect(receipt.start, source=v.key)
         returned = receipt.end
         if not ar:
