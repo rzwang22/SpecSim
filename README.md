@@ -2,6 +2,12 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E004-R1 批请求与事件重放修订
+
+[任务书](docs/tasks/SpecSim-E004-R1.md) · [事前预期](docs/design/E004-R1.md) · [修订报告](reports/E004-R1.md) · [修复前后证据](results/E004-R1/)
+
+用完整克隆或审查包在根目录运行 `bash experiments/E004-R1/reproduce.sh`。脚本在两个新环境分别运行交付版本的全套测试，并用审查基线独立复现 61 项预期失败。随后核对 26 件历史文件和 3 件修订记录。短块缺口的 `offset` 与 `gap_offset` 表示首个不可用位置，`confirmed` 只含已确认输出。
+
 ## E004 多请求与双批流水
 
 [任务书](docs/tasks/SpecSim-E004.md) · [论文、假设与手算](docs/design/E004.md) · [配置](experiments/E004/cases.json) · [实验报告](reports/E004.md) · [原始事件与统计](results/E004/)
