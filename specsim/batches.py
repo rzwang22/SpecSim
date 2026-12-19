@@ -236,8 +236,10 @@ class BatchController:
 
 def simulate(requests, *, mode="single", m=1, d=2, v=5, x=0, y=0, shared=False, reverse=False,
              case_id="batch", registrations=None):
+    """Consume a finite iterable once. All requests arrive together at time zero."""
     if mode not in ("single", "serial", "dual", "ar") or type(m) is not int or m <= 0:
         raise ValueError("expected a supported mode and positive capacity")
+    requests = tuple(requests)
     ids = tuple(label(r["id"], "id") for r in requests)
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate request ID")
