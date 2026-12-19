@@ -2,6 +2,26 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E005 多请求动态选树与批预算
+
+[任务书](docs/tasks/SpecSim-E005.md) · [论文口径及手算](docs/design/E005.md) · [配置](experiments/E005/cases.json) · [报告](reports/E005.md) · [事件与六张表](results/E005/)
+
+在同一逻辑批内先给每请求留一个根行，再用公开路径分数分配剩余行。B1 三种策略同样验证六行、首轮都提交六位，R 和 S 的完成时刻分别为 14/14、7/21、21/7 µs。合成成本固定，仅验证决策与执行。
+
+在有完整历史的检出目录或解压的审查包根目录执行 `bash experiments/E005/reproduce.sh`。需要 uv 和 Python 3.12.13，首次安装依赖需要网络或预置缓存。逐轮的预期失败来自隔离的历史版本。单次运行与纯事件重放可用下列命令，输出目录需尚不存在。
+
+```bash
+uv venv --python 3.12.13 .venv-e005
+source .venv-e005/bin/activate
+uv pip install --require-hashes -r requirements.lock
+uv pip install --no-deps --no-build-isolation -e .
+python -m pytest -q -W error
+python -m specsim.e005 --config experiments/E005/cases.json --output-dir runs/e005-trial
+python -m specsim.e005 --events runs/e005-trial/events.jsonl --output-dir runs/e005-rebuilt
+python experiments/E005/check.py runs/e005-trial
+(cd results/E005 && shasum -a 256 -c stable.sha256)
+```
+
 ## E004-R1 批请求与事件重放修订
 
 [任务书](docs/tasks/SpecSim-E004-R1.md) · [事前预期](docs/design/E004-R1.md) · [修订报告](reports/E004-R1.md) · [修复前后证据](results/E004-R1/)
