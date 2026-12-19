@@ -1,0 +1,6 @@
+{"audit": "accepted", "drain_us": [14, 21, 21, 40], "variant": "control"}
+{"rejected": "$.cases[0].mode: unknown control", "variant": "mode"}
+{"rejected": "$.cases[0].shared: unknown control", "variant": "shared"}
+{"rejected": "$.cases[0].v_us: unknown control", "variant": "v_us"}
+{"audit": "accepted", "drain_us": [104, 156, 156, 400], "variant": "v"}
+{"rejected": "$.cases[0].batch_budget: duplicate key", "variant": "duplicate"}

@@ -11,7 +11,7 @@ import time
 from .batches import simulate
 from .budget_tables import export, tables
 from .e001 import dependencies, encode, revision
-from .policy import label
+from .experiment_config import load_cases
 from .verification import EOS
 
 
@@ -27,8 +27,8 @@ def run(config, directory):
     raw = config.read_bytes()
     events, registrations = [], []
     start = time.perf_counter_ns()
-    for case in json.loads(raw)["cases"]:
-        name = label(case["id"], "case")
+    for case in load_cases(raw):
+        name = case["id"]
         common = {k: case[k] for k in ("m", "x", "y", "d", "v") if k in case}
         variants = [(policy, dict(selector=policy, batch_budget=case["batch_budget"]))
                     for policy in case["policies"]]
