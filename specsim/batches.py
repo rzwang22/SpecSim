@@ -4,13 +4,13 @@ from collections import deque
 
 from .batch_data import Member
 from .budget import View, decide
-from .e001 import fixed_latency
+from .shape import describe, tariff
 from .engine import Engine
 from .policy import Plan, Work, label
 
 
 class BatchController:
-    def __init__(self, members, mode, m, costs, resources, registrations, batch_budget, selector):
+    def __init__(self, members, mode, m, costs, resources, registrations, batch_budget, selector, rate):
         self.members = members
         self.batch_budget = batch_budget
         self.policy = selector if isinstance(selector, str) else "custom"
@@ -25,6 +25,8 @@ class BatchController:
         self.single = mode in ("single", "ar_single")
         self.m = m
         self.costs = costs
+        self.rate = rate
+        self.quotes = {}
         self.resources = resources
         self.registrations = registrations
         self.step = 0
@@ -103,7 +105,7 @@ class BatchController:
                     self.stop(rid, self.gaps.get(rid, "scenario_uncovered"))
             self.ready.clear()
             self.waiting.clear()
-        if (self.inputs or self.ready or self.waiting or self.engine.occupied
+        if (self.inputs or self.quotes or self.ready or self.waiting or self.engine.occupied
                 or self.stopped != self.members.keys()):
             raise RuntimeError("unfinished batch protocol")
         self.engine.stopped = True
@@ -185,7 +187,19 @@ class BatchController:
         self.inputs[work.id] = tuple(frozen)
         if work.stage == "D":
             return dict(inputs=[s.record() for s in frozen])
-        return dict(inputs=frozen, rows=sum(i["rows"] for i in frozen))
+        rows = tuple(i["rows"] for i in frozen)
+        record = dict(inputs=frozen, rows=sum(rows))
+        if self.rate is not None:
+            quote = describe(self.rate, rows)
+            self.quotes[work.id] = quote
+            record["execution"] = quote.record()
+        return record
+
+    def latency(self, work):
+        """Engine asks once per dispatch, after start() has frozen the inputs."""
+        if self.rate is not None and work.stage == "V":
+            return self.quotes.pop(work.id).duration_us
+        return self.costs[work.stage]
 
     def drafted(self, work):
         for rid, snapshot in zip(work.members, self.inputs.pop(work.id), strict=True):
@@ -272,7 +286,11 @@ def simulate(requests, *, mode="single", m=1, d=2, v=5, x=0, y=0, shared=False, 
     ids = tuple(label(r["id"], "id") for r in requests)
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate request ID")
-    if any(type(t) is not int or t < 0 for t in (d, v, x, y)) or not d or not v:
+    rate = tariff(v) if isinstance(v, dict) else None
+    if rate is not None and mode not in ("single", "ar_single"):
+        raise ValueError("shape pricing requires one active batch")
+    if (any(type(t) is not int or t < 0 for t in (d, x, y)) or not d
+            or (rate is None and (type(v) is not int or v < 1))):
         raise ValueError("expected positive compute and nonnegative transfer durations")
     if type(shared) is not bool or type(reverse) is not bool:
         raise ValueError("expected boolean resource and registration flags")
@@ -286,9 +304,9 @@ def simulate(requests, *, mode="single", m=1, d=2, v=5, x=0, y=0, shared=False, 
         raise ValueError("infeasible batch budget for active roots")
     resources = dict(D="compute" if shared else "draft", V="compute" if shared else "verify",
                      X="link", Y="link")
-    costs = dict(D=d, V=v, X=x, Y=y)
+    costs = dict(D=d, V=rate.record() if rate else v, X=x, Y=y)
     ctl = BatchController(members, mode, m, costs, resources,
-                          [] if registrations is None else registrations, batch_budget, selector)
+                          [] if registrations is None else registrations, batch_budget, selector, rate)
     plan = Plan(ids, {rid: () for rid in ids}, {}, (), None, None, {})
-    return Engine(case_id, plan, fixed_latency(costs), None, [] if events is None else events,
+    return Engine(case_id, plan, ctl.latency, None, [] if events is None else events,
                   controller=ctl, reverse=reverse).run()

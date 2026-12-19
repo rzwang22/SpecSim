@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 
 from .budget_replay import check_scores, known_policy, rebuild_selection
+from .shape_replay import rebuild_execution, validate_tariff
 from .stats import overlap_us
 
 WORK_FIELDS = ("case_id", "work_id", "step", "stage", "batch_id", "members", "resource", "deps",
@@ -62,6 +63,15 @@ class Call:
 
 def physical(events, settings):
     """Match unique work intervals first. Only then interpret member events."""
+    costs = settings["costs"]
+    check(set(costs) == set("DVXY") and all(type(costs[k]) is int and costs[k] >= 0
+          for k in "DXY") and costs["D"] > 0, "cost model")
+    shaped = isinstance(costs["V"], dict)
+    if shaped:
+        check(settings["mode"] in ("single", "ar_single"), "shape model requires a single batch")
+        validate_tariff(costs["V"])
+    else:
+        check(type(costs["V"]) is int and costs["V"] > 0, "verification cost")
     timeline, jobs, devices, released = deque(), {}, {}, set()
     now = 0
     for seq, e in enumerate(events, 1):
@@ -69,6 +79,9 @@ def physical(events, settings):
         check(type(e["t_us"]) is int and e["t_us"] >= now, "clock")
         now = e["t_us"]
         key, stage, event = e["work_id"], e["stage"], e["event"]
+        check(("execution" in e) == (shaped and stage == "V" and event == "start"),
+              "unexpected or missing execution shape")
+        check(("duration_us" in e) == (event == "start"), "unexpected or missing duration")
         sends = event == "sent" or (stage == "X" and event == "start")
         check(("payload" in e) == (sends and "batch_budget" in settings),
               "unexpected or missing send payload")
@@ -100,7 +113,12 @@ def physical(events, settings):
                           f"{key} incompatible or missing start fields")
                     check(resource not in devices, "double booking")
                     devices[resource] = key
-                    expect(e, duration_us=settings["costs"][stage])
+                    if shaped and stage == "V":
+                        execution = rebuild_execution(costs["V"], e["inputs"])
+                        expect(e, execution=execution, rows=execution["L"],
+                               duration_us=execution["duration_us"])
+                    else:
+                        expect(e, duration_us=costs[stage])
                 if event == "release":
                     check(devices.pop(resource) == key, "wrong device owner")
                     released.add(key)
@@ -140,8 +158,6 @@ class Audit:
         m = settings["m"]
         check(self.mode in ("single", "dual", "ar", "serial", "ar_single") and type(m) is int and m > 0,
               "mode or capacity")
-        check(set(self.costs) == set("DVXY") and all(type(c) is int and c >= 0
-              for c in self.costs.values()) and self.costs["D"] and self.costs["V"], "cost model")
         self.jobs = {}
         for c in self.calls:
             index = tuple(c.start[k] for k in ("step", "batch_id", "stage"))
