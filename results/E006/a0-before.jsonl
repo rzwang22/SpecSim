@@ -1,0 +1,6 @@
+{"audit": "accepted", "drain_us": [14, 21, 21, 40], "variant": "control"}
+{"audit": "accepted", "drain_us": [14, 21, 21, 40], "variant": "mode"}
+{"audit": "accepted", "drain_us": [14, 21, 21, 40], "variant": "shared"}
+{"audit": "accepted", "drain_us": [14, 21, 21, 40], "variant": "v_us"}
+{"audit": "inconsistent E005 evidence: publication", "drain_us": [104, 156, 156, 400], "variant": "v"}
+{"audit": "accepted", "drain_us": [14, 21, 21, 40], "variant": "duplicate"}
