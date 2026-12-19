@@ -154,8 +154,9 @@ class Audit:
         self.ordinal = {}
         self.target = "A"
         self.barrier = []
+        check(isinstance(settings["order"], list), "request order")
         for rid in settings["order"]:
-            check(rid and rid not in self.requests, "request identity")
+            check(isinstance(rid, str) and rid and rid not in self.requests, "request identity")
             arrival = self.take("arrival", 0, request_id=rid)
             self.params[rid] = arrival
             limit = arrival["limit"]

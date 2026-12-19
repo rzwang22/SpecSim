@@ -1,5 +1,6 @@
 """Request-local draft and verification state. No clocks or scheduling decisions."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from .budget import Offer, Option, bind_scores
@@ -61,6 +62,8 @@ class Member:
             fields.update(request_id=self.rid, branch_id=snapshot.parent)
             if self.arrival is not None:
                 if event == "draft_read":
+                    if not isinstance(self._scores, Mapping):
+                        raise ValueError("expected a score mapping by prefix")
                     pairs = self._scores.get(snapshot.prefix, ())
                     self.scores = bind_scores(snapshot.prefix, fields["nodes"], pairs)
                 elif event == "pending":
