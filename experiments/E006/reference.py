@@ -1,0 +1,224 @@
+"""Offline input-only derivation for finite single-batch trials. Standard library only."""
+from collections import defaultdict, deque
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
+from e005_reference import EOS, Tree, decide, match, published
+
+
+def rates(model):
+    kind = model["kind"]
+    data = dict(kind=kind, unit="us", version=1)
+    if kind == "fixed":
+        return dict(data, us=model.get("us", 5))
+    data.update(a=model.get("a", 1), b=model.get("b", 2))
+    if kind == "bucket":
+        data.update(buckets=model.get("buckets", [1, 2, 4, 8]),
+                    fallback_us=model.get("fallback_us", 3))
+    return data
+
+
+def cost(rate, counts):
+    """Round up by scanning the discrete shapes. No scheduling or target information."""
+    logical = sum(counts)
+    bucket = next((p for p in rate.get("buckets", []) if p >= logical), None)
+    fallback = rate["kind"] == "bucket" and bucket is None
+    physical = bucket or logical
+    base = rate["us"] if rate["kind"] == "fixed" else rate["a"]
+    variable = rate.get("b", 0) * physical
+    extra = rate["fallback_us"] if fallback else 0
+    return dict(n=len(counts), member_rows=counts, L=logical, P=physical, H=physical-logical,
+                method="exact" if fallback else rate["kind"], bucket=bucket, fallback=fallback,
+                base_us=base, rows_us=variable, penalty_us=extra, duration_us=base+variable+extra,
+                tariff=rate)
+
+
+def proposal(spec, root):
+    method = spec.get("method", "step")
+    depth = min(spec.get("depth", 1), spec["limit"] - len(root))
+    item = dict(spec, method=method, depth=depth, drafts=spec.get("drafts", {}),
+                scores=spec.get("scores", {}))
+    if method in ("tree", "block", "step"):
+        if method == "step":
+            item["method"] = "block"
+        return published(item, root)
+    if method == "modulo":
+        text = ("a", "bc", "")[len(root) % 3]
+    elif method == "ngram":
+        history = spec.get("prompt", "") + root
+        occurrences = [i for i in range(len(history)-4) if history[i:i+2] == history[-2:]]
+        text = history[occurrences[-1]+2:-2][:3] if occurrences else ""
+    else:
+        raise ValueError("unknown input source")
+    part, eos, _ = text[:depth].partition(EOS)
+    paths = [root + text[:i] for i in range(1, len(part + eos) + 1)]
+    return published(dict(item, method="tree", drafts={root: paths}), root)
+
+
+def reference(case, policy, budget, rate):
+    """Compute checkpoints from FIFO slots, exhaustive small-tree choices and interval sums."""
+    rate = rates(rate)
+    d, x, y = case.get("d", 2), case.get("x", 0), case.get("y", 0)
+    ar = policy == "ar_single"
+    specs = {s["id"]: s for s in case["requests"]}
+    rows, waiting = {}, deque()
+    slots = [None] * case.get("m", 1)
+    works, shapes, records = [], [], defaultdict(list)
+    rounds = {r: 0 for r in specs}
+    now = 0
+    covered = True
+    for rid, spec in specs.items():
+        n = spec["limit"]
+        rows[rid] = dict(request_id=rid, limit=n, arrival_us=0, admit_us=None, wait_us=None,
+                         batch=None, slot=None, first_commit_us=None, last_commit_us=None,
+                         stop_us=None if n else 0, stop_reason=None if n else "limit", output="",
+                         accepted=0, gap_offset=None)
+        if n:
+            waiting.append(rid)
+    for step in range(1, 1 + sum(s["limit"] for s in specs.values())):
+        for slot, rid in enumerate(slots):
+            if rid is None and waiting:
+                r = slots[slot] = waiting.popleft()
+                rows[r].update(admit_us=now, wait_us=now, slot=slot, batch="A")
+                records["admit"].append((now, r, slot))
+        group = [r for r in slots if r is not None]
+        if not group:
+            break
+        for r in group:
+            rounds[r] += 1
+        roots = {r: rows[r]["output"] for r in group}
+        picks, gaps = [], {}
+        if not ar:
+            works.append((step, "D", now, now+d, group))
+            now += d
+            pools = {}
+            for r in group:
+                scores, missing = proposal(specs[r], roots[r])
+                records["draft_read"].append((step, now, r, roots[r], scores))
+                pools[r] = scores
+                if missing is not None:
+                    gaps[r] = "draft_uncovered"
+                    rows[r]["gap_offset"] = missing
+                    records["gap"].append((now, r, gaps[r], roots[r], missing))
+            if not gaps:
+                # Arrival order governs ties even if a younger member holds slot zero.
+                trees = [Tree(r, roots[r], pools[r], s.get("budget", s.get("capacity", 32)+1),
+                              s.get("goal", 0), s.get("phase_cap", 0))
+                         for r, s in specs.items() if r in pools]
+                picks = decide(trees, budget, policy)
+                records["select"].append((step, now, picks, budget-len(group)-len(picks)))
+                if x:
+                    works.append((step, "X", now, now+x, group))
+                    now += x
+        if not gaps:
+            paths = {r: [p for who, p, _ in picks if who == r] for r in group}
+            inputs = [(r, rounds[r], roots[r], paths[r], 1+len(paths[r])) for r in group]
+            records["verify"].append((step, inputs))
+            execution = cost(rate, [item[-1] for item in inputs])
+            shapes.append(dict(step=step, **execution))
+            done = now + execution["duration_us"]
+            works.append((step, "V", now, done, group))
+            now = done if ar else done+y
+            if done != now:
+                works.append((step, "Y", done, now, group))
+            records["sync"].append((step, done, now))
+            for r in group:
+                row, root = rows[r], roots[r]
+                matched, extra, reason = match(specs[r], root, paths[r])
+                records["verdict"].append((done, r, root, matched, extra, reason))
+                tokens = [p[-1] for p in matched]
+                if reason != "accepted":
+                    tokens.append(extra)  # Also count the unsuccessful read on exhaustion.
+                for index, token in enumerate(tokens, start=len(root)):
+                    records["target_read"].append((done, r, index, token))
+                for p in matched:
+                    records["accept"].append((now, r, p))
+                row["accepted"] += len(matched)
+                output = (matched[-1] if matched else root) + extra
+                if output != root:
+                    records["commit"].append((now, r, output, list(output[len(root):])))
+                    row.update(output=output, first_commit_us=row["first_commit_us"] or now,
+                               last_commit_us=now)
+                if reason == "target_uncovered":
+                    gaps[r] = reason
+                    row["gap_offset"] = len(output)
+                    records["gap"].append((done, r, reason, output, len(output)))
+                elif output.endswith(EOS) or len(output) == row["limit"]:
+                    row.update(stop_us=now, stop_reason="eos" if output.endswith(EOS) else "limit")
+                    slots[row["slot"]] = None
+        if gaps:
+            covered = False
+            for r, row in rows.items():
+                if row["stop_us"] is None:
+                    row.update(stop_us=now, stop_reason=gaps.get(r, "scenario_uncovered"))
+            break
+    if any(row["stop_us"] is None for row in rows.values()):
+        raise ValueError("input-only derivation did not terminate")
+    mean = sum(row["stop_us"] for row in rows.values()) / len(rows) if rows and covered else None
+    return dict(drain_us=now, covered=covered, requests=rows, mean_completion_us=mean,
+                works=works, shapes=shapes, records=dict(records))
+
+
+def same(actual, expected, what):
+    if json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise ValueError(f"input reference mismatch: {what}")
+
+
+def check_stream(case, policy, budget, rate, stream):
+    """Compare observed history only after computing the entire independent expectation."""
+    ref = reference(case, policy, budget, rate)
+    events = defaultdict(list)
+    for event in stream:
+        events[event["event"]].append(event)
+    settings, = events["scenario"]
+    same(settings["costs"], dict(D=case.get("d", 2), X=case.get("x", 0), Y=case.get("y", 0),
+                                 V=rates(rate)), "tariff")
+    same((settings["m"], settings["order"], settings.get("batch_budget"),
+          settings.get("policy", settings["mode"])),
+         (case.get("m", 1), list(ref["requests"]), budget, policy), "admission and policy")
+    ar = policy == "ar_single"
+    same(settings["mode"], "ar_single" if ar else "single", "mode")
+    for spec, arrival in zip(case["requests"], events["arrival"], strict=True):
+        capacity = spec.get("capacity", 32)
+        expected = dict(request_id=spec["id"], limit=spec["limit"], max_depth=spec.get("depth", 1),
+                        capacity=capacity, prompt=spec.get("prompt", ""),
+                        budget=spec.get("budget", capacity+1))
+        if not ar:
+            expected.update(goal=spec.get("goal", 0), phase_cap=spec.get("phase_cap", 0))
+        same({k: arrival[k] for k in expected}, expected, "request controls")
+    same([e["duration_us"] for e in events["start"]], [b-a for _, _, a, b, _ in ref["works"]],
+         "duration")
+    for phase in ("start", "release"):
+        actual = [(e["step"], e["stage"], e["t_us"], e["members"]) for e in events[phase]]
+        expected = [(i, stage, a if phase == "start" else b, group)
+                    for i, stage, a, b, group in ref["works"]]
+        same(actual, expected, phase)
+    starts = [e for e in events["start"] if e["stage"] == "V"]
+    same([e["rows"] for e in starts], [s["L"] for s in ref["shapes"]], "logical rows")
+    same([dict(step=e["step"], **e["execution"]) for e in starts], ref["shapes"], "shape")
+    same([(e["step"], [(i["request_id"], i["round_id"], i["prefix"], i["paths"], i["rows"])
+                       for i in e["inputs"]]) for e in starts], ref["records"].get("verify", []), "V inputs")
+    projections = {
+        "admit": lambda e: (e["t_us"], e["request_id"], e["slot"]),
+        "draft_read": lambda e: (e["step"], e["t_us"], e["request_id"], e["snapshot"]["prefix"],
+                                 {n["path"]: n["score"] for n in e["nodes"]}),
+        "select": lambda e: (e["step"], e["t_us"],
+                             [(p["request_id"], p["path"], p["phase"]) for p in e["picks"]], e["idle"]),
+        "sync": lambda e: (e["step"], e["v_done_us"], e["t_us"]),
+        "target_read": lambda e: (e["t_us"], e["request_id"], e["offset"], e["token"]),
+        "verdict": lambda e: (e["t_us"], e["request_id"], e["branch_id"], e["matched"],
+                              e["extra"], e["reason"]),
+        "accept": lambda e: (e["t_us"], e["request_id"], e["path"]),
+        "commit": lambda e: (e["t_us"], e["request_id"], e["prefix"], e["tokens"]),
+        "gap": lambda e: (e["t_us"], e["request_id"], e["reason"], e["confirmed"], e["offset"]),
+    }
+    for kind, project in projections.items():
+        same([project(e) for e in events[kind]], ref["records"].get(kind, []), kind)
+    same(sorted((e["request_id"], e["t_us"], e["reason"], e["prefix"]) for e in events["stop"]),
+         sorted((rid, r["stop_us"], r["stop_reason"], r["output"])
+                for rid, r in ref["requests"].items()), "request completion")
+    same([(e["t_us"], e["covered"]) for e in events["end"]],
+         [(ref["drain_us"], ref["covered"])], "end")
+    return ref

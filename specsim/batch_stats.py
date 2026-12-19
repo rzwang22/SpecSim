@@ -63,6 +63,9 @@ class Call:
 
 def physical(events, settings):
     """Match unique work intervals first. Only then interpret member events."""
+    resources = settings["resources"]
+    check(isinstance(resources, dict) and set(resources) == set("DVXY")
+          and all(isinstance(v, str) and v.strip() for v in resources.values()), "device map")
     costs = settings["costs"]
     check(set(costs) == set("DVXY") and all(type(costs[k]) is int and costs[k] >= 0
           for k in "DXY") and costs["D"] > 0, "cost model")

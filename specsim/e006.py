@@ -1,10 +1,18 @@
 """Single active batch with explicit synthetic verification shapes."""
 import argparse
+from hashlib import sha256
+import json
+import os
+import platform
+import shlex
+import time
 from pathlib import Path
 
 from .batches import simulate
-from .e001 import encode
-from .experiment_config import load_cases
+from .e001 import dependencies, encode, revision
+from .experiment_config import decode, load_cases
+from .shape_tables import export, tables
+from .verification import EOS
 
 
 def trials(cases):
@@ -25,10 +33,31 @@ def trials(cases):
                 yield dict(case_id=key, v=rate, **common, **options)
 
 
+def rebuild(events, directory):
+    with events.open(encoding="utf-8") as stream:
+        export(directory, tables(decode(line) for line in stream))
+
+
+def comparisons(plans, summaries):
+    """The runner orders each group with its own AR control first."""
+    for plan, row in zip(plans, summaries, strict=True):
+        if plan["mode"] == "ar_single":
+            control = row
+            continue
+        covered = control["covered"] and row["covered"]
+        valid = covered and row["drain_us"] > 0 and control["drain_us"] > 0
+        yield dict(case_id=row["case_id"], control_id=control["case_id"], covered=covered,
+                   speedup=control["drain_us"] / row["drain_us"] if valid else None,
+                   delta_us=row["drain_us"] - control["drain_us"] if covered else None)
+
+
 def run(config, directory):
     if directory.exists():
         raise FileExistsError(f"output already exists: {directory}")
-    cases = load_cases(config.read_bytes(), shaped=True)
+    sha, dirty = revision()
+    raw = config.read_bytes()
+    cases = load_cases(raw, shaped=True)
+    start = time.perf_counter_ns()
     events, registrations = [], []
     plans = list(trials(cases))  # Only controls. Steps arise at real completions.
     for plan in plans:
@@ -36,23 +65,45 @@ def run(config, directory):
         events.extend(simulate(**plan, registrations=order))
         registrations.extend(dict(case_id=plan["case_id"], seq=i, **entry)
                              for i, entry in enumerate(order, 1))
-    directory.mkdir(parents=True, exist_ok=False)
+    data = tables(events)
+    pairs = list(comparisons(plans, data["summary"]))
+    elapsed = time.perf_counter_ns() - start
+    export(directory, data)
     effective = dict(version=1, unit="us", cases=cases)
     (directory / "effective.json").write_text(encode(effective) + "\n", encoding="utf-8")
-    for filename, records in (("events", events), ("registrations", registrations)):
+    for filename, records in (("events", events), ("registrations", registrations),
+                              ("comparisons", pairs)):
         with (directory / f"{filename}.jsonl").open("w", encoding="utf-8", newline="") as out:
             for record in records:
                 out.write(encode(record) + "\n")
-    print(f"{len(plans)} trials, {len(events)} events, {len(registrations)} processes")
+    manifest = dict(
+        source="synthetic", time_unit="us", model_version=1, eos=EOS, code_sha=sha, dirty=dirty,
+        input=os.path.relpath(config), input_sha256=sha256(raw).hexdigest(),
+        command=shlex.join(["python", "-m", "specsim.e006", "--config", os.path.relpath(config),
+                            "--output-dir", os.path.relpath(directory)]),
+        python=platform.python_version(), dependencies=dependencies(),
+        pythonhashseed=os.getenv("PYTHONHASHSEED"), simulation_and_summary_wall_ns=elapsed,
+        trials=len(plans), events=len(events), registrations=len(registrations), comparisons=len(pairs),
+        counts={table: len(rows) for table, rows in data.items()},
+        sha256={p.name: sha256(p.read_bytes()).hexdigest() for p in sorted(directory.iterdir())})
+    (directory / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"{len(plans)} trials, {len(events)} events, {len(registrations)} processes, "
+          f"simulation + summary wall {elapsed} ns")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", type=Path)
+    source.add_argument("--events", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     try:
-        run(args.config, args.output_dir)
+        if args.config:
+            run(args.config, args.output_dir)
+        else:
+            rebuild(args.events, args.output_dir)
     except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
         parser.error(str(exc))
 
