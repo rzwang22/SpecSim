@@ -44,3 +44,17 @@ def test_gap_audit_detects_false_evidence(change):
     from e005_gaps import check_gaps
     with pytest.raises(ValueError):
         check_gaps([spec], events, requests)
+
+
+@pytest.mark.parametrize("field", ["provided", "offset", "gap_offset"])
+def test_gap_indices_are_strict_integers(field):
+    from e005_gaps import check_gaps
+
+    spec = block({"": "a"})
+    events = simulate([spec])
+    requests = replay(events)[2]
+    record = {"provided": find(events, "draft_read"), "offset": find(events, "gap"),
+              "gap_offset": requests[0]}[field]
+    record[field] = True
+    with pytest.raises(ValueError):
+        check_gaps([spec], events, requests)
