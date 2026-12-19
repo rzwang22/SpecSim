@@ -21,7 +21,7 @@ class Prepared:
 class Member:
     """Node IDs and draft rounds are local to this request, independent of slots."""
 
-    def __init__(self, spec, arrival=None):
+    def __init__(self, spec, arrival=None, *, drafting=True):
         self.rid = spec["id"]
         self.limit = spec["limit"]
         method = spec.get("method", "step")
@@ -42,7 +42,7 @@ class Member:
                 raise ValueError("invalid progress controls")
             self.pool.settings.update(goal=self.goal, phase_cap=self.phase_cap)
             self._scores = spec.get("scores", {})
-        self._draft = FACTORIES[method](spec.get("drafts", {}))
+        self._draft = FACTORIES[method](spec.get("drafts", {})) if drafting else None
         self._verify = TreeVerifier(spec["private_target"], self.limit)
         self._pending_result = None
         self.ordinal = 1

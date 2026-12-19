@@ -138,7 +138,7 @@ class Audit:
         self.number = 0
         self.take("scenario", 0)
         m = settings["m"]
-        check(self.mode in ("single", "dual", "ar", "serial") and type(m) is int and m > 0,
+        check(self.mode in ("single", "dual", "ar", "serial", "ar_single") and type(m) is int and m > 0,
               "mode or capacity")
         check(set(self.costs) == set("DVXY") and all(type(c) is int and c >= 0
               for c in self.costs.values()) and self.costs["D"] and self.costs["V"], "cost model")
@@ -177,7 +177,7 @@ class Audit:
         if self.dynamic:
             check(self.budget >= min(m, len(self.waiting)), "insufficient root rows")
         while self.waiting:
-            side = "A" if self.mode == "single" or self.balance() >= 0 else "B"
+            side = "A" if self.mode in ("single", "ar_single") or self.balance() >= 0 else "B"
             if None not in self.slots[side]:
                 break
             self.admit(side, 0)
@@ -309,7 +309,7 @@ class Audit:
     def verify(self, c, selected):
         results = {}
         for rid in c.start["members"]:
-            source, published = self.prepared.pop(rid) if self.mode != "ar" else (None, {})
+            source, published = self.prepared.pop(rid) if self.mode not in ("ar", "ar_single") else (None, {})
             pool = published if selected is None else selected[rid]
             row = self.requests[rid]
             root = cursor = row["output"]
@@ -374,7 +374,7 @@ class Audit:
         side = self.target
         other = "B" if side == "A" else "A"
         group = self.group(side)
-        ar = self.mode == "ar"
+        ar = self.mode in ("ar", "ar_single")
         parallel = self.mode == "dual" and bool(self.group(other))
         prepared = group[0] in self.prepared
         source = self.prepared[group[0]][0] if prepared else None
@@ -497,7 +497,14 @@ class Audit:
         for stage, intervals in spans.items():
             out[stage + "_calls"] = len(intervals)
             out[stage + "_busy_us"] = sum(end - start for start, end in intervals)
+        if self.mode == "ar_single":
+            out["mean_completion_us"] = mean_completion(requests, not self.gaps)
         return out
+
+
+def mean_completion(requests, covered):
+    if covered and requests:
+        return sum(r["stop_us"] - r["arrival_us"] for r in requests) / len(requests)
 
 
 def replay(events):

@@ -24,8 +24,8 @@ FIELDS = {
 def project(stream):
     works, steps, requests, total = replay(stream)
     settings = stream[0]
-    check("batch_budget" in settings or settings["mode"] == "ar", "expected selection or AR")
-    policy = settings.get("policy", "ar")
+    check("batch_budget" in settings or settings["mode"] in ("ar", "ar_single"), "expected selection or AR")
+    policy = settings.get("policy", settings["mode"])
     candidates, allocations = [], []
     grouped = {step: list(rows) for step, rows in groupby(stream, lambda e: e["step"])}
     for step in steps:

@@ -21,6 +21,8 @@ class BatchController:
                 raise ValueError("unknown selector")
         self.selector = selector
         self.mode = mode
+        self.ar = mode in ("ar", "ar_single")
+        self.single = mode in ("single", "ar_single")
         self.m = m
         self.costs = costs
         self.resources = resources
@@ -60,8 +62,8 @@ class BatchController:
                 self.emit("enqueue", request_id=rid)
             else:
                 self.stop(rid, "limit")
-        for _ in range(min(len(self.waiting), self.m * (1 if self.mode == "single" else 2))):
-            self.admit("A" if self.mode == "single" or self.balance() >= 0 else "B")
+        for _ in range(min(len(self.waiting), self.m * (1 if self.single else 2))):
+            self.admit("A" if self.single or self.balance() >= 0 else "B")
         self.advance(())
 
     def admit(self, batch):
@@ -121,7 +123,7 @@ class BatchController:
                   waiting=list(self.waiting), balance=self.balance(), prepared=prepared,
                   producer=self.ready.get(self.target),
                   fallback=self.mode == "dual" and not self.parallel and not prepared)
-        if self.mode == "ar":
+        if self.ar:
             self.submit("V", self.target, deps)
         elif prepared:
             self.send()
@@ -176,7 +178,7 @@ class BatchController:
             if work.stage == "D":
                 frozen.append(member.draft_input(state, work))
             else:
-                bound = member.verification_input(state, work, ar=self.mode == "ar")
+                bound = member.verification_input(state, work, ar=self.ar)
                 if bound["producer"] != self.ready.get(work.batch):
                     raise ValueError("foreign draft")
                 frozen.append(bound)
@@ -209,9 +211,9 @@ class BatchController:
         for rid, snapshot in zip(work.members, self.inputs.pop(work.id), strict=True):
             state = self.engine.requests[rid]
             self.members[rid].verify(state, work, snapshot, self.emit)
-        if self.mode != "ar":
+        if not self.ar:
             del self.ready[work.batch]
-        if self.mode != "ar" and self.costs["Y"]:
+        if not self.ar and self.costs["Y"]:
             self.submit("Y", self.target, (work.id,))
         else:
             self.returned(work)
@@ -219,7 +221,7 @@ class BatchController:
     def returned(self, work):
         self.y_done = self.engine.env.now
         self.return_id = work.id
-        if self.mode != "ar":
+        if not self.ar:
             self.emit("returned", batch=self.target, source=self.verification.id,
                       recipients=list(work.members))
 
@@ -240,7 +242,7 @@ class BatchController:
     def synchronize(self):
         work = self.verification
         self.emit("sync", target=self.target, verification=work.id, v_done_us=self.v_done,
-                  y_done_us=self.y_done if self.mode != "ar" else None, d_ready_us=self.d_ready)
+                  y_done_us=self.y_done if not self.ar else None, d_ready_us=self.d_ready)
         for rid in work.members:
             state = self.engine.requests[rid]
             reason = self.members[rid].commit(state, work, self.emit)
@@ -264,7 +266,7 @@ class BatchController:
 def simulate(requests, *, mode="single", m=1, d=2, v=5, x=0, y=0, shared=False, reverse=False,
              case_id="batch", registrations=None, batch_budget=None, selector=None, events=None):
     """Consume a finite iterable once. All requests arrive together at time zero."""
-    if mode not in ("single", "serial", "dual", "ar") or type(m) is not int or m <= 0:
+    if mode not in ("single", "serial", "dual", "ar", "ar_single") or type(m) is not int or m <= 0:
         raise ValueError("expected a supported mode and positive capacity")
     requests = tuple(requests)
     ids = tuple(label(r["id"], "id") for r in requests)
@@ -278,7 +280,8 @@ def simulate(requests, *, mode="single", m=1, d=2, v=5, x=0, y=0, shared=False, 
     if events or (dynamic and (mode != "single" or type(batch_budget) is not int
                               or not (callable(selector) or isinstance(selector, str)))):
         raise ValueError("expected empty event sink or valid single-batch selection settings")
-    members = {r["id"]: Member(r, i if dynamic else None) for i, r in enumerate(requests)}
+    members = {r["id"]: Member(r, i if dynamic else None, drafting=mode != "ar_single")
+               for i, r in enumerate(requests)}
     if dynamic and batch_budget < min(m, sum(r.limit > 0 for r in members.values())):
         raise ValueError("infeasible batch budget for active roots")
     resources = dict(D="compute" if shared else "draft", V="compute" if shared else "verify",
