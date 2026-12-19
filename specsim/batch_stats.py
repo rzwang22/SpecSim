@@ -69,9 +69,12 @@ def physical(events, settings):
         now = e["t_us"]
         key, stage, event = e["work_id"], e["stage"], e["event"]
         if key is None:
+            if event in ("scenario", "step", "sent", "returned", "sync", "swap", "end"):
+                expect(e, request_id=None, members=[])
             expect(e, stage=None, resource=None, deps=[], batch_id=None,
                    members=[] if e["request_id"] is None else [e["request_id"]])
         else:
+            check(type(e["step"]) is int and e["step"] > 0, "invalid work step")
             if event == "create":
                 check(key not in jobs and stage in settings["costs"] and e["members"]
                       and set(e["deps"]) <= released, "duplicate, empty or premature work")
