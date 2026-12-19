@@ -109,3 +109,21 @@ def test_actual_stale_node_at_same_absolute_path():
     assert [(e["stage"], e["t_us"]) for e in events if e["event"] == "release"] == [
         ("D", 2), ("X", 3), ("V", 8), ("Y", 9), ("D", 11)]
     assert not any(e["step"] == 2 and e["stage"] in ("X", "V") for e in events)
+
+
+@pytest.mark.parametrize("field", ["producer", "score", "cap"])
+def test_mutating_offered_snapshot_cannot_change_bound_decision(field):
+    from specsim.budget import Pick
+
+    def choose(view):
+        offer = view.offers[0]
+        item = offer.options[0]
+        if field == "producer":
+            vars(item.node)["producer"] = "foreign"
+        elif field == "score":
+            object.__setattr__(item, "score", 701)
+        yield Pick(item, 2)
+        if field == "cap":
+            object.__setattr__(offer, "cap", 9)
+
+    rejected_after_d(members(), choose)
