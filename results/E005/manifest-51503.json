@@ -1,0 +1,44 @@
+{
+  "source": "synthetic",
+  "time_unit": "us",
+  "eos": "␃",
+  "code_sha": "c8e2421ccde2d5b5e30759e7008928ad06313ef7",
+  "dirty": false,
+  "input": "experiments/E005/cases.json",
+  "input_sha256": "2e3b40062d39b64fdd842b1f06ac6313afa2f51afec9b8395988eae6e80e2d69",
+  "command": "python -m specsim.e005 --config experiments/E005/cases.json --output-dir runs/E005",
+  "python": "3.12.13",
+  "dependencies": {
+    "simpy": "4.1.2",
+    "pytest": "9.2.0",
+    "iniconfig": "2.3.1",
+    "packaging": "26.4",
+    "pluggy": "1.7.0",
+    "pygments": "2.21.0",
+    "setuptools": "84.2.1",
+    "wheel": "0.48.0"
+  },
+  "pythonhashseed": "51503",
+  "simulation_and_summary_wall_ns": 146800500,
+  "trials": 66,
+  "events": 5381,
+  "registrations": 334,
+  "counts": {
+    "works": 334,
+    "steps": 234,
+    "requests": 140,
+    "allocations": 190,
+    "candidates": 256,
+    "summary": 66
+  },
+  "sha256": {
+    "allocations.csv": "21edbf8aafb135057d60025b5eb0f90d8aaf6828ab44a67940d0043f3ec21046",
+    "candidates.csv": "d63e805672976fb8138af308fbee6a744ce1afeff22bcdcc85f9197ac1e14a22",
+    "events.jsonl": "ab4adbcc08d19121fcf172772ecb8030970947fdc4f3ed6042f91c1e671e296e",
+    "registrations.jsonl": "acf92f07e531caac4491588b19ad9686630cebd91f0390486f1d6cf8167140b1",
+    "requests.csv": "2caa9045955678c8bc74f4213d08cf5c825b2371733e9c209a7cb0826a9bcdc0",
+    "steps.csv": "0410ff0dbe9ef5441c2f99acf50c93b6d399396078a0ecbee7a1c1ee396ecc6d",
+    "summary.csv": "ae5e548f4ac53026381e9d6d1170762ae5e0395ac7fbf49cfb450301c04b6040",
+    "works.csv": "fd491dc7643536d4dfbd4f8ba86bfea8883712e8711e09fbea83766f58f287d7"
+  }
+}
