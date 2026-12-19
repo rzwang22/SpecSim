@@ -142,3 +142,19 @@ def test_score_table_must_be_a_mapping(scores):
     with pytest.raises(ValueError):
         simulate([spec], m=2, batch_budget=2, selector=lambda view: (), x=1, events=events)
     assert not any(e["stage"] in ("X", "V") for e in events)
+
+
+def test_last_target_gap_precedes_result_transfer():
+    spec = dict(id="R", private_target="a", limit=3, depth=2, method="tree",
+                drafts={"": ["a", "ab"]}, scores={"": [["a", 900], ["ab", 800]]})
+    events = simulate([spec], m=2, batch_budget=3, selector="global", x=1, y=1)
+    assert not replay(events)[3]["covered"]
+    gap = find(events, "gap", "V")
+    start = find(events, "start", "Y")
+    assert gap["t_us"] == start["t_us"] == 8
+    events.remove(gap)
+    events.insert(events.index(start) + 1, gap)
+    for seq, e in enumerate(events, 1):
+        e["seq"] = seq
+    with pytest.raises(ValueError):
+        replay(events)
