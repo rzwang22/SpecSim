@@ -68,8 +68,13 @@ def test_first_difference_and_reversal(policy, rid, totals, leaf, new):
         "target_read", rid, 7, 1)
     assert find(b, "release", stage="V")["seq"] < old["seq"]
     first = [e for e in b if e["step"] == 1]
-    commits = lambda stream: [e for e in stream if e["event"] == "commit" and e["step"] == 1]
-    c = next(y for x, y in zip(commits(a), commits(b)) if x != y)
+
+    def commits(stream):
+        # Fewer private reads can shift even the unaffected member's sequence.
+        return [dict(e, seq=None) for e in stream if e["event"] == "commit" and e["step"] == 1]
+
+    changes = [y for x, y in zip(commits(a), commits(b), strict=True) if x != y]
+    c, = changes
     assert (c["request_id"], c["prefix"], c["t_us"]) == (rid, new, 7)
     assert sum(len(e["tokens"]) for e in commits(b)) == dict(zip(HAND, totals))[policy]
     verdict = find(first, "verdict", request_id=rid)
