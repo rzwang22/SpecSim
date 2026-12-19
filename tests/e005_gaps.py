@@ -37,26 +37,28 @@ def check_gaps(specs, events, requests):
             elif e["event"] == "draft_read":
                 depth = min(spec.get("depth", 1), spec["limit"] - len(output))
                 snap = e["snapshot"]
-                require(snap["prefix"] == output and snap["depth"] == depth > 0)
+                require(snap["prefix"] == output and type(snap["depth"]) is int and snap["depth"] == depth > 0)
                 j = missing(spec, output, depth)
                 require((e["status"] == "draft_uncovered") == (j is not None))
+                require(type(e.get("provided", 0)) is int and e.get("provided", 0) == (j or 0))
                 if j is not None:
-                    require(e["nodes"] == [] and e.get("provided", 0) == j)
+                    require(e["nodes"] == [])
                     expected.append((e["work_id"], "draft_uncovered", output, len(output) + j))
             elif e["event"] == "target_read":
                 i = e["offset"]
-                require(len(output) <= i <= len(target) and e["token"] == target[i:i+1])
+                require(type(i) is int and len(output) <= i <= len(target) and e["token"] == target[i:i+1])
                 if i == len(target):
                     require(i < spec["limit"] and not target.endswith("␃"))
                     expected.append((e["work_id"], "target_uncovered", target, i))
             elif e["event"] == "gap":
+                require(type(e["offset"]) is int)
                 recorded.append((e["work_id"], e["reason"], e["confirmed"], e["offset"]))
         require(row["request_id"] == rid and row["output"] == output)
         require(len(expected) <= 1 and expected == recorded)
         if expected:
             _, reason, confirmed, offset = expected[0]
             require(row["stop_reason"] == reason and confirmed == output)
-            require(row["gap_offset"] in (offset, str(offset)))
+            require(str(row["gap_offset"]) == str(offset))
         else:
             require(row["gap_offset"] in (None, "") and
                     row["stop_reason"] not in ("target_uncovered", "draft_uncovered"))
