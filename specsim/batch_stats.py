@@ -103,7 +103,11 @@ def physical(events, settings):
 class Audit:
     def __init__(self, events):
         settings = events[0]
-        self.events, self.calls = physical(events, settings)
+        timeline, self.calls = physical(events, settings)
+        # D callbacks can interleave with V reads and Y returns on other devices.
+        # Join their stream at the required send (or abort) and sync boundaries.
+        self.drafts = deque(e for e in timeline if e["stage"] == "D")
+        self.events = deque(e for e in timeline if e["stage"] != "D")
         self.case = settings["case_id"]
         self.mode = settings["mode"]
         self.costs = settings["costs"]
@@ -150,7 +154,11 @@ class Audit:
             self.admit(side, 0)
 
     def take(self, kind, time, call=None, **fields):
-        e = self.events.popleft()
+        if call and call.start["stage"] == "D":
+            e = self.drafts.popleft()
+            check(e["seq"] < self.events[0]["seq"], "draft settled after its consumer")
+        else:
+            e = self.events.popleft()
         expect(e, event=kind, t_us=time, step=self.number, work_id=call.key if call else None, **fields)
         return e
 
@@ -177,8 +185,10 @@ class Audit:
             self.slots[side][slot] = None
             self.take("recycle", t, request_id=rid, batch=side, slot=slot, balance=self.balance())
 
-    def call(self, side, stage, ready, deps, start=None):
+    def call(self, side, stage, ready, deps, *, after, start=None):
         c = self.jobs.pop((self.number, side, stage))
+        # physical() already proves create < ready < start and checks releases.
+        check(after["seq"] < c.create["seq"], f"{c.key} created before {after['event']}")
         expect(c.create, members=self.group(side), t_us=ready, deps=list(dict.fromkeys(deps)))
         expect(c.ready, t_us=ready)
         expect(c.start, t_us=ready if start is None else start)
@@ -227,8 +237,7 @@ class Audit:
             self.prepared[rid] = (c.key, pool)
         expect(c.start, inputs=snapshots)
         if not missing:
-            self.take("prepared", c.end, c)
-        return not missing
+            return self.take("prepared", c.end, c)
 
     def validate_inputs(self, c, producer):
         inputs = []
@@ -270,12 +279,12 @@ class Audit:
                 if cursor.endswith("␃") or len(cursor) == row["limit"]:
                     reason = "accepted"
                     break
-            self.take("verdict", c.end, c, request_id=rid, branch_id=root,
-                      matched=matched, extra=extra, reason=reason)
+            verdict = self.take("verdict", c.end, c, request_id=rid, branch_id=root,
+                                matched=matched, extra=extra, reason=reason)
             if reason == "target_uncovered":
                 self.gap(c, rid, reason, cursor)
             results[rid] = (cursor, matched, reason, pool, source)
-        return results
+        return results, verdict  # Last member of the nonempty, frozen batch.
 
     def commit(self, c, t, rid, cursor, matched, reason, pool, source):
         row = self.requests[rid]
@@ -315,9 +324,9 @@ class Audit:
         prepared = group[0] in self.prepared
         source = self.prepared[group[0]][0] if prepared else None
         fallback = self.mode == "dual" and not parallel and not prepared
-        self.take("step", now, target=side, draft=other if parallel else None,
-                  slots=self.slots, waiting=list(self.waiting), balance=self.balance(),
-                  prepared=prepared, producer=source, fallback=fallback)
+        decision = self.take("step", now, target=side, draft=other if parallel else None,
+                             slots=self.slots, waiting=list(self.waiting), balance=self.balance(),
+                             prepared=prepared, producer=source, fallback=fallback)
         row = dict.fromkeys(STEP_FIELDS)
         row.update(case_id=self.case, step=self.number, target=side, draft=other if parallel else None,
                    slots=encode(self.slots), balance=self.balance(), waiting=encode(list(self.waiting)),
@@ -325,49 +334,43 @@ class Audit:
                    sync_wait_us=0, draft_wait_us=0)
         self.steps.append(row)
         trigger = self.barrier
+        launch = decision
         if not ar:
+            available = decision  # A reused draft was settled before the preceding sync.
             if not prepared:
-                d = self.call(side, "D", now, trigger)
-                if not self.draft(d):
+                d = self.call(side, "D", now, trigger, after=decision)
+                available = self.draft(d)
+                if not available:
                     return d.end
                 source, now = d.key, d.end
             trigger = [*trigger, source]
             if self.costs["X"]:
-                x = self.call(side, "X", now, trigger)
+                x = self.call(side, "X", now, trigger, after=available)
                 trigger = [x.key]
                 expect(x.start, source=source)
                 now = x.end
             sent = self.take("sent", now, batch=side, producer=source, recipients=group)
             if self.costs["X"]:
                 check(x.release["seq"] < sent["seq"], "send before release")
+            launch = sent
             row.update(sent_us=now, producer=source)
-        v = self.call(side, "V", now, trigger if ar else [*trigger, source])
-        if not ar:
-            check(v.create["seq"] > sent["seq"], "premature verification")
+        v = self.call(side, "V", now, trigger if ar else [*trigger, source], after=launch)
         self.validate_inputs(v, source)
-        checks = [v]
         d_end = None
         if parallel:
-            d = self.call(other, "D", now, trigger, v.end if self.shared else now)
-            check(d.create["seq"] > sent["seq"], "premature parallel draft")
+            d = self.call(other, "D", now, trigger, after=launch, start=v.end if self.shared else now)
             d_end = d.end
-            checks.append(d)
-        returned = v.end
+        results, verdict = self.verify(v)
         receipt = v
         if not ar and self.costs["Y"]:
-            receipt = y = self.call(side, "Y", v.end, [v.key])
-            expect(y.start, source=v.key)
-            returned = y.end
-            checks.append(y)
-        # Consume private reads in the actual release order, including ties.
-        for c in sorted(checks, key=lambda c: c.release["seq"]):
-            if c.start["stage"] == "D":
-                self.draft(c)
-            elif c is v:
-                results = self.verify(v)
-            if not ar and (c.start["stage"] == "Y" or (c is v and not self.costs["Y"])):
-                ack = self.take("returned", returned, batch=side, source=v.key, recipients=group)
-                check(receipt.release["seq"] < ack["seq"], "return before release")
+            receipt = self.call(side, "Y", v.end, [v.key], after=verdict)
+            expect(receipt.start, source=v.key)
+        returned = receipt.end
+        if not ar:
+            ack = self.take("returned", returned, batch=side, source=v.key, recipients=group)
+            check(receipt.release["seq"] < ack["seq"], "return before release")
+        if parallel:
+            self.draft(d)  # Independent of the return, but must precede sync.
         self.barrier = [receipt.key] + ([d.key] if parallel else [])
         sync = max(returned, d_end or 0)
         clocks = dict(verification=v.key, v_done_us=v.end, y_done_us=None if ar else returned,
@@ -398,7 +401,7 @@ class Audit:
                               producer=producer, selected=list(pool.values()))
                 self.stop(rid, self.gaps.get(rid, "scenario_uncovered"), now)
         self.take("end", now, covered=not self.gaps)
-        check(not self.jobs and not self.events and not self.prepared and
+        check(not self.jobs and not self.events and not self.drafts and not self.prepared and
               all(r["stop_us"] is not None for r in self.requests.values()), "residual work")
         return [c.row() for c in self.calls], self.steps, list(self.requests.values()), self.summary(now)
 
