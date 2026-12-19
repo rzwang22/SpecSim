@@ -164,6 +164,42 @@
       {"id": "R", "method": "block", "depth": 3, "capacity": 4, "budget": 4, "goal": 800, "phase_cap": 3, "limit": 6, "private_target": "abcdef",
        "drafts": {"": "abc", "abcd": "e"},
        "scores": {"": [["a", 900], ["ab", 800], ["abc", 700]]}}
+     ]},
+    {"id": "C-S", "m": 3, "batch_budget": 6, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 900], ["ab", 900], ["abc", 900]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "xxxx",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 700], ["ab", 700], ["abc", 700]]}},
+      {"id": "T", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 1500, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 500], ["ab", 500], ["abc", 500]]}}
+     ]},
+    {"id": "C-R", "m": 3, "batch_budget": 6, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "xxxx",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 900], ["ab", 900], ["abc", 900]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 700], ["ab", 700], ["abc", 700]]}},
+      {"id": "T", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 1500, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 500], ["ab", 500], ["abc", 500]]}}
+     ]},
+    {"id": "C-T", "m": 3, "batch_budget": 6, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 900], ["ab", 900], ["abc", 900]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 700], ["ab", 700], ["abc", 700]]}},
+      {"id": "T", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 1500, "phase_cap": 3, "limit": 4, "private_target": "xxxx",
+       "drafts": {"": ["a", "ab", "abc"], "a": [], "ab": [], "abc": [], "x": [], "xx": [], "xxx": []},
+       "scores": {"": [["a", 500], ["ab", 500], ["abc", 500]]}}
      ]}
   ]
 }
