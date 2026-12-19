@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, replace
 
+from .budget import Offer, Option, bind_scores
 from .drafters import FACTORIES
 from .proposals import CandidatePool
 from .verification import EOS, TreeVerifier
@@ -13,12 +14,13 @@ class Prepared:
     root: str
     ordinal: int
     ids: tuple[str, ...]
+    selected: tuple[str, ...] | None = None
 
 
 class Member:
     """Node IDs and draft rounds are local to this request, independent of slots."""
 
-    def __init__(self, spec):
+    def __init__(self, spec, arrival=None):
         self.rid = spec["id"]
         self.limit = spec["limit"]
         method = spec.get("method", "step")
@@ -32,6 +34,13 @@ class Member:
                 or (method == "step" and depth != 1)):
             raise ValueError("invalid member configuration")
         self.pool = CandidatePool(prompt, self.limit, depth, capacity, self.budget)
+        self.arrival = arrival
+        if arrival is not None:
+            self.goal, self.phase_cap = spec.get("goal", 0), spec.get("phase_cap", 0)
+            if any(type(v) is not int or v < 0 for v in (self.goal, self.phase_cap)):
+                raise ValueError("invalid progress controls")
+            self.pool.settings.update(goal=self.goal, phase_cap=self.phase_cap)
+            self._scores = spec.get("scores", {})
         self._draft = FACTORIES[method](spec.get("drafts", {}))
         self._verify = TreeVerifier(spec["private_target"], self.limit)
         self._pending_result = None
@@ -50,6 +59,12 @@ class Member:
 
         def record(event, job, **fields):
             fields.update(request_id=self.rid, branch_id=snapshot.parent)
+            if self.arrival is not None:
+                if event == "draft_read":
+                    pairs = self._scores.get(snapshot.prefix, ())
+                    self.scores = bind_scores(snapshot.prefix, fields["nodes"], pairs)
+                elif event == "pending":
+                    fields["score"] = self.scores[fields["path"]]
             if event == "draft_read" and result.provided:
                 fields["provided"] = result.provided
             emit(event, job, **fields)
@@ -63,6 +78,15 @@ class Member:
                                      tuple(n.node_id for n in self.pool.live.values()))
         return status
 
+    def offer(self):
+        ready = self.prepared
+        options = tuple(Option(n, self.scores[n.path]) for n in self.pool.live.values())
+        return Offer(self.rid, self.arrival, ready.root, self.limit - len(ready.root),
+                     ready.ordinal, ready.producer, self.budget, self.goal, self.phase_cap, options)
+
+    def bind(self, ids):
+        self.prepared = replace(self.prepared, selected=tuple(ids))
+
     def verification_input(self, state, work, *, ar=False):
         ready = self.prepared
         if ar:
@@ -71,10 +95,11 @@ class Member:
             ready = Prepared(None, state.prefix, self.ordinal, ())
         if not ready or ready.root != state.prefix or ready.ordinal != self.ordinal:
             raise ValueError("missing or stale draft")
-        bound = replace(work, selected=ready.ids, round_id=self.ordinal)
+        ids = ready.ids if self.arrival is None else ready.selected
+        bound = replace(work, selected=ids, round_id=self.ordinal)
         paths = self.pool.selection(state, bound)
         return dict(request_id=self.rid, prefix=state.prefix, remaining=self.limit - len(state.prefix),
-                    producer=ready.producer, round_id=self.ordinal, selected=list(ready.ids),
+                    producer=ready.producer, round_id=self.ordinal, selected=list(ids),
                     paths=list(paths), budget=self.budget, rows=1 + len(paths))
 
     def verify(self, state, work, inputs, emit):
@@ -107,6 +132,8 @@ class Member:
             if event in ("accept", "retire"):
                 node = self.pool.live[fields["path"]]
                 fields.update(node_id=node.node_id, producer=node.producer)
+                if self.arrival is not None:
+                    fields["round_id"] = node.round_id
             emit(event, job, **fields)
 
         root = state.prefix

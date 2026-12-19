@@ -3,14 +3,23 @@
 from collections import deque
 
 from .batch_data import Member
+from .budget import View, freeze
 from .e001 import fixed_latency
 from .engine import Engine
 from .policy import Plan, Work, label
 
 
 class BatchController:
-    def __init__(self, members, mode, m, costs, resources, registrations):
+    def __init__(self, members, mode, m, costs, resources, registrations, batch_budget, selector):
         self.members = members
+        self.batch_budget = batch_budget
+        self.policy = selector if isinstance(selector, str) else "custom"
+        if isinstance(selector, str):
+            from .policies import POLICIES
+            selector = POLICIES.get(selector)
+            if selector is None:
+                raise ValueError("unknown selector")
+        self.selector = selector
         self.mode = mode
         self.m = m
         self.costs = costs
@@ -41,8 +50,9 @@ class BatchController:
     def initialize(self, engine):
         self.engine = engine
         self.emit = engine.emit
+        config = {} if self.selector is None else dict(batch_budget=self.batch_budget, policy=self.policy)
         self.emit("scenario", mode=self.mode, m=self.m, costs=self.costs, resources=self.resources,
-                  order=list(self.members))
+                  order=list(self.members), **config)
         for rid, member in self.members.items():
             self.emit("arrival", request_id=rid, **member.pool.settings)
             if member.limit:
@@ -80,6 +90,11 @@ class BatchController:
                     if member.prepared:
                         self.emit("discard", request_id=rid, producer=member.prepared.producer,
                                   selected=list(member.prepared.ids), reason="scenario_uncovered")
+                        if self.selector is not None:
+                            for node in member.pool.live.values():
+                                self.emit("retire", request_id=rid, branch_id=member.prepared.root,
+                                          path=node.path, node_id=node.node_id, producer=node.producer,
+                                          round_id=node.round_id, reason="request_stopped")
                         member.prepared = None
                         member.pool.live.clear()
                         self.engine.requests[rid].pending.clear()
@@ -119,7 +134,20 @@ class BatchController:
         self.engine.submit(work)
         return work
 
+    def payload(self):
+        if self.selector is None:
+            return {}
+        return dict(payload=[dict(request_id=r, selected=list(self.members[r].prepared.selected))
+                             for r in self.group(self.target)])
+
     def send(self):
+        if self.selector is not None:
+            offers = (self.members[r].offer() for r in self.group(self.target))
+            view = View(self.batch_budget, tuple(sorted(offers, key=lambda o: o.arrival)))
+            decision = freeze(view, self.selector(view))
+            for row in decision["allocations"]:
+                self.members[row["request_id"]].bind(row["selected"])
+            self.emit("select", policy=self.policy, producer=self.ready[self.target], **decision)
         deps = (*self.deps, self.ready[self.target])
         if self.costs["X"]:
             self.submit("X", self.target, deps)
@@ -128,7 +156,8 @@ class BatchController:
 
     def sent(self, deps):
         producer = self.ready[self.target]
-        self.emit("sent", batch=self.target, producer=producer, recipients=list(self.group(self.target)))
+        self.emit("sent", batch=self.target, producer=producer, recipients=list(self.group(self.target)),
+                  **self.payload())
         self.submit("V", self.target, (*deps, producer))
         if self.parallel:
             self.submit("D", self.other, deps)
@@ -136,8 +165,10 @@ class BatchController:
     def start(self, work):
         if work.members != self.group(work.batch):
             raise ValueError("batch membership changed before dispatch")
-        if work.stage in ("X", "Y"):
-            return dict(source=self.ready[work.batch] if work.stage == "X" else self.verification.id)
+        if work.stage == "X":
+            return dict(source=self.ready[work.batch], **self.payload())
+        if work.stage == "Y":
+            return dict(source=self.verification.id)
         frozen = []
         for rid in work.members:
             member = self.members[rid]
@@ -231,7 +262,7 @@ class BatchController:
 
 
 def simulate(requests, *, mode="single", m=1, d=2, v=5, x=0, y=0, shared=False, reverse=False,
-             case_id="batch", registrations=None):
+             case_id="batch", registrations=None, batch_budget=None, selector=None, events=None):
     """Consume a finite iterable once. All requests arrive together at time zero."""
     if mode not in ("single", "serial", "dual", "ar") or type(m) is not int or m <= 0:
         raise ValueError("expected a supported mode and positive capacity")
@@ -243,11 +274,18 @@ def simulate(requests, *, mode="single", m=1, d=2, v=5, x=0, y=0, shared=False, 
         raise ValueError("expected positive compute and nonnegative transfer durations")
     if type(shared) is not bool or type(reverse) is not bool:
         raise ValueError("expected boolean resource and registration flags")
-    members = {r["id"]: Member(r) for r in requests}
+    dynamic = selector is not None or batch_budget is not None
+    if events or (dynamic and (mode != "single" or type(batch_budget) is not int
+                              or not (callable(selector) or isinstance(selector, str)))):
+        raise ValueError("expected empty event sink or valid single-batch selection settings")
+    members = {r["id"]: Member(r, i if dynamic else None) for i, r in enumerate(requests)}
+    if dynamic and batch_budget < min(m, sum(r.limit > 0 for r in members.values())):
+        raise ValueError("infeasible batch budget for active roots")
     resources = dict(D="compute" if shared else "draft", V="compute" if shared else "verify",
                      X="link", Y="link")
     costs = dict(D=d, V=v, X=x, Y=y)
     ctl = BatchController(members, mode, m, costs, resources,
-                          [] if registrations is None else registrations)
+                          [] if registrations is None else registrations, batch_budget, selector)
     plan = Plan(ids, {rid: () for rid in ids}, {}, (), None, None, {})
-    return Engine(case_id, plan, fixed_latency(costs), None, [], controller=ctl, reverse=reverse).run()
+    return Engine(case_id, plan, fixed_latency(costs), None, [] if events is None else events,
+                  controller=ctl, reverse=reverse).run()

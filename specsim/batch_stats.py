@@ -3,6 +3,7 @@ from collections import deque
 from dataclasses import dataclass
 import json
 
+from .budget_replay import check_scores, known_policy, rebuild_selection
 from .stats import overlap_us
 
 WORK_FIELDS = ("case_id", "work_id", "step", "stage", "batch_id", "members", "resource", "deps",
@@ -68,8 +69,11 @@ def physical(events, settings):
         check(type(e["t_us"]) is int and e["t_us"] >= now, "clock")
         now = e["t_us"]
         key, stage, event = e["work_id"], e["stage"], e["event"]
+        sends = event == "sent" or (stage == "X" and event == "start")
+        check(("payload" in e) == (sends and "batch_budget" in settings),
+              "unexpected or missing send payload")
         if key is None:
-            if event in ("scenario", "step", "sent", "returned", "sync", "swap", "end"):
+            if event in ("scenario", "step", "select", "sent", "returned", "sync", "swap", "end"):
                 expect(e, request_id=None, members=[])
             expect(e, stage=None, resource=None, deps=[], batch_id=None,
                    members=[] if e["request_id"] is None else [e["request_id"]])
@@ -86,6 +90,7 @@ def physical(events, settings):
             if event in PHASES or event == "prepared":
                 expect(e, request_id=e["members"][0] if len(e["members"]) == 1 else None)
             if event in PHASES:
+                expect(e, branch_id=None)
                 group = jobs[key]
                 check(event == PHASES[len(group)], "work lifecycle")
                 group.append(e)
@@ -119,6 +124,15 @@ class Audit:
         self.events = deque(e for e in timeline if e["stage"] != "D")
         self.case = settings["case_id"]
         self.mode = settings["mode"]
+        self.dynamic = "batch_budget" in settings
+        check(self.dynamic == ("policy" in settings), "partial selection settings")
+        if self.dynamic:
+            self.budget = settings["batch_budget"]
+            self.policy = settings["policy"]
+            check(self.mode == "single" and type(self.budget) is int and self.budget >= 0
+                  and isinstance(self.policy, str) and known_policy(self.policy),
+                  "invalid selection settings")
+            self.nodes = {}
         self.costs = settings["costs"]
         self.shared = settings["resources"]["D"] == settings["resources"]["V"]
         self.number = 0
@@ -147,6 +161,9 @@ class Audit:
             limit = arrival["limit"]
             check(type(limit) is int and limit >= 0 and all(type(arrival[k]) is int
                   and arrival[k] > 0 for k in ("max_depth", "capacity", "budget")), "limits")
+            if self.dynamic:
+                check(all(type(arrival[k]) is int and arrival[k] >= 0
+                          for k in ("goal", "phase_cap")), "invalid progress limits")
             self.ordinal[rid] = 1
             row = self.requests[rid] = dict.fromkeys(REQUEST_FIELDS)
             row.update(case_id=self.case, request_id=rid, limit=limit, arrival_us=0,
@@ -156,6 +173,8 @@ class Audit:
                 self.waiting.append(rid)
             else:
                 self.stop(rid, "limit", 0)
+        if self.dynamic:
+            check(self.budget >= min(m, len(self.waiting)), "insufficient root rows")
         while self.waiting:
             side = "A" if self.mode == "single" or self.balance() >= 0 else "B"
             if None not in self.slots[side]:
@@ -168,6 +187,7 @@ class Audit:
             check(e["seq"] < self.events[0]["seq"], "draft settled after its consumer")
         else:
             e = self.events.popleft()
+        fields.setdefault("branch_id", None)  # Only explicitly rooted callbacks have a branch.
         expect(e, event=kind, t_us=time, step=self.number, work_id=call.key if call else None, **fields)
         return e
 
@@ -233,6 +253,9 @@ class Audit:
                 missing = True
                 self.gap(c, rid, status, root, e.get("provided", 0))
                 continue
+            if self.dynamic:
+                check_scores(root, nodes)
+                self.nodes[rid] = nodes
             pool = {}
             for node in nodes:
                 path, key = node["path"], node["node_id"]
@@ -242,9 +265,11 @@ class Audit:
                 parent = None if path[:-1] == root else pool[path[:-1]]
                 expected = dict(request_id=rid, path=path, node_id=key, parent_id=parent,
                                 producer=c.key, round_id=self.ordinal[rid], token=path[-1])
-                check(encode(node) == encode(expected), "foreign or malformed node")
+                score = {"score": node["score"]} if self.dynamic else {}
+                check(encode(node) == encode(expected | score), "foreign or malformed node")
                 self.take("pending", c.end, c, branch_id=root, request_id=rid, path=path,
-                          producer=c.key, parent_id=parent, node_id=key, reason="draft_complete")
+                          producer=c.key, parent_id=parent, node_id=key, reason="draft_complete",
+                          **score)
                 pool[path] = key
                 self.seen.add((rid, key))
             self.prepared[rid] = (c.key, pool)
@@ -252,11 +277,23 @@ class Audit:
         if not missing:
             return self.take("prepared", c.end, c)
 
-    def validate_inputs(self, c, producer):
+    def select(self, now, source, group):
+        event = self.take("select", now, producer=source, policy=self.policy,
+                          batch_budget=self.budget)
+        check(self.nodes.keys() == set(group), "incomplete or stale candidate publication")
+        fields, selected = rebuild_selection(event["picks"], source, self.policy, self.budget,
+                                             self.nodes, self.params, self.requests, self.ordinal)
+        expect(event, **fields)
+        self.nodes.clear()
+        return event, selected
+
+    def validate_inputs(self, c, producer, selected):
         inputs = []
         for rid in c.start["members"]:
             actual, pool = self.prepared[rid] if producer else (None, {})
             check(actual == producer, "prepared source")
+            if selected is not None:
+                pool = selected[rid]
             row = self.requests[rid]
             budget = self.params[rid]["budget"]
             check(1 + len(pool) <= budget, "row budget")
@@ -266,10 +303,11 @@ class Audit:
                                rows=1 + len(pool)))
         expect(c.start, inputs=inputs, rows=sum(i["rows"] for i in inputs))
 
-    def verify(self, c):
+    def verify(self, c, selected):
         results = {}
         for rid in c.start["members"]:
-            source, pool = self.prepared.pop(rid) if self.mode != "ar" else (None, {})
+            source, published = self.prepared.pop(rid) if self.mode != "ar" else (None, {})
+            pool = published if selected is None else selected[rid]
             row = self.requests[rid]
             root = cursor = row["output"]
             matched, extra = [], ""
@@ -296,16 +334,17 @@ class Audit:
                                 matched=matched, extra=extra, reason=reason)
             if reason == "target_uncovered":
                 self.gap(c, rid, reason, cursor)
-            results[rid] = (cursor, matched, reason, pool, source)
+            results[rid] = (cursor, matched, reason, published, source)
         return results, verdict  # Last member of the nonempty, frozen batch.
 
     def commit(self, c, t, rid, cursor, matched, reason, pool, source):
         row = self.requests[rid]
         root = row["output"]
         delta = cursor[len(root):]
+        identity = {"round_id": self.ordinal[rid]} if self.dynamic else {}
         for path in matched:
             self.take("accept", t, c, request_id=rid, branch_id=root, path=path,
-                      producer=source, node_id=pool[path], token=path[-1])
+                      producer=source, node_id=pool[path], token=path[-1], **identity)
         if delta:
             self.take("commit", t, c, request_id=rid, branch_id=root, prefix=cursor,
                       tokens=list(delta), reason=reason)
@@ -320,7 +359,7 @@ class Audit:
             why = ("resolved" if cursor.startswith(path) else
                    "round_closed" if path.startswith(cursor) else "prefix_conflict")
             self.take("retire", t, c, request_id=rid, branch_id=root, path=path,
-                      node_id=pool[path], producer=source, reason=why)
+                      node_id=pool[path], producer=source, reason=why, **identity)
         if rid in self.gaps:
             self.stop(rid, self.gaps[rid], t)
         elif cursor.endswith("␃") or len(cursor) == row["limit"]:
@@ -348,6 +387,7 @@ class Audit:
         self.steps.append(row)
         trigger = self.barrier
         launch = decision
+        selected = None
         if not ar:
             available = decision  # A reused draft was settled before the preceding sync.
             if not prepared:
@@ -356,24 +396,29 @@ class Audit:
                 if not available:
                     return d.end
                 source, now = d.key, d.end
+            transfer = {}
+            if self.dynamic:
+                available, selected = self.select(now, source, group)
+                transfer["payload"] = [dict(request_id=r, selected=list(selected[r].values()))
+                                       for r in group]
             trigger = [*trigger, source]
             if self.costs["X"]:
                 x = self.call(side, "X", now, trigger, after=available)
                 trigger = [x.key]
-                expect(x.start, source=source)
+                expect(x.start, source=source, **transfer)
                 now = x.end
-            sent = self.take("sent", now, batch=side, producer=source, recipients=group)
+            sent = self.take("sent", now, batch=side, producer=source, recipients=group, **transfer)
             if self.costs["X"]:
                 check(x.release["seq"] < sent["seq"], "send before release")
             launch = sent
             row.update(sent_us=now, producer=source)
         v = self.call(side, "V", now, trigger if ar else [*trigger, source], after=launch)
-        self.validate_inputs(v, source)
+        self.validate_inputs(v, source, selected)
         d_end = None
         if parallel:
             d = self.call(other, "D", now, trigger, after=launch, start=v.end if self.shared else now)
             d_end = d.end
-        results, verdict = self.verify(v)
+        results, verdict = self.verify(v, selected)
         receipt = v
         if not ar and self.costs["Y"]:
             receipt = self.call(side, "Y", v.end, [v.key], after=verdict)
@@ -412,9 +457,16 @@ class Audit:
                     producer, pool = self.prepared.pop(rid)
                     self.take("discard", now, request_id=rid, reason="scenario_uncovered",
                               producer=producer, selected=list(pool.values()))
+                    if self.dynamic:
+                        self.nodes.pop(rid)
+                        for path, key in pool.items():
+                            self.take("retire", now, request_id=rid, branch_id=row["output"],
+                                      path=path, node_id=key, producer=producer,
+                                      round_id=self.ordinal[rid], reason="request_stopped")
                 self.stop(rid, self.gaps.get(rid, "scenario_uncovered"), now)
         self.take("end", now, covered=not self.gaps)
         check(not self.jobs and not self.events and not self.drafts and not self.prepared and
+              (not self.dynamic or not self.nodes) and
               all(r["stop_us"] is not None for r in self.requests.values()), "residual work")
         works = [c.row() for c in self.calls]
         total = self.summary(now)
