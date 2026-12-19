@@ -31,6 +31,7 @@ class DraftResult:
     status: str
     nodes: tuple[Node, ...] = ()
     more: bool = False  # continue one step from a single newly published leaf
+    provided: int = 0  # usable but unpublished tokens before a replay gap
 
 
 def paths_result(snapshot, paths, *, more=False):
@@ -72,6 +73,8 @@ class CandidatePool:
         if (not isinstance(result, DraftResult) or not isinstance(result.nodes, tuple)
                 or type(result.more) is not bool
                 or result.status not in ("miss", "hit", "draft_uncovered")
+                or type(result.provided) is not int or result.provided < 0
+                or (result.provided and (result.status != "draft_uncovered" or result.provided >= s.depth))
                 or (result.status == "hit") != bool(result.nodes)
                 or len(self.live) + len(result.nodes) > self.settings["capacity"]):
             raise ValueError("invalid draft result or pool capacity exceeded")

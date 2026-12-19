@@ -50,10 +50,15 @@ class Member:
 
         def record(event, job, **fields):
             fields.update(request_id=self.rid, branch_id=snapshot.parent)
+            if event == "draft_read" and result.provided:
+                fields["provided"] = result.provided
             emit(event, job, **fields)
 
         status = self.pool.publish(state, work, snapshot, result, record)
-        if status != "draft_uncovered":
+        if status == "draft_uncovered":
+            emit("gap", work, request_id=self.rid, reason=status, confirmed=snapshot.prefix,
+                 offset=len(snapshot.prefix) + result.provided)
+        else:
             self.prepared = Prepared(work.id, snapshot.prefix, self.ordinal,
                                      tuple(n.node_id for n in self.pool.live.values()))
         return status

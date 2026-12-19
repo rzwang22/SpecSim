@@ -200,10 +200,11 @@ class Audit:
         expect(c.start, t_us=ready if start is None else start)
         return c
 
-    def gap(self, c, rid, reason, prefix):
-        self.take("gap", c.end, c, request_id=rid, offset=len(prefix), confirmed=prefix, reason=reason)
+    def gap(self, c, rid, reason, prefix, provided=0):
+        offset = len(prefix) + provided
+        self.take("gap", c.end, c, request_id=rid, offset=offset, confirmed=prefix, reason=reason)
         self.gaps[rid] = reason
-        self.requests[rid]["gap_offset"] = len(prefix)
+        self.requests[rid]["gap_offset"] = offset
 
     def draft(self, c):
         missing = False
@@ -222,9 +223,12 @@ class Audit:
             check(status in ("hit", "miss", "draft_uncovered") and isinstance(nodes, list)
                   and len(nodes) <= params["capacity"] and bool(nodes) == (status == "hit"),
                   "draft result")
+            if "provided" in e:
+                check(status == "draft_uncovered" and type(e["provided"]) is int
+                      and 0 < e["provided"] < depth, "invalid partial draft length")
             if status == "draft_uncovered":
                 missing = True
-                self.gap(c, rid, status, root)
+                self.gap(c, rid, status, root, e.get("provided", 0))
                 continue
             pool = {}
             for node in nodes:

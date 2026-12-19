@@ -154,16 +154,12 @@ class BatchController:
             return dict(inputs=[s.record() for s in frozen])
         return dict(inputs=frozen, rows=sum(i["rows"] for i in frozen))
 
-    def gap(self, work, rid, reason, prefix):
-        self.gaps[rid] = reason
-        self.emit("gap", work, request_id=rid, reason=reason, confirmed=prefix, offset=len(prefix))
-
     def drafted(self, work):
         for rid, snapshot in zip(work.members, self.inputs.pop(work.id), strict=True):
             member = self.members[rid]
             status = member.publish(self.engine.requests[rid], work, snapshot, self.emit)
             if status == "draft_uncovered":
-                self.gap(work, rid, status, snapshot.prefix)
+                self.gaps[rid] = status
         if all(self.members[rid].prepared for rid in work.members):
             self.ready[work.batch] = work.id
             self.emit("prepared", work)

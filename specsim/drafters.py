@@ -37,7 +37,7 @@ def block(table):
         if not isinstance(text, str):
             raise ValueError("expected block string")
         if len(text) < s.depth and EOS not in text:
-            return DraftResult("draft_uncovered")
+            return DraftResult("draft_uncovered", provided=len(text))
         return chain(s, text[:s.depth])
 
     return propose
