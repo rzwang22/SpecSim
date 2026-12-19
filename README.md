@@ -2,6 +2,28 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E006 同批 AR、形状相关时延与桶填充
+
+[任务书](docs/tasks/SpecSim-E006.md) · [事前手算与设计](docs/design/E006.md) · [配置](experiments/E006/cases.json) · [报告](reports/E006.md) · [事件与统计](results/E006/)
+
+保持相同的 B1 两请求和轮转规则，预算从 4 增至 6 省下一轮。精确行计费使排空从 25 降至 22 µs，按桶计费使排空从 25 增至 26 µs。同批 AR 均为 20 µs。模型只模拟预设形状和合成费用。
+
+在完整 Git 克隆或独立审查包根目录运行 `bash experiments/E006/reproduce.sh`。脚本使用 uv、Python 3.12.13、Bash 和 shasum，保留两套新环境和复跑输出。缓存已有 Python 与锁定依赖时可设 `UV_OFFLINE=1`。各历史提交的预期失败会与正式测试分开显示。仅运行本轮可用以下命令，输出目录需尚不存在。
+
+```bash
+uv venv --python 3.12.13 .venv-e006
+source .venv-e006/bin/activate
+uv pip install --require-hashes -r requirements.lock
+uv pip install --no-deps --no-build-isolation -e .
+python -m pytest -q -W error
+python -m specsim.e006 --config experiments/E006/cases.json --output-dir runs/e006-trial
+python -m specsim.e006 --events runs/e006-trial/events.jsonl --output-dir runs/e006-rebuilt
+python -S experiments/E006/check.py runs/e006-trial
+(cd results/E006 && shasum -a 256 -c stable.sha256)
+```
+
+E005 与 E006 的运行及核查入口现拒绝重复键和未知控制键。E005 仍用整数 `v`。E006 的 `models` 数组显式选择 `fixed`、`exact` 或 `bucket`，`budgets` 数组指定每步 SD 的逻辑行上限。详见[参数定义](docs/design/E006.md)。
+
 ## E005 多请求动态选树与批预算
 
 [任务书](docs/tasks/SpecSim-E005.md) · [论文口径及手算](docs/design/E005.md) · [配置](experiments/E005/cases.json) · [报告](reports/E005.md) · [事件与六张表](results/E005/)
