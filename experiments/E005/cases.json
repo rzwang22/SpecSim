@@ -1,0 +1,169 @@
+{
+  "cases": [
+    {"id": "B1", "m": 2, "batch_budget": 6, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 800, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc", "ax"], "a": [], "ab": [], "abc": [], "ax": [], "axc": []},
+       "scores": {"": [["a", 900], ["ab", 800], ["abc", 700], ["ax", 100]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 1400, "phase_cap": 3, "limit": 4, "private_target": "uvwx",
+       "drafts": {"": ["u", "uv", "uvw", "uy"], "u": [], "uv": [], "uvw": [], "uy": [], "uyw": []},
+       "scores": {"": [["u", 600], ["uv", 500], ["uvw", 400], ["uy", 100]]}}
+     ]},
+    {"id": "B2-R", "m": 2, "batch_budget": 6, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 800, "phase_cap": 3, "limit": 4, "private_target": "axcd",
+       "drafts": {"": ["a", "ab", "abc", "ax"], "a": [], "ab": [], "abc": [], "ax": [], "axc": []},
+       "scores": {"": [["a", 900], ["ab", 800], ["abc", 700], ["ax", 100]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 1400, "phase_cap": 3, "limit": 4, "private_target": "uvwx",
+       "drafts": {"": ["u", "uv", "uvw", "uy"], "u": [], "uv": [], "uvw": [], "uy": [], "uyw": []},
+       "scores": {"": [["u", 600], ["uv", 500], ["uvw", 400], ["uy", 100]]}}
+     ]},
+    {"id": "B2-S", "m": 2, "batch_budget": 6, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 800, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc", "ax"], "a": [], "ab": [], "abc": [], "ax": [], "axc": []},
+       "scores": {"": [["a", 900], ["ab", 800], ["abc", 700], ["ax", 100]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 1400, "phase_cap": 3, "limit": 4, "private_target": "uywx",
+       "drafts": {"": ["u", "uv", "uvw", "uy"], "u": [], "uv": [], "uvw": [], "uy": [], "uyw": []},
+       "scores": {"": [["u", 600], ["uv", 500], ["uvw", 400], ["uy", 100]]}}
+     ]},
+    {"id": "B3", "m": 2, "batch_budget": 6, "policies": ["global"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 800, "phase_cap": 3, "limit": 6, "private_target": "abcdef",
+       "drafts": {"": ["a", "ab", "abc", "ax"], "abcd": ["abcde", "abcdef", "abcdf"]},
+       "scores": {"": [["a", 900], ["ab", 800], ["abc", 700], ["ax", 100]], "abcd": [["abcde", 850], ["abcdef", 500], ["abcdf", 150]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 1400, "phase_cap": 3, "limit": 6, "private_target": "uvwxyz",
+       "drafts": {"": ["u", "uv", "uvw", "uy"], "uv": ["uvw", "uvwx", "uvwxy"]},
+       "scores": {"": [["u", 600], ["uv", 500], ["uvw", 400], ["uy", 100]], "uv": [["uvw", 900], ["uvwx", 800], ["uvwxy", 700]]}}
+     ]},
+    {"id": "B4-main", "m": 2, "batch_budget": 5, "policies": ["global"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 3, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "ax"], "ab": [], "abc": [], "axc": []},
+       "scores": {"": [["a", 900], ["ab", 700], ["ax", 200]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 2, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "uv",
+       "drafts": {"": ["u"]},
+       "scores": {"": [["u", 600]]}}
+     ]},
+    {"id": "B4-swap", "m": 2, "batch_budget": 5, "policies": ["global"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 3, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "ax"], "ab": [], "abc": [], "axc": []},
+       "scores": {"": [["a", 900], ["ab", 200], ["ax", 700]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 2, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "uv",
+       "drafts": {"": ["u"]},
+       "scores": {"": [["u", 600]]}}
+     ]},
+    {"id": "B4-sibling", "m": 2, "batch_budget": 6, "policies": ["global"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 4, "private_target": "axcd",
+       "drafts": {"": ["a", "ab", "ax"], "ab": [], "abc": [], "axc": []},
+       "scores": {"": [["a", 900], ["ab", 700], ["ax", 200]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 2, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "uv",
+       "drafts": {"": ["u"]},
+       "scores": {"": [["u", 600]]}}
+     ]},
+    {"id": "B5-low", "m": 2, "batch_budget": 6, "policies": ["progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 800, "phase_cap": 3, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc", "ax"], "a": [], "ab": [], "abc": [], "ax": [], "axc": []},
+       "scores": {"": [["a", 900], ["ab", 800], ["abc", 700], ["ax", 100]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 500, "phase_cap": 3, "limit": 4, "private_target": "uvwx",
+       "drafts": {"": ["u", "uv", "uvw", "uy"], "u": [], "uv": [], "uvw": [], "uy": [], "uyw": []},
+       "scores": {"": [["u", 600], ["uv", 500], ["uvw", 400], ["uy", 100]]}}
+     ]},
+    {"id": "B5-cap", "m": 2, "batch_budget": 6, "policies": ["progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 2000, "phase_cap": 1, "limit": 4, "private_target": "abcd",
+       "drafts": {"": ["a", "ab", "abc", "ax"], "a": [], "ab": [], "abc": [], "ax": [], "axc": []},
+       "scores": {"": [["a", 900], ["ab", 800], ["abc", 700], ["ax", 100]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 1800, "phase_cap": 1, "limit": 4, "private_target": "uvwx",
+       "drafts": {"": ["u", "uv", "uvw", "uy"], "u": [], "uv": [], "uvw": [], "uy": [], "uyw": []},
+       "scores": {"": [["u", 600], ["uv", 500], ["uvw", 400], ["uy", 100]]}}
+     ]},
+    {"id": "B5-root", "m": 2, "batch_budget": 2, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 1, "private_target": "a",
+       "drafts": {"": ["a"]},
+       "scores": {"": [["a", 800]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 1, "private_target": "u",
+       "drafts": {"": ["u"]},
+       "scores": {"": [["u", 900]]}}
+     ]},
+    {"id": "B5-idle", "m": 2, "batch_budget": 8, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 2, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "ab",
+       "drafts": {"": ["a", "ab"]},
+       "scores": {"": [["a", 900], ["ab", 800]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "uv",
+       "drafts": {"": ["u"]},
+       "scores": {"": [["u", 600]]}}
+     ]},
+    {"id": "B5-zero", "m": 2, "batch_budget": 6, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "ab",
+       "drafts": {"": ["a", "ab"]},
+       "scores": {"": [["a", 900], ["ab", 0]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 1, "private_target": "u",
+       "drafts": {"": []},
+       "scores": {}}
+     ]},
+    {"id": "B5-tie", "m": 2, "batch_budget": 6, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "ab",
+       "drafts": {"": ["b", "ab", "a"]},
+       "scores": {"": [["b", 500], ["ab", 500], ["a", 500]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "ab",
+       "drafts": {"": ["b", "ab", "a"]},
+       "scores": {"": [["b", 500], ["ab", 500], ["a", 500]]}}
+     ]},
+    {"id": "B5-eos", "m": 2, "batch_budget": 5, "policies": ["round_robin", "global", "progress"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 3, "private_target": "a␃z",
+       "drafts": {"": ["a", "a␃"]},
+       "scores": {"": [["a", 900], ["a␃", 800]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 3, "private_target": "a␃z",
+       "drafts": {"": ["a", "a␃"]},
+       "scores": {"": [["a", 900], ["a␃", 500]]}}
+     ]},
+    {"id": "B5-FIFO", "m": 2, "batch_budget": 4, "policies": ["progress"], "x": 1, "y": 1,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 2, "goal": 900, "phase_cap": 1, "limit": 1, "private_target": "r",
+       "drafts": {"": ["r"]},
+       "scores": {"": [["r", 900]]}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 3, "goal": 700, "phase_cap": 1, "limit": 4, "private_target": "uvwx",
+       "drafts": {"": ["u"], "uv": ["uvw"]},
+       "scores": {"": [["u", 700]], "uv": [["uvw", 700]]}},
+      {"id": "T", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 700, "phase_cap": 2, "limit": 2, "private_target": "tu",
+       "drafts": {"": ["t"]},
+       "scores": {"": [["t", 700]]}}
+     ]},
+    {"id": "B5-target", "m": 2, "batch_budget": 3, "policies": ["global"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 3, "private_target": "a",
+       "drafts": {"": ["a", "ab"]},
+       "scores": {"": [["a", 900], ["ab", 800]]}}
+     ]},
+    {"id": "B5-missing", "m": 2, "batch_budget": 4, "policies": ["global"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "ab",
+       "drafts": {},
+       "scores": {}},
+      {"id": "S", "method": "tree", "depth": 3, "capacity": 4, "budget": 4, "goal": 0, "phase_cap": 3, "limit": 2, "private_target": "uv",
+       "drafts": {"": ["u"]},
+       "scores": {"": [["u", 900]]}}
+     ]},
+    {"id": "B5-short", "m": 2, "batch_budget": 4, "policies": ["global"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "block", "depth": 3, "capacity": 4, "budget": 4, "goal": 800, "phase_cap": 3, "limit": 6, "private_target": "abcdef",
+       "drafts": {"": "ab"},
+       "scores": {}}
+     ]},
+    {"id": "B5-short-next", "m": 2, "batch_budget": 4, "policies": ["global"], "x": 0, "y": 0,
+     "requests": [
+      {"id": "R", "method": "block", "depth": 3, "capacity": 4, "budget": 4, "goal": 800, "phase_cap": 3, "limit": 6, "private_target": "abcdef",
+       "drafts": {"": "abc", "abcd": "e"},
+       "scores": {"": [["a", 900], ["ab", 800], ["abc", 700]]}}
+     ]}
+  ]
+}
