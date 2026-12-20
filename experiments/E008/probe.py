@@ -33,6 +33,30 @@ def b():
         yield from timeline(sd(case))
 
 
+def c():
+    from experiments.E008.fixtures import inputs
+    from specsim.e006 import trials
+    from specsim.online import simulate
+    from specsim.shape_tables import trial
+    for case in inputs():
+        if case["id"] not in ("n7t11", "n7t12"):
+            continue
+        for plan in trials([case]):
+            if plan.get("selector") not in ("trim", "efficiency", None):
+                continue
+            events = simulate(**plan)
+            row = dict(case_id=plan["case_id"], timeline=list(timeline(events)))
+            if Path("specsim/flow_metrics.py").exists():
+                from specsim.flow_metrics import measure
+                row["summary"] = measure(events)["summary"]
+            else:
+                try:
+                    trial(events)
+                except ValueError as exc:
+                    row["legacy"] = str(exc)
+            yield row
+
+
 if __name__ == "__main__":
     for item in globals()[sys.argv[1]]():
         print(json.dumps(item, sort_keys=True))

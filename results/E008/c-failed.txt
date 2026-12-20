@@ -1,0 +1,5 @@
+FAILED tests/test_e008_matrix.py::test_reversal_and_counterfactual_fees
+FAILED tests/test_e008_matrix.py::test_budget_controls_and_idle
+FAILED tests/test_e008_matrix.py::test_integrals_shift_queue_and_response
+FAILED tests/test_e008_matrix.py::test_censoring_zero_and_late_tail
+FAILED tests/test_e008_matrix.py::test_heterogeneous_stream
