@@ -13,6 +13,55 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from e005_reference import EOS, Tree, decide, match
 from experiments.E006.reference import cost, proposal, rates
+from specsim.experiment_config import decode
+
+
+def publication(spec, root, history):
+    """Keep multiplicities until the entire current tape has been checked."""
+    where = f"history {history} request {spec['id']!r} root {root!r}"
+    cap = spec.get("capacity", 32)
+    if type(cap) is not int or cap < 1:
+        raise ValueError(f"{where} invalid capacity")
+    if spec.get("method") != "tree":
+        scores, gap = proposal(spec, root)
+        if gap is not None:
+            raise ValueError(f"{where} incomplete draft tape")
+        paths = list(scores)
+    else:
+        paths = spec.get("drafts", {}).get(root)
+    if not isinstance(paths, list):
+        raise ValueError(f"{where} incomplete draft tape")
+    if len(paths) > cap:
+        raise ValueError(f"{where} publishes {len(paths)} nodes above capacity {cap}")
+    depth = spec.get("depth", 1)
+    if type(depth) is not int or depth < 1:
+        raise ValueError(f"{where} invalid depth")
+    for i, p in enumerate(paths):
+        if not isinstance(p, str) or not p.startswith(root) or p == root:
+            raise ValueError(f"{where} invalid root extension at node {i}")
+        if p in paths[:i]:
+            raise ValueError(f"{where} duplicate path {p!r} among {len(paths)} nodes")
+        if len(p) > min(spec["limit"], len(root) + depth):
+            raise ValueError(f"{where} path {p!r} exceeds depth")
+        if EOS in p[:-1]:
+            raise ValueError(f"{where} path {p!r} extends EOS")
+    pairs = spec.get("scores", {}).get(root, [])
+    if not isinstance(pairs, list) or len(pairs) != len(paths):
+        raise ValueError(f"{where} expected one score for each of {len(paths)} nodes")
+    for pair in pairs:
+        if (not isinstance(pair, (list, tuple)) or len(pair) != 2
+                or type(pair[1]) is not int or not 0 <= pair[1] <= 1000):
+            raise ValueError(f"{where} invalid score pair {pair!r}")
+    for p in paths:
+        if p[:-1] != root and p[:-1] not in paths:
+            raise ValueError(f"{where} missing parent of {p!r}")
+        if sum(q == p for q, _ in pairs) != 1:
+            raise ValueError(f"{where} missing or duplicate score for {p!r}")
+    for parent, bound in [(root, 1000), *pairs]:
+        total = sum(v for p, v in pairs if p[:-1] == parent)
+        if total > bound:
+            raise ValueError(f"{where} child mass {total} exceeds {bound} at {parent!r}")
+    return dict(pairs)
 
 
 def choices(trees, limits, budget, rate, overhead):
@@ -54,13 +103,7 @@ def enumerate_paths(case, budget, model):
         trees = []
         for r, root in roots.items():
             spec = specs[r]
-            scores, gap = proposal(spec, root)
-            if gap is not None:
-                raise ValueError("incomplete draft tape on counterfactual path")
-            capacity = spec.get("capacity", 32)
-            if len(scores) > capacity:
-                raise ValueError(f"history {ks} request {r!r} root {root!r} publishes "
-                                 f"{len(scores)} nodes above capacity {capacity}")
+            scores = publication(spec, root, ks)
             trees.append(Tree(r, root, scores, spec.get("budget", spec.get("capacity", 32)+1), 0, 0))
         kept, quotes, chosen = choices(trees, limits, budget, rate, overhead)
         states.append(dict(history=ks, roots=roots, kept=[list(p) for p in kept],
@@ -90,7 +133,7 @@ def enumerate_paths(case, budget, model):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "experiments/E007/cases.json")
-    cases = json.loads(parser.parse_args().config.read_bytes())["cases"]
+    cases = decode(parser.parse_args().config.read_bytes())["cases"]
     for name in ("main", "low"):
         case, = [c for c in cases if c["id"] == name]
         budget, = case["budgets"]

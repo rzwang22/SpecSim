@@ -1,0 +1,9 @@
+PASSED tests/test_e008_r1_publication.py::test_engine_and_both_certificates[A1]
+PASSED tests/test_e008_r1_publication.py::test_engine_and_both_certificates[A2]
+PASSED tests/test_e008_r1_publication.py::test_engine_and_both_certificates[A3]
+PASSED tests/test_e008_r1_publication.py::test_engine_and_both_certificates[control]
+PASSED tests/test_e008_r1_publication.py::test_before_clipping_or_score_conversion[producer]
+PASSED tests/test_e008_r1_publication.py::test_before_clipping_or_score_conversion[auditor]
+PASSED tests/test_e008_r1_publication.py::test_strictly_slower_branch_and_other_member[producer]
+PASSED tests/test_e008_r1_publication.py::test_strictly_slower_branch_and_other_member[auditor]
+PASSED tests/test_e008_r1_publication.py::test_optimized_mode_still_rejects_raw_defects

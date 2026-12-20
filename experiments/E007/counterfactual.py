@@ -9,21 +9,57 @@ from fractions import Fraction
 from experiments.E006.reference import EOS, Tree, cost, prefix_decision
 
 
+def audit_tree(s, root, history):
+    """Validate raw rows before deriving the scored edges used by the BFS."""
+    at = f"history {history} request {s['id']!r} root {root!r}"
+    paths = s["drafts"].get(root)
+    if not isinstance(paths, list):
+        raise ValueError(f"{at} incomplete draft tape")
+    if type(s["capacity"]) is not int or s["capacity"] < 1:
+        raise ValueError(f"{at} invalid capacity")
+    if len(paths) > s["capacity"]:
+        raise ValueError(f"{at} node count {len(paths)} exceeds capacity {s['capacity']}")
+    if type(s["depth"]) is not int or s["depth"] < 1:
+        raise ValueError(f"{at} invalid depth")
+    for path in paths:
+        if not isinstance(path, str) or path[:len(root)] != root or len(path) <= len(root):
+            raise ValueError(f"{at} invalid root for path {path!r}")
+        if paths.count(path) > 1:
+            raise ValueError(f"{at} duplicate node {path!r} in {len(paths)} paths")
+        if len(path) - len(root) > s["depth"] or len(path) > s["limit"]:
+            raise ValueError(f"{at} invalid depth for {path!r}")
+        if EOS in path[:-1]:
+            raise ValueError(f"{at} internal EOS in {path!r}")
+    for p in paths:
+        if p[:-1] != root and p[:-1] not in paths:
+            raise ValueError(f"{at} missing parent for {p!r}")
+    entries = s["scores"].get(root, [])
+    if not isinstance(entries, list):
+        raise ValueError(f"{at} invalid scores")
+    unscored = paths.copy()
+    for i, row in enumerate(entries):
+        if (not isinstance(row, (list, tuple)) or len(row) != 2 or row[0] not in unscored
+                or type(row[1]) is not int or not 0 <= row[1] <= 1000):
+            raise ValueError(f"{at} duplicate or invalid score at row {i}")
+        unscored.remove(row[0])
+    if unscored:
+        raise ValueError(f"{at} missing scores for {unscored!r}")
+    remaining = [1000] + [v for _, v in entries]
+    parents = [root] + [p for p, _ in entries]
+    for p, v in entries:
+        idx = parents.index(p[:-1])
+        remaining[idx] -= v
+        if remaining[idx] < 0:
+            raise ValueError(f"{at} excessive child mass at {p[:-1]!r}")
+    return dict(entries)
+
+
 def menu(specs, roots, budget, model, overhead, history=()):
     trees = []
     masses = {}
     for rid, root in roots.items():
         s = specs[rid]
-        paths = s["drafts"].get(root)
-        if paths is None:
-            raise ValueError(f"incomplete draft tape for {rid!r} at {root!r}")
-        if len(paths) > s["capacity"]:
-            raise ValueError(f"history {history} request {rid!r} root {root!r} "
-                             f"node count {len(paths)} exceeds capacity {s['capacity']}")
-        scores = dict(s["scores"].get(root, []))
-        if (len(paths) != len(scores) or set(paths) != scores.keys()
-                or any(len(p) > min(s["limit"], len(root)+s["depth"]) for p in paths)):
-            raise ValueError(f"invalid counterfactual tree for {rid!r} at {root!r}")
+        scores = audit_tree(s, root, history)
         trees.append(Tree(rid, root, scores, s["budget"], 0, 0))
         masses.update({(rid, p): value for p, value in scores.items()})
     if len(masses) > 10:
