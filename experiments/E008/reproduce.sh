@@ -11,7 +11,8 @@ driver="$root"
 baseline="$root/history-e008/$base/results"
 if [[ -e .git ]]; then
     git merge-base --is-ancestor "$base" HEAD
-    git diff --exit-code "$base" HEAD -- results ':!results/E008' ':!results/E008-R1' tests ':!tests/*e008*.py' \
+    git diff --exit-code "$base" HEAD -- results ':!results/E008' ':!results/E008-R1' ':!results/E009-A0' \
+        tests ':!tests/*e008*.py' ':!tests/test_e009_a0.py' \
         requirements.lock pyproject.toml experiments/E007/cases.json
     git archive "$base" results | tar -xf - -C "$tmp"
     baseline="$tmp/results"
@@ -28,11 +29,12 @@ for name in ("E007-R1","E007"):
     p=driver/"experiments"/name/"reproduce.sh"
     s=p.read_text(encoding="utf-8")
     assert s.count(" -- results ")==s.count(" tests '")==1
-    s=s.replace(" -- results "," -- results ':!results/E008' ':!results/E008-R1' ").replace(" tests '"," tests ':!tests/*e008*.py' '")
+    s=s.replace(" -- results "," -- results ':!results/E008' ':!results/E008-R1' ':!results/E009-A0' ")
+    s=s.replace(" tests '"," tests ':!tests/*e008*.py' ':!tests/test_e009_a0.py' '")
     if name=="E007-R1":
         s=s.replace("specsim experiments/E007/{cases.json,check.py,hindsight.py}","experiments/E007/{cases.json,check.py}")
     else:
-        s=s.replace('("006", "007", "007-R1")','("006", "007", "007-R1", "008", "008-R1")')
+        s=s.replace('("006", "007", "007-R1")','("006", "007", "007-R1", "008", "008-R1", "009-A0")')
     p.write_text(s, encoding="utf-8")
 PY
 fi

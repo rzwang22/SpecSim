@@ -10,8 +10,9 @@ tmp=$(mktemp -d)
 baseline="$root/history-e008-r1/$base/results"
 if [[ -e .git ]]; then
     git merge-base --is-ancestor "$base" HEAD
-    git diff --exit-code "$base" HEAD -- results ':!results/E008-R1' tests ':!tests/test_e008_r1_*.py' \
-        requirements.lock pyproject.toml 'experiments/*/*.json' specsim ':!specsim/flow_replay.py'
+    git diff --exit-code "$base" HEAD -- results ':!results/E008-R1' ':!results/E009-A0' \
+        tests ':!tests/test_e008_r1_*.py' ':!tests/test_e009_a0.py' requirements.lock pyproject.toml \
+        'experiments/*/*.json' ':!experiments/E009-A0/*.json' specsim ':!specsim/flow_replay.py' ':!specsim/batch_stats.py'
     git archive "$base" results | tar -xf - -C "$tmp"
     baseline="$tmp/results"
 fi
@@ -19,8 +20,8 @@ bash experiments/E008/reproduce.sh | tee "$tmp/e008.log"
 out=$(sed -n 's/^Reproduction directory //p' "$tmp/e008.log")
 test -d "$out/51503/source" && test -d "$out/92761/source"
 
-old() (
-    local rev="$1" stage="$2" testname="$3" probe="$4" rc=0
+snapshot() {
+    local rev="$1"
     local snapshot="$dir/$rev"
     mkdir "$snapshot"
     if [[ -e "$root/.git" ]]; then
@@ -28,7 +29,12 @@ old() (
     else
         cp -R "$root/history-e008-r1/$rev/." "$snapshot/"
     fi
-    cd "$snapshot"
+}
+
+old() (
+    local rev="$1" stage="$2" testname="$3" probe="$4" rc=0
+    snapshot "$rev"
+    cd "$dir/$rev"
     mkdir -p results/E008-R1
     export PYTHONPATH="$purelib" COLUMNS=240
     case "$stage" in
@@ -79,10 +85,17 @@ run_seed() (
         sed -En '/^(PASSED) /p' "$dir/$pair.log" > "$data/${pair%:*}-after.txt"
     done
     python experiments/E008-R1/publications.py > "$data/a-after.jsonl"
-    python experiments/E008-R1/mutations.py > "$data/b-final.jsonl"
     python experiments/E008-R1/orders.py > "$data/c-final.jsonl"
     python experiments/E008-R1/terminal.py > "$data/c2-after.jsonl"
-    python experiments/E008-R1/crossings.py > "$data/c3-after.jsonl"
+    # These two files contain the exact pre-E009 wording for node conflicts.
+    # Keep running both probes on today's code alongside the historical evidence.
+    local reviewed=c22f2046b8fa4763435da8fc63ea9234723090dc
+    snapshot "$reviewed"
+    for pair in mutations:b-final crossings:c3-after; do
+        python "experiments/E008-R1/${pair%:*}.py" > "$dir/${pair#*:}.jsonl"
+        (cd "$dir/$reviewed" && PYTHONPATH="$purelib" python -S "experiments/E008-R1/${pair%:*}.py") \
+            > "$data/${pair#*:}.jsonl"
+    done
     (cd "$data" && shasum -a 256 -c "$root/results/E008-R1/stable.sha256" > "$dir/r1-hashes")
     for f in "$data"/*; do cmp "$f" "$root/results/E008-R1/$(basename "$f")"; done
 )
