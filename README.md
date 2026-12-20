@@ -2,6 +2,21 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E008　在线到达、逐轮组批与请求时延
+
+[任务书](docs/tasks/SpecSim-E008.md) · [预期与设计](docs/design/E008.md) · [完整报告](reports/E008.md) · [配置](experiments/E008/) · [主线事件](results/E008/main-events.jsonl) · [45 个条件](results/E008/cases/members.csv) · [全部归档](results/E008/)
+
+同一个仿真时钟驱动外部到达与设备工作。轮中冻结成员，轮末同步后按 FIFO 补位。基础桶下七人在 11 或 12 µs 到达，Efficiency 相对 Trim 的排空差分别为 +8 和 −1 µs。增加 9 行桶后两者的排空差变为 −6 和 −1 µs。同流 AR 在这四个条件均为 32 µs。结果仅适用于本组合成输入。
+
+完整复现从 Git 完整检出或解压的审查包运行 `bash experiments/E008/reproduce.sh`。需要 Bash、Git、python3、uv、shasum、CPython 3.12.13 和锁定依赖缓存或网络。下列命令适用于已安装锁定依赖的环境，输出目录须新建。每个请求显式提供非负整数 `arrival_us`，每个 SD 批预算至少为槽数 m。归档中的压缩事件可用报告末尾的标准库命令解压并核对。
+
+```bash
+python -m specsim.e008 --config experiments/E008/cases.json --output-dir runs/e008-trial
+python -m specsim.e008 --events runs/e008-trial/events.jsonl --output-dir runs/e008-replay
+python -S experiments/E008/check.py runs/e008-trial --config experiments/E008/cases.json
+(cd results/E008 && shasum -a 256 -c stable.sha256)
+```
+
 ## E007-R1 组内排名、配对资格与导出后核查
 
 [任务书](docs/tasks/SpecSim-E007-R1.md) · [手算、口径与注册示例](docs/design/E007-R1.md) · [修订报告](reports/E007-R1.md) · [反例输入](experiments/E007-R1/cases.json) · [成员](results/E007-R1/members.csv) · [配对](results/E007-R1/pairs.csv) · [分母与胜负](results/E007-R1/counts.csv) · [逐字段核对](results/E007-R1/overlap.json)
