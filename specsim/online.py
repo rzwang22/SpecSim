@@ -9,12 +9,16 @@ from .state import Request
 
 
 class Online(BatchController):
+    admission = None
+
     def initialize(self, engine):
         self.engine, self.emit = engine, engine.emit
         config = {} if self.ar else dict(batch_budget=self.batch_budget, policy=self.policy)
+        if self.admission:
+            config["admission"] = self.admission.identity
         self.emit(
             "scenario",
-            protocol="online-1",
+            protocol="online-2" if self.admission else "online-1",
             mode=self.mode,
             m=self.m,
             costs=self.costs,
@@ -53,8 +57,17 @@ class Online(BatchController):
             return
         if self.boundary is None:
             return
-        while self.waiting and None in self.slots["A"]:
-            self.admit("A")
+        if self.waiting or self.group("A"):
+            count = min(len(self.waiting), self.slots["A"].count(None))
+            if self.admission:
+                decision = self.admission.decide(
+                    self.engine.env.now, list(self.slots["A"]), list(self.waiting),
+                    self.step + 1, self.ar, self.costs,
+                )
+                self.emit("decision", **decision)
+                count = decision["a"]
+            for _ in range(count):
+                self.admit("A")
         if self.group("A"):
             deps, self.boundary = self.boundary, None
             self.advance(deps)
@@ -77,6 +90,7 @@ def simulate(
     registrations=None,
     reverse=False,
     events=None,
+    admission=None,
 ):
     """Only the event source materializes the plan. No jobs or requests in the initial engine."""
     items = tuple(requests)
@@ -118,6 +132,8 @@ def simulate(
         selector,
         rate,
     )
+    from .admission import Admission
+    ctl.admission = None if admission is None else Admission(admission, m)
     schedule = [
         (s["arrival_us"], rank, s) for rank, s in enumerate(sorted(items, key=lambda s: s["arrival_us"]))
     ]

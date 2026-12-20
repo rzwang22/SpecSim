@@ -1,0 +1,13 @@
+PASSED tests/test_e009_a.py::test_original
+PASSED tests/test_e009_a.py::test_action_changes_work
+PASSED tests/test_e009_a.py::test_illegal[0]
+PASSED tests/test_e009_a.py::test_illegal[-1]
+PASSED tests/test_e009_a.py::test_illegal[3]
+PASSED tests/test_e009_a.py::test_illegal[1.0]
+PASSED tests/test_e009_a.py::test_illegal[True]
+PASSED tests/test_e009_a.py::test_illegal[None]
+PASSED tests/test_e009_a.py::test_illegal[a6]
+PASSED tests/test_e009_a.py::test_illegal[a7]
+PASSED tests/test_e009_a.py::test_future_and_frozen
+PASSED tests/test_e009_a.py::test_empty_and_cutoff
+PASSED tests/test_e009_a.py::test_plan
