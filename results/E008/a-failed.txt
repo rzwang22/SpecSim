@@ -1,0 +1,5 @@
+FAILED tests/test_e008_arrivals.py::test_external_clock_and_occupied_arrivals
+FAILED tests/test_e008_arrivals.py::test_no_dummy_work_and_no_polling
+FAILED tests/test_e008_arrivals.py::test_stable_ties_real_registration_reversal
+FAILED tests/test_e008_arrivals.py::test_timing_types_duplicates_budget_and_trial_collisions
+FAILED tests/test_e008_arrivals.py::test_first_arrival

@@ -1,0 +1,29 @@
+{"old_cli": "$.cases[0].requests[0].arrival_us: unknown control"}
+{"event": "arrival", "members": ["R"], "request_id": "R", "stage": null, "t_us": 0}
+{"event": "arrival", "members": ["S"], "request_id": "S", "stage": null, "t_us": 0}
+{"event": "arrival", "members": ["T"], "request_id": "T", "stage": null, "t_us": 0}
+{"event": "arrival", "members": ["U"], "request_id": "U", "stage": null, "t_us": 0}
+{"event": "arrival", "members": ["P"], "request_id": "P", "stage": null, "t_us": 0}
+{"event": "admit", "members": ["R"], "request_id": "R", "stage": null, "t_us": 0}
+{"event": "admit", "members": ["S"], "request_id": "S", "stage": null, "t_us": 0}
+{"event": "start", "members": ["R", "S"], "request_id": null, "stage": "V", "t_us": 0}
+{"event": "commit", "members": ["R", "S"], "reason": "ar", "request_id": "R", "stage": "V", "t_us": 5, "tokens": ["a"]}
+{"event": "commit", "members": ["R", "S"], "reason": "ar", "request_id": "S", "stage": "V", "t_us": 5, "tokens": ["s"]}
+{"event": "stop", "members": ["S"], "reason": "limit", "request_id": "S", "stage": null, "t_us": 5}
+{"event": "admit", "members": ["T"], "request_id": "T", "stage": null, "t_us": 5}
+{"event": "start", "members": ["R", "T"], "request_id": null, "stage": "V", "t_us": 5}
+{"event": "commit", "members": ["R", "T"], "reason": "ar", "request_id": "R", "stage": "V", "t_us": 10, "tokens": ["b"]}
+{"event": "commit", "members": ["R", "T"], "reason": "ar", "request_id": "T", "stage": "V", "t_us": 10, "tokens": ["t"]}
+{"event": "start", "members": ["R", "T"], "request_id": null, "stage": "V", "t_us": 10}
+{"event": "commit", "members": ["R", "T"], "reason": "ar", "request_id": "R", "stage": "V", "t_us": 15, "tokens": ["c"]}
+{"event": "stop", "members": ["R"], "reason": "limit", "request_id": "R", "stage": null, "t_us": 15}
+{"event": "commit", "members": ["R", "T"], "reason": "ar", "request_id": "T", "stage": "V", "t_us": 15, "tokens": ["u"]}
+{"event": "stop", "members": ["T"], "reason": "limit", "request_id": "T", "stage": null, "t_us": 15}
+{"event": "admit", "members": ["U"], "request_id": "U", "stage": null, "t_us": 15}
+{"event": "admit", "members": ["P"], "request_id": "P", "stage": null, "t_us": 15}
+{"event": "start", "members": ["U", "P"], "request_id": null, "stage": "V", "t_us": 15}
+{"event": "commit", "members": ["U", "P"], "reason": "ar", "request_id": "U", "stage": "V", "t_us": 20, "tokens": ["u"]}
+{"event": "stop", "members": ["U"], "reason": "limit", "request_id": "U", "stage": null, "t_us": 20}
+{"event": "commit", "members": ["U", "P"], "reason": "ar", "request_id": "P", "stage": "V", "t_us": 20, "tokens": ["p"]}
+{"event": "stop", "members": ["P"], "reason": "limit", "request_id": "P", "stage": null, "t_us": 20}
+{"event": "end", "members": [], "request_id": null, "stage": null, "t_us": 20}
