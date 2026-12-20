@@ -47,7 +47,7 @@ replay_failure() (
 tables=(works.csv steps.csv requests.csv summary.csv candidates.csv allocations.csv)
 primary=(events.jsonl registrations.jsonl effective.json comparisons.jsonl "${tables[@]}")
 extra=(contrasts.csv quotes.csv hindsight.jsonl)
-evidence=(a0-failed.txt a-failed.txt b-failed.txt c-failed.txt)
+evidence=(a0-failed.txt a-failed.txt b-failed.txt c-failed.txt c2-failed.txt)
 stable=("${primary[@]}" "${extra[@]}" "${evidence[@]}")
 run_seed() (
     local dir="$out/$1/e007" purelib
@@ -64,6 +64,8 @@ run_seed() (
     replay_failure 4ce5dc480f402509f65335b1da8c5f2226c90991 a tests/test_e007_trim.py
     replay_failure 547df2b6b7a3a805d7992fd185e021a22fd1468a b tests/test_e007_rule.py
     replay_failure 601e573b990c49d85e69024e65d5a259614dd230 c tests/test_e007_{hindsight,oracle,process,replay}.py
+
+    replay_failure de5b026a6322e199c30fb355b16fcff18da4a078 c2 tests/test_e007_export.py
 
     python -m specsim.e007 --config experiments/E007/cases.json --output-dir runs/E007
     python -m specsim.e007 --events runs/E007/events.jsonl --output-dir runs/rebuilt007
@@ -85,4 +87,4 @@ run_seed 92761
 for f in "${stable[@]}" stable.sha256; do
     cmp "$out/51503/source/runs/E007/$f" "$out/92761/source/runs/E007/$f"
 done
-echo "Both clean environments matched 29+11+17 historical files and 17 E007 files."
+echo "Both clean environments matched 29+11+17 historical files and 18 E007 files."

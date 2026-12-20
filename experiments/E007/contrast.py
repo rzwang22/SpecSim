@@ -2,6 +2,7 @@
 import argparse
 from collections import defaultdict
 import csv
+from io import StringIO
 import json
 from pathlib import Path
 
@@ -13,9 +14,15 @@ def require(ok, message):
 
 def write(path, rows):
     with path.open("x", encoding="utf-8", newline="") as f:
-        out = csv.DictWriter(f, fieldnames=list(rows[0]))
-        out.writeheader()
-        out.writerows(rows)
+        # CR and LF must both trigger quoting. Only change the record delimiter.
+        buf = StringIO(newline="")
+        fields = list(rows[0])
+        out = csv.DictWriter(buf, fieldnames=fields)
+        for row in [dict(zip(fields, fields)), *rows]:
+            out.writerow(row)
+            f.write(buf.getvalue().removesuffix("\r\n") + "\n")
+            buf.seek(0)
+            buf.truncate()
 
 
 def invariants(events):
@@ -59,11 +66,15 @@ def contrast(config, directory):
                 stops[e["case_id"]].append(e["t_us"])
     with (directory / "summary.csv").open(encoding="utf-8", newline="") as f:
         totals = {row["case_id"]: row for row in csv.DictReader(f)}
-    pairs = []
+    first_control, pairs = {}, []
     for case in json.loads(config.read_bytes())["cases"]:
         for model in case["models"]:
             group = case["id"] + "-" + model["id"]
             control = group + "-ar_single"
+            # After the run only. Same full history under different experiment IDs.
+            history = json.dumps([{k: v for k, v in e.items() if k != "case_id"}
+                                  for e in by_trial[control]], sort_keys=True)
+            original = first_control.setdefault(history, control)
             for i, b in enumerate(case["budgets"]):
                 ids = {p: f"{group}-{p}-B{b}" for p in case["policies"]}
                 raw, trim, chosen = (ids[p] for p in ("global", "trim", "efficiency"))
@@ -79,7 +90,8 @@ def contrast(config, directory):
                 active = [e["analysis"] for e in by_trial[chosen] if e["event"] == "select"]
                 pairs.append(dict(
                     case_id=chosen, group=case["id"], model=model["id"], B=b, control_id=control,
-                    ar_reused=i > 0, status=status, **{p+"_us": t for p,t in times.items()},
+                    ar_reused=i > 0, ar_duplicate_of=original if original != control else None,
+                    status=status, **{p+"_us": t for p,t in times.items()},
                     trim_vs_global_us=times["trim"]-times["global"] if complete else None,
                     vs_trim_us=times["efficiency"]-times["trim"] if complete else None,
                     vs_ar_us=times["efficiency"]-times["ar"] if complete else None,
