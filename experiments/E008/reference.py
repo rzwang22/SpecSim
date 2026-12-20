@@ -4,6 +4,7 @@ from collections import defaultdict
 from functools import partial
 from itertools import pairwise
 
+from experiments.E008.events import verify_events
 from experiments.E006.ledger import expected_ledger, expect
 from experiments.E006.reference import check_stream, same
 from experiments.E007.check import alternatives
@@ -260,6 +261,7 @@ def inspect(key, case, model, policy, budget, stream):
     ref = check_stream(case, policy, budget, rate, stream, prefix_rule=rule, online=True)
     rows = expected_ledger(key, ref, rate, case, policy, budget, stream)
     chronology(key, case, ref, rows, stream, policy)
+    verify_events(ref, rows, stream, policy)
     rows["quotes"] = []
     if rule:
         for values in quotes(key, ref, budget):
