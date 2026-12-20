@@ -14,10 +14,18 @@ class Online(BatchController):
         self.emit("scenario", protocol="online-1", mode=self.mode, m=self.m, costs=self.costs,
                   resources=self.resources, **config)
         self.boundary = ()
+        self.closing = False
 
     def refill(self, deps):
         # Engine will deliver all other signals at this same virtual instant.
         self.boundary = deps
+
+    def finish(self):
+        # A D gap or a synchronized target gap requests termination. Let
+        # Engine deliver the remaining same-tick arrivals before closing.
+        if not self.gaps:
+            raise RuntimeError("unexpected termination outside a boundary")
+        self.closing = True
 
     def notify(self, messages, closed):
         for rank, spec in messages:
@@ -32,6 +40,9 @@ class Online(BatchController):
                 self.emit("enqueue", request_id=rid)
             else:
                 self.stop(rid, "limit")
+        if self.closing:
+            super().finish()
+            return
         if self.boundary is None:
             return
         while self.waiting and None in self.slots["A"]:
@@ -40,7 +51,7 @@ class Online(BatchController):
             deps, self.boundary = self.boundary, None
             self.advance(deps)
         elif closed:
-            self.finish()
+            super().finish()
 
 
 def simulate(requests, *, m=1, mode="single", d=2, x=0, y=0, v=None, selector=None, batch_budget=None,

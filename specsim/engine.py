@@ -10,6 +10,38 @@ from .policy import Observation, Plan, Stop, priority
 from .state import Request
 
 
+class Signals:
+    """Timed external inputs. Reverse registration also crosses a device timeout.
+
+    Normally enqueue the full calendar. In reverse mode enqueue only the next
+    idle wake or the inputs inside an already dispatched physical interval.
+    Neither mode gives the controller the calendar or a lookahead interval.
+    """
+    def __init__(self, env, records, reverse):
+        self.env = env
+        self.calendar = sorted(records, key=lambda r: (-r[0], r[1] if reverse else -r[1]))
+        self.pending = len(records)
+        self.inbox = []
+        if not reverse:
+            self.through(inf)
+
+    def through(self, time):
+        while self.calendar and self.calendar[-1][0] <= time:
+            at, rank, data = self.calendar.pop()
+            timer = self.env.timeout(at - self.env.now, (rank, data))
+            timer.callbacks.append(self.inbox.append)
+
+    def wake(self):
+        if not self.inbox and self.pending == len(self.calendar) and self.pending:
+            self.through(self.calendar[-1][0])
+
+    def receive(self):
+        self.pending -= len(self.inbox)
+        batch = sorted((timer.value for timer in self.inbox), key=lambda v: v[0])
+        self.inbox.clear()
+        return batch
+
+
 class Engine:
     def __init__(self, case_id, plan: Plan, latency, verifier, events, *,
                  policy=None, draft_provider=None, limit=None,
@@ -17,8 +49,8 @@ class Engine:
         if controller is not None and (policy is not None or plan.jobs or pool is not None or audit):
             raise ValueError("controller requires an empty dynamic plan")
         self.controller = controller
-        self.notifications = notifications
         self.env = simpy.Environment()
+        self.signals = Signals(self.env, notifications, reverse) if notifications is not None else None
         self.case_id = case_id
         self.plan = plan
         self.jobs = dict(plan.jobs)
@@ -188,7 +220,10 @@ class Engine:
     def execute(self, key, duration):
         if self.controller is not None:
             self.controller.register(self.env.now, self.jobs[key])
-        yield self.env.timeout(duration)
+        timer = self.env.timeout(duration)
+        if self.signals:
+            self.signals.through(self.env.now + duration)
+        yield timer
         self.finished.append(key)
         return key
 
@@ -507,34 +542,24 @@ class Engine:
         self.initialize()
         self.resume()
         self.dispatch()
-        # External signals share the physical clock. Timeouts only deliver to
-        # this inbox. The callback cannot change a batch before settlement.
-        inbox = []
-        external = self.notifications is not None
-        pending = 0
-        if external:
-            signals, self.notifications = self.notifications, None
-            for at, rank, payload in reversed(signals) if self.reverse else signals:
-                pending += 1
-                self.env.timeout(at, (rank, payload)).callbacks.append(inbox.append)
-            del signals
-            if not pending:
-                self.controller.notify((), True)
-        while self.occupied or (pending and not self.stopped):
+        signals = self.signals
+        if signals and not signals.pending:
+            self.controller.notify((), True)
+        while self.occupied or (signals and signals.pending and not self.stopped):
+            if signals and not self.occupied:
+                signals.wake()
             if self.env.peek() == inf:
                 raise RuntimeError("active work without a completion event")
             self.env.step()
             # Include all process initializations, timeouts and returns at now.
             while self.env.peek() == self.env.now:
                 self.env.step()
-            if self.finished or inbox:
+            if self.finished or (signals and signals.inbox):
                 if self.finished:
                     self.settle()
-                if external and not self.stopped:
-                    pending -= len(inbox)
-                    messages = tuple(sorted((event.value for event in inbox), key=lambda v: v[0]))
-                    inbox.clear()
-                    self.controller.notify(messages, pending == 0)
+                if signals and not self.stopped:
+                    batch = signals.receive()
+                    self.controller.notify(batch, signals.pending == 0)
                 self.dispatch()
         if (self.waiting or self.ready or self.joins or self.queued_inputs
                 or self.snapshots or self.queries
