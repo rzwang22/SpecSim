@@ -2,6 +2,21 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E007-R1 组内排名、配对资格与导出后核查
+
+[任务书](docs/tasks/SpecSim-E007-R1.md) · [手算、口径与注册示例](docs/design/E007-R1.md) · [修订报告](reports/E007-R1.md) · [反例输入](experiments/E007-R1/cases.json) · [成员](results/E007-R1/members.csv) · [配对](results/E007-R1/pairs.csv) · [分母与胜负](results/E007-R1/counts.csv) · [逐字段核对](results/E007-R1/overlap.json)
+
+一个策略因回放缺口中止时，保留它已支付的费用，整组不排名。其余完整且正耗时的配对仍可比较。全部正式结果、策略和参数沿用 E007。完整复跑使用 Bash、python3、uv、Python 3.12.13 和 shasum。首次安装需要网络或相应缓存。在完整 Git 检出或已解压的审查包根目录运行下列命令。也可在空目录中用脚本的绝对路径启动复跑。
+
+```bash
+bash experiments/E007-R1/reproduce.sh
+python3 -S experiments/E007/check_analysis.py results/E007 --manifest manifest-51503.json \
+  --supplement results/E007-R1 --hindsight-plan experiments/E007-R1/hindsight.json
+(cd results/E007-R1 && shasum -a 256 -c stable.sha256)
+```
+
+仅核对归档可直接执行后两条。正式脚本每个种子都核对原事件、六表、五张分析表和四组事后路径。旧版故意失败的测例与当前全套测试分开计数。新输入使用下节的单次运行命令并为仿真、主核查、导出和最终核查指定相同的 `--config`。导出目标应已有主仿真数据且无同名分析表。没有事后分析需求时省略生成事后文件的命令与 `--hindsight-plan`，核查器会说明跳过原因。
+
 ## E007 公开成本与主动少选
 
 [任务书](docs/tasks/SpecSim-E007.md) · [事前手算与设计](docs/design/E007.md) · [实验矩阵](experiments/E007/cases.json) · [报告](reports/E007.md) · [逐组配对](results/E007/contrasts.csv) · [全部证据](results/E007/)
@@ -22,10 +37,11 @@ for f in runs/replay007/*.csv; do cmp "$f" "runs/trial007/$(basename "$f")"; don
 python -S experiments/E007/check.py runs/trial007
 python -S experiments/E007/contrast.py runs/trial007
 python -S experiments/E007/hindsight.py > runs/trial007/hindsight.jsonl
+python -S experiments/E007/check_analysis.py runs/trial007 --hindsight-plan experiments/E007-R1/hindsight.json
 (cd results/E007 && shasum -a 256 -c stable.sha256)
 ```
 
-`specsim.e007` 接受 E006 形状控制及 trim、efficiency。离线配对工具面向本轮五策略矩阵。仅有形状费率的静态 single 可用 `batch_stats.replay` 四表。专用形状六表要求 ar_single 或带 batch_budget、policy 的动态 single。旧实验的完整复跑脚本按其当时的版本检查历史目录，如在当前版本复核请使用上述 E007 总入口。
+`specsim.e007` 接受 E006 形状控制及 trim、efficiency。离线配对工具也支持非空策略子集，报价为空时仍写 18 列表头。仅有形状费率的静态 single 可用 `batch_stats.replay` 四表。专用形状六表要求 ar_single 或带 batch_budget、policy 的动态 single。旧实验的完整复跑脚本按其当时的版本检查历史目录，当前版本复核全部内容使用上方 E007-R1 入口。
 
 ## E006 同批 AR、形状相关时延与桶填充
 

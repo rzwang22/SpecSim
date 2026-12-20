@@ -1,0 +1,17 @@
+scope,policy,reference,total,valid,gap,zero,faster,tied,slower
+pair,round_robin,ar_single,43,39,2,2,2,12,25
+common,round_robin,ar_single,39,39,0,0,2,12,25
+pair,global,ar_single,43,39,2,2,2,12,25
+common,global,ar_single,39,39,0,0,2,12,25
+pair,progress,ar_single,43,39,2,2,2,12,25
+common,progress,ar_single,39,39,0,0,2,12,25
+pair,trim,ar_single,43,39,2,2,2,12,25
+common,trim,ar_single,39,39,0,0,2,12,25
+pair,efficiency,ar_single,43,39,2,2,2,7,30
+common,efficiency,ar_single,39,39,0,0,2,7,30
+declined,efficiency,ar_single,22,21,1,0,0,0,21
+pair,trim,global,43,39,2,2,2,37,0
+common,trim,global,39,39,0,0,2,37,0
+pair,efficiency,trim,43,39,2,2,9,20,10
+common,efficiency,trim,39,39,0,0,9,20,10
+declined,efficiency,trim,22,21,1,0,9,2,10
