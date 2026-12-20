@@ -62,3 +62,13 @@ def test_controls_and_unreachable_excess():
 
 def test_forced_terminal_histories():
     assert len(list(original())) == 20
+
+
+def test_overflow_strictly_outside_minimum_paths():
+    from experiments.E008.strict_capacity import inspect
+
+    observed = inspect()
+    assert observed["original_ties"] == [[0, 1, 0], [1, 0, 0]]
+    assert observed["fastest"] == [[1, 1]]
+    assert min(p["drain_us"] for p in observed["legal_paths"] if p["ks"][0] == 0) == 17
+    assert all("capacity" in observed[k] for k in ("producer", "checker"))

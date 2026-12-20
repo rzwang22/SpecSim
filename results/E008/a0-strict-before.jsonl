@@ -1,0 +1,1 @@
+{"checker": [[1, 1]], "fastest": [[1, 1]], "legal_paths": [{"drain_us": 20, "ks": [0, 0, 0, 0], "local": false}, {"drain_us": 17, "ks": [0, 0, 1], "local": false}, {"drain_us": 17, "ks": [0, 1, 0], "local": false}, {"drain_us": 17, "ks": [1, 0, 0], "local": false}, {"drain_us": 14, "ks": [1, 1], "local": true}], "original_ties": [[0, 1, 0], [1, 0, 0]], "producer": [[1, 1]]}

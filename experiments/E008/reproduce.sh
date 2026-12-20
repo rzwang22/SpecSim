@@ -63,7 +63,16 @@ red() (
     case "$name" in
         a0)
             python -S experiments/E007/hindsight.py --config experiments/E008/a0.json | cmp - results/E008/a0-legacy.jsonl
-            python -S experiments/E008/a0.py | cmp - "$root/results/E008/a0-before.jsonl" ;;
+            python -S experiments/E008/a0.py | cmp - "$root/results/E008/a0-before.jsonl"
+            python -S "$root/experiments/E008/strict_capacity.py" | cmp - "$root/results/E008/a0-strict-before.jsonl"
+            # The late, stricter control is additionally run against the original A0 code.
+            cp "$root/experiments/E008/strict_capacity.py" experiments/E008/
+            cp "$root/tests/test_e008_capacity.py" tests/
+            rc=0
+            python -S -m pytest -q -W error --tb=no tests/test_e008_capacity.py -k strictly_outside \
+                > "$stage/strict.log" || rc=$?
+            test "$rc" = 1
+            sed -En '/^FAILED /{s/ - .*//;p;}' "$stage/strict.log" | cmp - "$root/results/E008/a0-strict-failed.txt" ;;
         a|b|c)
             python -S experiments/E008/probe.py "$name" | cmp - "$root/results/E008/$name-before.jsonl" ;;
     esac
@@ -103,6 +112,7 @@ PY
     red d5ac63ea08b2825d1b4533f1093652a3ef40085c d delivery
     red 63d7afc6acd4ecdbaa36861a31d81facd43c99b1 d2 integrity
     python experiments/E008/a0.py | cmp - results/E008/a0-after.jsonl
+    python -S experiments/E008/strict_capacity.py | cmp - results/E008/a0-strict-after.jsonl
     python experiments/E008/a0.py paths | cmp - results/E008/a0-paths.jsonl
     for probe in a b c; do python experiments/E008/probe.py "$probe" | cmp - "results/E008/$probe-after.jsonl"; done
     python -S experiments/E008/generate.py "$stage/inputs"
