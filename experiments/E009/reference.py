@@ -210,6 +210,16 @@ def derive(tag, case, model, stream):
         rows, jobs, notices = inspect(key, case, model, policy, tag["B"], stream, admission=oracle)
         decision_rows(key, oracle.records, rows, stream)
     except (KeyError, ValueError, TypeError, AssertionError, IndexError, AttributeError) as exc:
+        # A wrong admission can first surface as a mismatch of later work lengths.
+        # Attribute that discrepancy to the first differing input-derived decision.
+        observed = (e for e in stream if e["event"] == "decision")
+        for d, found in zip(oracle.records, observed):
+            errors = [k for k in d if k not in found or encoded(d[k]) != encoded(found[k])]
+            if errors:
+                raise ValueError(
+                    f"{key} seq {found['seq']} step {d['step']} decision {d['decision_id']} "
+                    f"admission {errors} expected a={d['a']} FIFO {d['queue']}"
+                ) from exc
         reason = str(exc)
         match = re.search(r"seq[ =](\d+)", reason)
         pos = int(match[1]) - 1 if match else None

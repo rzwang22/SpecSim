@@ -1,0 +1,8 @@
+PASSED tests/test_e009_proof.py::test_first_wrong_dispatch
+PASSED tests/test_e009_proof.py::test_real_clock
+PASSED tests/test_e009_proof.py::test_future_invariance[False]
+PASSED tests/test_e009_proof.py::test_future_invariance[True]
+PASSED tests/test_e009_proof.py::test_no_production_imports
+PASSED tests/test_e009_proof.py::test_future_substitution
+PASSED tests/test_e009_proof.py::test_uncovered_wait
+PASSED tests/test_e009_proof.py::test_shortest_paths
