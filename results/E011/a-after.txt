@@ -1,0 +1,13 @@
+PASSED tests/test_e011_a.py::test_old
+PASSED tests/test_e011_a.py::test_root[fill]
+PASSED tests/test_e011_a.py::test_root[deadline]
+PASSED tests/test_e011_a.py::test_root[split]
+PASSED tests/test_e011_a.py::test_root[split_guard]
+PASSED tests/test_e011_a.py::test_root[first_only]
+PASSED tests/test_e011_a.py::test_root[rule5]
+PASSED tests/test_e011_a.py::test_public
+PASSED tests/test_e011_a.py::test_hidden
+PASSED tests/test_e011_a.py::test_control[ar]
+PASSED tests/test_e011_a.py::test_control[efficiency]
+PASSED tests/test_e011_a.py::test_control[trim]
+PASSED tests/test_e011_a.py::test_prepublication

@@ -144,11 +144,14 @@ class BatchController:
         return dict(payload=[dict(request_id=r, selected=list(self.members[r].prepared.selected))
                              for r in self.group(self.target)])
 
+    def choose(self, view):
+        return decide(view, self.selector, self.costs)
+
     def send(self):
         if self.selector is not None:
             offers = (self.members[r].offer() for r in self.group(self.target))
             view = View(self.batch_budget, tuple(sorted(offers, key=lambda o: o.arrival)))
-            decision = decide(view, self.selector, self.costs)
+            decision = self.choose(view)
             for row in decision["allocations"]:
                 self.members[row["request_id"]].bind(row["selected"])
             self.emit("select", policy=self.policy, producer=self.ready[self.target], **decision)

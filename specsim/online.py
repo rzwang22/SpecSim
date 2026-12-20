@@ -11,6 +11,25 @@ from .state import Request
 class Online(BatchController):
     admission = None
 
+    def choose(self, view):
+        if self.protocol != "online-4":
+            return super().choose(view)
+        from time import perf_counter_ns
+        from .forest import Forest, MemberTime
+        start = perf_counter_ns()
+        if self.timed_tree:
+            members = []
+            for o in view.offers:
+                r = o.request_id
+                u = self.service[r]
+                members.append(MemberTime(r, u["rank"], u["s"], u["first_budget_us"], u["period_us"],
+                                          len(o.root), r not in self.missed))
+            view = Forest(view.budget, view.offers, self.begin, self.engine.env.now, tuple(members))
+        result = super().choose(view)
+        if self.selection_ns is not None:
+            self.selection_ns.append(perf_counter_ns() - start)
+        return result
+
     def initialize(self, engine):
         self.engine, self.emit = engine, engine.emit
         config = {} if self.ar else dict(batch_budget=self.batch_budget, policy=self.policy)
@@ -28,10 +47,16 @@ class Online(BatchController):
         self.boundary = ()
         self.closing = False
         self.service = {}
+        self.missed = set()
 
     def refill(self, deps):
         # Engine will deliver all other signals at this same virtual instant.
         self.boundary = deps
+        if self.timed_tree:
+            for r in self.group("A"):
+                t = self.service[r]
+                if self.engine.env.now > t["s"] + t["first_budget_us"] + self.before[r]*t["period_us"]:
+                    self.missed.add(r)
 
     def finish(self):
         # A D gap or a synchronized target gap requests termination. Let
@@ -47,7 +72,7 @@ class Online(BatchController):
             rid = member.rid
             self.members[rid] = member
             self.engine.requests[rid] = Request(rid)
-            public = spec.get("service", {}) if self.protocol == "online-3" else {}
+            public = spec.get("service", {}) if self.protocol in ("online-3", "online-4") else {}
             if public:
                 self.service[rid] = dict(rank=rank, s=self.engine.env.now, **public)
             self.emit("arrival", request_id=rid, rank=rank, **member.pool.settings, **public)
@@ -65,7 +90,7 @@ class Online(BatchController):
             count = min(len(self.waiting), self.slots["A"].count(None))
             if self.admission:
                 participants = None
-                if self.protocol == "online-3":
+                if self.protocol in ("online-3", "online-4"):
                     from .admission import Participant
                     group = [r for r in self.slots["A"] if r is not None]
                     eligible = list(self.waiting)[:len(self.slots["A"])-len(group)]
@@ -83,6 +108,9 @@ class Online(BatchController):
                 self.admit("A")
         if self.group("A"):
             deps, self.boundary = self.boundary, None
+            if self.timed_tree:
+                self.begin = self.engine.env.now
+                self.before = {r: len(self.engine.requests[r].prefix) for r in self.group("A")}
             self.advance(deps)
         elif closed:
             super().finish()
@@ -105,6 +133,8 @@ def simulate(
     events=None,
     admission=None,
     deadlines=None,
+    forest=False,
+    selection_ns=None,
 ):
     """Only the event source materializes the plan. No jobs or requests in the initial engine."""
     items = tuple(requests)
@@ -135,6 +165,19 @@ def simulate(
     rate = tariff({"kind": "fixed"} if v is None else v)
     resources = dict(D="draft", X="link", V="verify", Y="link")
     costs = dict(D=d, X=x, V=rate.record(), Y=y)
+    timed = False
+    if type(forest) is not bool or (forest and deadlines is None):
+        raise ValueError("online-4 requires public deadlines")
+    if forest and mode != "ar_single":
+        from .forest import RULES, select
+        from .pricing import Priced
+        from functools import partial
+        if selector in RULES:
+            timed = True
+            name = selector
+            selector = Priced(partial(select, name))
+        elif selector not in ("trim", "efficiency"):
+            raise ValueError("unknown online-4 selector")
     ctl = Online(
         {},
         mode,
@@ -146,6 +189,10 @@ def simulate(
         selector,
         rate,
     )
+    ctl.timed_tree = timed
+    ctl.selection_ns = selection_ns
+    if timed:
+        ctl.policy = name
     from .admission import Admission
     ctl.admission = None if admission is None else Admission(admission, m, deadlines is not None)
     ctl.protocol = "online-2" if ctl.admission else "online-1"
@@ -155,7 +202,7 @@ def simulate(
             raise ValueError("online-3 requires explicit admission")
         validate(ids, deadlines)
         items = tuple(dict(s, service=dict(deadlines[s["id"]])) for s in items)
-        ctl.protocol = "online-3"
+        ctl.protocol = "online-4" if forest else "online-3"
     schedule = [
         (s["arrival_us"], rank, s) for rank, s in enumerate(sorted(items, key=lambda s: s["arrival_us"]))
     ]
