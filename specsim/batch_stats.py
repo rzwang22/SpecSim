@@ -269,6 +269,26 @@ class Audit:
         self.requests[rid]["gap_offset"] = offset
         return event
 
+    def node_paths(self, kind, rid, pool, *, discard=False):
+        """Consume callbacks by path, leaving the canonical pool in declaration order."""
+        pending = kind == "pending"
+        if not self.online and (pending or discard):
+            yield from pool  # Preserve the older protocols' ordered callbacks.
+            return
+        queue = self.drafts if pending else self.events
+        remaining = set(pool)
+        while remaining:
+            check(queue, f"missing {kind} for {rid!r}")
+            event = queue[0]
+            where = f"seq {event['seq']} {kind} request {rid!r}"
+            check(event["event"] == kind and event["request_id"] == rid, f"{where} missing callback")
+            path = event["path"]
+            check(path in remaining, f"{where} duplicate or unknown path {path!r}")
+            if pending:
+                check(path[:-1] not in remaining, f"{where} child {path!r} before parent")
+            remaining.remove(path)
+            yield path
+
     def draft(self, c):
         missing = False
         snapshots = []
@@ -296,7 +316,7 @@ class Audit:
             if self.dynamic:
                 check_scores(root, nodes)
                 self.nodes[rid] = nodes
-            pool = {}
+            pool, scores = {}, {}
             for node in nodes:
                 path, key = node["path"], node["node_id"]
                 check(isinstance(key, str) and key and (rid, key) not in self.seen
@@ -307,11 +327,13 @@ class Audit:
                                 producer=c.key, round_id=self.ordinal[rid], token=path[-1])
                 score = {"score": node["score"]} if self.dynamic else {}
                 check(encode(node) == encode(expected | score), "foreign or malformed node")
-                self.take("pending", c.end, c, branch_id=root, request_id=rid, path=path,
-                          producer=c.key, parent_id=parent, node_id=key, reason="draft_complete",
-                          **score)
                 pool[path] = key
+                scores[path] = score
                 self.seen.add((rid, key))
+            for path in self.node_paths("pending", rid, pool):
+                self.take("pending", c.end, c, branch_id=root, request_id=rid, path=path,
+                          producer=c.key, parent_id=pool.get(path[:-1]), node_id=pool[path],
+                          reason="draft_complete", **scores[path])
             self.prepared[rid] = (c.key, pool)
         expect(c.start, inputs=snapshots)
         if not missing:
@@ -393,11 +415,7 @@ class Audit:
             row.update(output=cursor, last_commit_us=t, first_commit_us=row["first_commit_us"] or t)
         row["accepted"] += len(matched)
         self.ordinal[rid] += 1
-        remaining = set(pool)
-        for _ in pool:
-            path = self.events[0]["path"]
-            check(path in remaining, "duplicate retirement")
-            remaining.remove(path)
+        for path in self.node_paths("retire", rid, pool):
             why = ("resolved" if cursor.startswith(path) else
                    "round_closed" if path.startswith(cursor) else "prefix_conflict")
             self.take("retire", t, c, request_id=rid, branch_id=root, path=path,
@@ -504,9 +522,9 @@ class Audit:
                               producer=producer, selected=list(pool.values()))
                     if self.dynamic:
                         self.nodes.pop(rid)
-                        for path, key in pool.items():
+                        for path in self.node_paths("retire", rid, pool, discard=True):
                             self.take("retire", now, request_id=rid, branch_id=row["output"],
-                                      path=path, node_id=key, producer=producer,
+                                      path=path, node_id=pool[path], producer=producer,
                                       round_id=self.ordinal[rid], reason="request_stopped")
                 self.stop(rid, self.gaps.get(rid, "scenario_uncovered"), now)
         self.take("end", now, covered=not self.gaps)

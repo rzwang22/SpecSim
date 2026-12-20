@@ -309,19 +309,21 @@ def check_stream(case, policy, budget, rate, stream, *, prefix_rule=None, online
     }
     for kind, project in projections.items():
         wanted = ref["records"].get(kind, [])
-        if online and kind not in ("admit", "select", "sync"):
+        if online and kind not in ("admit", "sync"):
             # Independent members can interleave. Bind every record to the
             # request and compare that request's full sequence, including time.
+            # All selections belong to one ordered batch sequence, with no request ID.
             observed, expected = defaultdict(list), defaultdict(list)
             for row in wanted:
-                expected[row[2 if kind == "draft_read" else 1]].append(row)
+                owner = None if kind == "select" else row[2 if kind == "draft_read" else 1]
+                expected[owner].append(row)
             for e in events[kind]:
                 rid = e["request_id"]
                 n = len(observed[rid])
                 values = project(e)
                 if n >= len(expected[rid]) or json.dumps(values, sort_keys=True) != json.dumps(expected[rid][n], sort_keys=True):
                     raise ValueError(f"seq {e['seq']} step {e['step']} request {rid!r} "
-                                     f"work {e['work_id']!r} unexpected {kind} record {n}")
+                                     f"work {e['work_id'] or e.get('producer')!r} unexpected {kind} record {n}")
                 observed[rid].append(values)
             for rid, records in expected.items():
                 if len(records) != len(observed[rid]):

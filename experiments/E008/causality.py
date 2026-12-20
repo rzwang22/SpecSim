@@ -117,7 +117,6 @@ def step_edges(group, ar):
             read = draft[r] = one(local["draft_read", r], owner, f"draft_read for {r!r}")
             pending = local["pending", r]
             fields(read, t_us=release["t_us"])
-            require(read, len(pending) == len(read["nodes"]), "missing or duplicate pending")
             published = set()
             for item in pending:
                 precedes(read, item)
@@ -186,11 +185,32 @@ def step_edges(group, ar):
         fields(item, t_us=sync["t_us"])
 
 
+def missing_callback(stream, read, node, kind):
+    """Point to an existing barrier, never to an invented missing sequence number."""
+    r, step = read["request_id"], read["step"]
+    synced = False
+    for event in stream[read["seq"]:]:
+        k = event["event"]
+        if k in ("step", "end") or (k == "stop" and event["request_id"] == r):
+            break
+        if kind == "pending" and k in ("prepared", "select", "discard", "arrival", "stop"):
+            break
+        if kind == "retire" and (k == "admit" or (synced and k == "arrival")):
+            break
+        if k == "sync":
+            synced = True
+    else:
+        event = stream[-1]
+    fail(event, f"missing {kind} for step {step} request {r!r} producer {read['work_id']!r} "
+                f"node {node['node_id']!r} path {node['path']!r}")
+
+
 def validate(stream, ar):
     """Edges across request lifetimes and global barriers, not a total order."""
     by_request = defaultdict(lambda: defaultdict(list))
     at = defaultdict(lambda: defaultdict(list))
-    seen_nodes = set()
+    seen_nodes = {}
+    outstanding = {"pending": {}, "retire": {}}
     jobs = {}
     for i, e in enumerate(stream, 1):
         try:
@@ -213,9 +233,30 @@ def validate(stream, ar):
                     require(
                         e, node["node_id"].strip() and key not in seen_nodes, "duplicate or blank node_id"
                     )
-                    seen_nodes.add(key)
+                    seen_nodes[key] = (e, node)
+                    for callbacks in outstanding.values():
+                        callbacks[key] = (e, node)
+            elif k in outstanding:
+                key = r, e["node_id"]
+                require(e, key in seen_nodes, f"undeclared node {key[1]!r} for this request")
+                read, node = seen_nodes[key]
+                label = f"producer {read['work_id']!r} node {key[1]!r}"
+                require(e, key in outstanding[k], f"duplicate {k} for {label}")
+                expected = dict(step=read["step"], producer=read["work_id"], path=node["path"])
+                if k == "pending":
+                    expected.update(parent_id=node["parent_id"], score=node["score"])
+                else:
+                    expected.update(round_id=node["round_id"])
+                for field, value in expected.items():
+                    require(e, field in e and encoded(e[field]) == encoded(value),
+                            f"invalid {field} for {label}")
+                del outstanding[k][key]
         except (TypeError, KeyError, IndexError) as exc:
             fail(e, f"malformed identity or nested field {exc}")
+
+    for kind, callbacks in outstanding.items():
+        for read, node in callbacks.values():
+            missing_callback(stream, read, node, kind)
 
     for r, events in by_request.items():
         if r is None:
