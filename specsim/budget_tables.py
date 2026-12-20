@@ -3,7 +3,7 @@ import json
 from itertools import groupby
 
 from .batch_stats import REQUEST_FIELDS, STEP_FIELDS, WORK_FIELDS, check, encode, replay
-from .e002 import write_csv
+from .publication import write_csv
 
 COUNTS = ("candidates", "selected", "score", "idle", "accepted", "bonus", "correction",
           "ar", "output_tokens")

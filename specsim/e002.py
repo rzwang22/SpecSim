@@ -1,7 +1,6 @@
 """E002 serial greedy decoding on editable synthetic inputs."""
 
 import argparse
-import csv
 import hashlib
 import json
 import os
@@ -14,6 +13,7 @@ from .decode import DraftTable, SerialPolicy
 from .e001 import dependencies, encode, fixed_latency, revision
 from .engine import Engine
 from .policy import Plan, label
+from .publication import write_csv
 from .rounds import summarize_decode
 from .verification import EOS, GreedyVerifier
 
@@ -29,19 +29,6 @@ def decode(*, mode, k, limit, target, drafts, case_id="decode", duration_us=None
     return Engine(case_id, Plan.empty_request("R"), fixed_latency(duration_us),
                   GreedyVerifier(target, limit), [], policy=policy,
                   draft_provider=DraftTable(drafts), limit=limit).run()
-
-
-def write_csv(path, rows, fields):
-    # Teach the CSV encoder to quote both CR and LF. Keep the historical LF
-    # record terminator without normalizing any characters inside a field.
-    class Records:
-        def write(self, record):
-            return output.write(record.removesuffix("\r\n") + "\n")
-
-    with path.open("w", newline="", encoding="utf-8") as output:
-        writer = csv.DictWriter(Records(), fieldnames=fields, lineterminator="\r\n")
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def run(config, directory):

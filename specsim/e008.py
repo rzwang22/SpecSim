@@ -6,7 +6,7 @@ from itertools import chain
 import os
 from pathlib import Path
 import platform
-from tempfile import TemporaryDirectory
+from .publication import publish as export
 import time
 
 from .e001 import dependencies, encode, revision
@@ -25,36 +25,7 @@ def parse(raw):
 
 
 def publish(directory, data, logs=None, effective=None, meta=None):
-    if os.path.lexists(directory):
-        raise FileExistsError(directory)
-    directory.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=directory.parent) as tmp:
-        staged = Path(tmp)
-        for name, rows in data.items():
-            fields = TABLES.get(name) or COLUMNS[name]
-            write_csv(staged / (name + ".csv"), rows, fields)
-        if meta is not None:
-            (staged / "effective.json").write_text(encode(effective) + "\n", encoding="utf-8")
-            for name, records in logs.items():
-                with (staged / (name + ".jsonl")).open("x", encoding="utf-8", newline="") as f:
-                    for row in records:
-                        f.write(encode(row) + "\n")
-            digest = {p.name: sha256(p.read_bytes()).hexdigest() for p in staged.iterdir()}
-            (staged / "manifest.json").write_text(encode(dict(meta, sha256=digest)) + "\n", encoding="utf-8")
-        directory.mkdir()  # exclusive reservation after successful encoding
-        done = []
-        try:
-            for p in sorted(staged.iterdir(), key=lambda p: p.name == "manifest.json"):
-                os.link(p, directory / p.name)
-                done.append(p)
-        except BaseException:
-            for p in done:
-                dest = directory / p.name
-                if dest.exists() and os.path.samestat(dest.lstat(), p.stat()):
-                    dest.unlink()
-            if not any(directory.iterdir()):
-                directory.rmdir()
-            raise
+    export(directory, data, TABLES | COLUMNS, logs, effective, meta, write_csv)
 
 
 def rebuild(events, directory):

@@ -122,7 +122,7 @@ def prefix_decision(trees, budget, policy):
     return picks, counts
 
 
-def reference(case, policy, budget, rate, *, prefix_rule=None, online=False):
+def reference(case, policy, budget, rate, *, prefix_rule=None, online=False, admission=None):
     """Compute checkpoints from FIFO slots, legal prefixes and interval sums."""
     rate = rates(rate)
     d, x, y = case.get("d", 2), case.get("x", 0), case.get("y", 0)
@@ -146,8 +146,13 @@ def reference(case, policy, budget, rate, *, prefix_rule=None, online=False):
     for step in range(1, 1 + sum(s["limit"] for s in specs.values())):
         if online and waiting and not any(slots):
             now = max(now, rows[waiting[0]]["arrival_us"])
+        free = slots.count(None)
+        if admission is not None and (waiting or any(slots)):
+            arrived = [r for r in waiting if rows[r]["arrival_us"] <= now]
+            free = admission(step, now, slots.copy(), arrived)
         for slot, rid in enumerate(slots):
-            if rid is None and waiting and rows[waiting[0]]["arrival_us"] <= now:
+            if free and rid is None and waiting and rows[waiting[0]]["arrival_us"] <= now:
+                free -= 1
                 r = slots[slot] = waiting.popleft()
                 rows[r].update(admit_us=now, wait_us=now-rows[r]["arrival_us"], slot=slot, batch="A")
                 records["admit"].append((now, r, slot))
@@ -250,9 +255,9 @@ def same(actual, expected, what):
         raise ValueError(f"input reference mismatch: {what}")
 
 
-def check_stream(case, policy, budget, rate, stream, *, prefix_rule=None, online=False):
+def check_stream(case, policy, budget, rate, stream, *, prefix_rule=None, online=False, admission=None):
     """Compare observed history only after computing the entire independent expectation."""
-    ref = reference(case, policy, budget, rate, prefix_rule=prefix_rule, online=online)
+    ref = reference(case, policy, budget, rate, prefix_rule=prefix_rule, online=online, admission=admission)
     # Asynchronous arrival-side events can occur inside a physical interval.
     # The online checker audits these separately against the external plan.
     work_stream = stream

@@ -254,16 +254,24 @@ def chronology(key, case, ref, rows, stream, policy):
     same(stream[-1]["event"], "end", "last event")
 
 
-def inspect(key, case, model, policy, budget, stream):
+def inspect(key, case, model, policy, budget, stream, *, admission=None):
     ordered = sorted(case["requests"], key=lambda s: s["arrival_us"])
     case = dict(case, requests=ordered)
     rate = {k: v for k, v in model.items() if k != "id"}
     rule = partial(alternatives, policy) if policy in ("trim", "efficiency") else None
     validate(stream, policy == "ar_single")
-    ref = check_stream(case, policy, budget, rate, stream, prefix_rule=rule, online=True)
+    ref = check_stream(case, policy, budget, rate, stream, prefix_rule=rule, online=True,
+                       admission=admission)
+    if admission is not None:
+        # Online-2 validates the new header and decisions separately. Keep the
+        # original seq through all legacy causal and business field checks.
+        head = dict(stream[0], protocol="online-1")
+        del head["admission"]
+        stream = [head, *stream[1:]]
     rows = expected_ledger(key, ref, rate, case, policy, budget, stream)
     chronology(key, case, ref, rows, stream, policy)
-    verify_events(ref, rows, stream, policy)
+    business = stream if admission is None else [e for e in stream if e["event"] != "decision"]
+    verify_events(ref, rows, business, policy)
     rows["quotes"] = []
     if rule:
         for values in quotes(key, ref, budget):

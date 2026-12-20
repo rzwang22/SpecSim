@@ -4,7 +4,7 @@
 def known_policy(name):
     if name == "custom":
         return True
-    from .policies import AUDITS, PRICED_AUDITS
+    from .selection_audits import AUDITS, PRICED_AUDITS
     return name in AUDITS or name in PRICED_AUDITS
 
 
@@ -67,7 +67,7 @@ def rebuild_selection(picks, producer, policy, budget, nodes, params, requests, 
                             node_id=node["node_id"], path=path, score=score, phase=phase))
 
     records = list(allocations.values())
-    from .policies import AUDITS, PRICED_AUDITS
+    from .selection_audits import AUDITS, PRICED_AUDITS
     details = {}
     if policy in PRICED_AUDITS:
         details["analysis"] = PRICED_AUDITS[policy](records, nodes, budget, rebuilt, params, costs)

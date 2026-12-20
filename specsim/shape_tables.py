@@ -3,7 +3,7 @@ from itertools import groupby
 
 from .batch_stats import check, encode, mean_completion
 from .budget_tables import FIELDS, project
-from .e002 import write_csv
+from .publication import write_csv
 
 CHARGES = ("L", "P", "H", "V_base_us", "V_rows_us", "V_padding_us", "V_penalty_us")
 DETAIL = CHARGES + ("V_method", "V_bucket", "V_fallback", "n", "member_rows", "tariff")
