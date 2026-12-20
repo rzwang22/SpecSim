@@ -1,0 +1,2 @@
+FAILED tests/test_e007_export.py::test_record_ending_is_lf_even_with_quoted_cr
+FAILED tests/test_e007_export.py::test_joint_control_report
