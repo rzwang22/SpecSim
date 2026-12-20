@@ -34,3 +34,22 @@ def check_trim(records, nodes, budget, picks, params, costs):
     kept, evidence = alternatives(records, nodes, budget, params, costs)
     check_order(picks, [(item, 2) for item in kept])
     return dict(evidence, chosen=len(kept))
+
+
+def check_efficiency(records, nodes, budget, picks, params, costs):
+    from fractions import Fraction
+    from .verification import EOS
+
+    kept, evidence = alternatives(records, nodes, budget, params, costs)
+    numerator = 1000 * len(records)
+    ranked_quotes = []
+    for k, q in enumerate(evidence["quotes"]):
+        if k:
+            negative, _, path, _ = kept[k-1]
+            if not path.endswith(EOS):
+                numerator -= negative
+        q["numerator"] = numerator
+        ranked_quotes.append((-Fraction(numerator, q["step_us"]), q["step_us"], k))
+    chosen = min(ranked_quotes)[-1]
+    check_order(picks, [(item, 2) for item in kept[:chosen]])
+    return dict(evidence, chosen=chosen)

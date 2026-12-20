@@ -51,12 +51,12 @@ def comparisons(plans, summaries):
                    delta_us=row["drain_us"] - control["drain_us"] if covered else None)
 
 
-def run(config, directory):
+def run(config, directory, *, extra_policies=(), module="specsim.e006"):
     if directory.exists():
         raise FileExistsError(f"output already exists: {directory}")
     sha, dirty = revision()
     raw = config.read_bytes()
-    cases = load_cases(raw, shaped=True)
+    cases = load_cases(raw, shaped=True, extra_policies=extra_policies)
     start = time.perf_counter_ns()
     events, registrations = [], []
     plans = list(trials(cases))  # Only controls. Steps arise at real completions.
@@ -79,7 +79,7 @@ def run(config, directory):
     manifest = dict(
         source="synthetic", time_unit="us", model_version=1, eos=EOS, code_sha=sha, dirty=dirty,
         input=os.path.relpath(config), input_sha256=sha256(raw).hexdigest(),
-        command=shlex.join(["python", "-m", "specsim.e006", "--config", os.path.relpath(config),
+        command=shlex.join(["python", "-m", module, "--config", os.path.relpath(config),
                             "--output-dir", os.path.relpath(directory)]),
         python=platform.python_version(), dependencies=dependencies(),
         pythonhashseed=os.getenv("PYTHONHASHSEED"), simulation_and_summary_wall_ns=elapsed,
@@ -92,7 +92,7 @@ def run(config, directory):
           f"simulation + summary wall {elapsed} ns")
 
 
-def main():
+def main(runner=run):
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--config", type=Path)
@@ -101,7 +101,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.config:
-            run(args.config, args.output_dir)
+            runner(args.config, args.output_dir)
         else:
             rebuild(args.events, args.output_dir)
     except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:

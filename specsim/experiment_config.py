@@ -100,7 +100,7 @@ def models(data, path):
     return result
 
 
-def load_cases(raw, *, shaped=False):
+def load_cases(raw, *, shaped=False, extra_policies=()):
     cases = fields(decode(raw), "$", ("cases",), {})["cases"]
     require(isinstance(cases, list) and cases, "$.cases", "expected nonempty array")
     seen = {}
@@ -121,7 +121,7 @@ def load_cases(raw, *, shaped=False):
         for j, policy in enumerate(policies):
             at = f"{path}.policies[{j}]"
             name(policy, at, used)
-            require(policy in ("round_robin", "global", "progress"), at, "unknown selection rule")
+            require(policy in ("round_robin", "global", "progress", *extra_policies), at, "unknown selection rule")
         members = case["requests"]
         require(isinstance(members, list), path + ".requests", "expected array")
         ids = {}

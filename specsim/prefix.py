@@ -33,3 +33,27 @@ def menu(view, prices):
 def trim(view, prices):
     kept, evidence = menu(view, prices)
     return kept, dict(evidence, chosen=len(kept))
+
+
+def best(quotes):
+    """Exact ratios. Examine even prefixes after a loss or a fallback."""
+    winner = quotes[0]
+    for q in quotes[1:]:
+        t, u = q["step_us"], winner["step_us"]
+        diff = q["numerator"] * u - winner["numerator"] * t
+        if diff > 0 or (not diff and (t, q["L"]) < (u, winner["L"])):
+            winner = q
+    return winner["k"]
+
+
+def efficiency(view, prices):
+    from .verification import EOS
+
+    kept, evidence = menu(view, prices)
+    score = 1000 * len(view.offers)
+    for k, quote in enumerate(evidence["quotes"]):
+        if k and kept[k-1].option.node.token != EOS:
+            score += kept[k-1].option.score
+        quote["numerator"] = score
+    k = best(evidence["quotes"])
+    return kept[:k], dict(evidence, chosen=k)
