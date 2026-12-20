@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Invoke from a full checkout or an extracted E008-R1 review archive.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+root=$PWD
+base=12ceba39c1bae96532a5fb2b198b6cd2938c2584
+export PYTHONNOUSERSITE=1
+unset PYTHONPATH
+tmp=$(mktemp -d)
+baseline="$root/history-e008-r1/$base/results"
+if [[ -e .git ]]; then
+    git merge-base --is-ancestor "$base" HEAD
+    git diff --exit-code "$base" HEAD -- results ':!results/E008-R1' tests ':!tests/test_e008_r1_*.py' \
+        requirements.lock pyproject.toml 'experiments/*/*.json' specsim ':!specsim/flow_replay.py'
+    git archive "$base" results | tar -xf - -C "$tmp"
+    baseline="$tmp/results"
+fi
+bash experiments/E008/reproduce.sh | tee "$tmp/e008.log"
+out=$(sed -n 's/^Reproduction directory //p' "$tmp/e008.log")
+test -d "$out/51503/source" && test -d "$out/92761/source"
+
+old() (
+    local rev="$1" stage="$2" testname="$3" probe="$4" rc=0
+    local snapshot="$dir/$rev"
+    mkdir "$snapshot"
+    if [[ -e "$root/.git" ]]; then
+        git -C "$root" archive "$rev" specsim tests experiments | tar -xf - -C "$snapshot"
+    else
+        cp -R "$root/history-e008-r1/$rev/." "$snapshot/"
+    fi
+    cd "$snapshot"
+    mkdir -p results/E008-R1
+    export PYTHONPATH="$purelib" COLUMNS=240
+    case "$stage" in
+        a)
+            python -S experiments/E008-R1/publications.py --freeze > "$data/a-before.jsonl"
+            for name in A1 A2 A3 control; do
+                cp "results/E008-R1/$name-legacy.jsonl" "$data/"
+            done ;;
+        b|c|c2)
+            if [[ "$stage" != c2 ]]; then
+                python -S "experiments/E008-R1/$probe.py" --sample > "$data/$stage-source.jsonl"
+            fi
+            if [[ "$stage" == c ]]; then
+                # C's first test snapshot is still running the B implementation.
+                python -S experiments/E008-R1/mutations.py > "$data/b-after.jsonl"
+                cp "$data/c-source.jsonl" results/E008-R1/
+            fi
+            python -S "experiments/E008-R1/$probe.py" > "$data/$stage-before.jsonl" ;;
+    esac
+    python -S -m pytest -q -W error -rA --tb=no "tests/test_e008_r1_$testname.py" \
+        > "$dir/$stage.log" || rc=$?
+    echo "Historical E008-R1 $stage at $rev"
+    tail -1 "$dir/$stage.log"
+    test "$rc" = 1
+    sed -En '/^(FAILED|ERROR|PASSED) /{s/ - .*//;p;}' "$dir/$stage.log" > "$data/$stage-before.txt"
+    grep '^FAILED ' "$data/$stage-before.txt" > "$data/$stage-failed.txt"
+    cmp "$data/$stage-before.txt" "$root/results/E008-R1/$stage-before.txt"
+)
+
+run_seed() (
+    export PYTHONHASHSEED="$1" COLUMNS=240
+    local dir="$out/$1" data="$out/$1/r1" purelib
+    mkdir "$data"
+    source "$dir/env/bin/activate"
+    cd "$dir/source"
+    purelib=$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+    python -S experiments/E008-R1/compare.py "$baseline" "$dir"
+    old a26fae4e10d34c05bb87f4437c9c0a80e217a6a6 a publication publications
+    old 1fd556e60384eb5e5b3987d677548b9af2064442 b causality mutations
+    old dca45d08c30565ec9a007eea7b6acdaf9ead66a8 c order orders
+    old ac4a477aca799ef46454835aa820ac95539c221a c2 terminal terminal
+    for pair in a:publication b:causality c:order c2:terminal; do
+        python -m pytest -q -W error -rA --tb=no "tests/test_e008_r1_${pair#*:}.py" > "$dir/$pair.log"
+        sed -En '/^(PASSED) /p' "$dir/$pair.log" > "$data/${pair%:*}-after.txt"
+    done
+    python experiments/E008-R1/publications.py > "$data/a-after.jsonl"
+    python experiments/E008-R1/mutations.py > "$data/b-final.jsonl"
+    python experiments/E008-R1/orders.py > "$data/c-after.jsonl"
+    python experiments/E008-R1/terminal.py > "$data/c2-after.jsonl"
+    (cd "$data" && shasum -a 256 -c "$root/results/E008-R1/stable.sha256" > "$dir/r1-hashes")
+    for f in "$data"/*; do cmp "$f" "$root/results/E008-R1/$(basename "$f")"; done
+)
+
+run_seed 51503
+run_seed 92761
+diff -qr "$out/51503/r1" "$out/92761/r1"
+echo "E008-R1 matched both clean environments, 88 + 112 baseline files and all revision evidence"

@@ -11,7 +11,7 @@ driver="$root"
 baseline="$root/history-e008/$base/results"
 if [[ -e .git ]]; then
     git merge-base --is-ancestor "$base" HEAD
-    git diff --exit-code "$base" HEAD -- results ':!results/E008' tests ':!tests/*e008*.py' \
+    git diff --exit-code "$base" HEAD -- results ':!results/E008' ':!results/E008-R1' tests ':!tests/*e008*.py' \
         requirements.lock pyproject.toml experiments/E007/cases.json
     git archive "$base" results | tar -xf - -C "$tmp"
     baseline="$tmp/results"
@@ -28,11 +28,11 @@ for name in ("E007-R1","E007"):
     p=driver/"experiments"/name/"reproduce.sh"
     s=p.read_text(encoding="utf-8")
     assert s.count(" -- results ")==s.count(" tests '")==1
-    s=s.replace(" -- results "," -- results ':!results/E008' ").replace(" tests '"," tests ':!tests/*e008*.py' '")
+    s=s.replace(" -- results "," -- results ':!results/E008' ':!results/E008-R1' ").replace(" tests '"," tests ':!tests/*e008*.py' '")
     if name=="E007-R1":
         s=s.replace("specsim experiments/E007/{cases.json,check.py,hindsight.py}","experiments/E007/{cases.json,check.py}")
     else:
-        s=s.replace('("006", "007", "007-R1")','("006", "007", "007-R1", "008")')
+        s=s.replace('("006", "007", "007-R1")','("006", "007", "007-R1", "008", "008-R1")')
     p.write_text(s, encoding="utf-8")
 PY
 fi
@@ -62,9 +62,9 @@ red() (
     cmp "$stage/$name-failed.txt" "$root/results/E008/$name-failed.txt"
     case "$name" in
         a0)
-            python -S experiments/E007/hindsight.py --config experiments/E008/a0.json | cmp - results/E008/a0-legacy.jsonl
-            python -S experiments/E008/a0.py | cmp - "$root/results/E008/a0-before.jsonl"
-            python -S "$root/experiments/E008/strict_capacity.py" | cmp - "$root/results/E008/a0-strict-before.jsonl"
+            python -S experiments/E007/hindsight.py --config experiments/E008/a0.json | tee "$stage/a0-legacy.jsonl" | cmp - results/E008/a0-legacy.jsonl
+            python -S experiments/E008/a0.py | tee "$stage/a0-before.jsonl" | cmp - "$root/results/E008/a0-before.jsonl"
+            python -S "$root/experiments/E008/strict_capacity.py" | tee "$stage/a0-strict-before.jsonl" | cmp - "$root/results/E008/a0-strict-before.jsonl"
             # The late, stricter control is additionally run against the original A0 code.
             cp "$root/experiments/E008/strict_capacity.py" experiments/E008/
             cp "$root/tests/test_e008_capacity.py" tests/
@@ -72,9 +72,9 @@ red() (
             python -S -m pytest -q -W error --tb=no tests/test_e008_capacity.py -k strictly_outside \
                 > "$stage/strict.log" || rc=$?
             test "$rc" = 1
-            sed -En '/^FAILED /{s/ - .*//;p;}' "$stage/strict.log" | cmp - "$root/results/E008/a0-strict-failed.txt" ;;
+            sed -En '/^FAILED /{s/ - .*//;p;}' "$stage/strict.log" | tee "$stage/a0-strict-failed.txt" | cmp - "$root/results/E008/a0-strict-failed.txt" ;;
         a|b|c)
-            python -S experiments/E008/probe.py "$name" | cmp - "$root/results/E008/$name-before.jsonl" ;;
+            python -S experiments/E008/probe.py "$name" | tee "$stage/$name-before.jsonl" | cmp - "$root/results/E008/$name-before.jsonl" ;;
     esac
 )
 
@@ -111,10 +111,10 @@ PY
     red 67438d66880e53a2d6c7e9f423801003e7abe502 c2 matrix
     red d5ac63ea08b2825d1b4533f1093652a3ef40085c d delivery
     red 63d7afc6acd4ecdbaa36861a31d81facd43c99b1 d2 integrity
-    python experiments/E008/a0.py | cmp - results/E008/a0-after.jsonl
-    python -S experiments/E008/strict_capacity.py | cmp - results/E008/a0-strict-after.jsonl
-    python experiments/E008/a0.py paths | cmp - results/E008/a0-paths.jsonl
-    for probe in a b c; do python experiments/E008/probe.py "$probe" | cmp - "results/E008/$probe-after.jsonl"; done
+    python experiments/E008/a0.py | tee "$stage/a0-after.jsonl" | cmp - results/E008/a0-after.jsonl
+    python -S experiments/E008/strict_capacity.py | tee "$stage/a0-strict-after.jsonl" | cmp - results/E008/a0-strict-after.jsonl
+    python experiments/E008/a0.py paths | tee "$stage/a0-paths.jsonl" | cmp - results/E008/a0-paths.jsonl
+    for probe in a b c; do python experiments/E008/probe.py "$probe" | tee "$stage/$probe-after.jsonl" | cmp - "results/E008/$probe-after.jsonl"; done
     python -S experiments/E008/generate.py "$stage/inputs"
     mkdir runs/E008
     for n in "${groups[@]}"; do
