@@ -1,0 +1,326 @@
+[
+  {
+    "case_id": "n7t11-base-ar_single@fill",
+    "first": 1,
+    "group": "c1",
+    "last": 118
+  },
+  {
+    "case_id": "n7t11-base-ar_single@split",
+    "first": 119,
+    "group": "c1",
+    "last": 236
+  },
+  {
+    "case_id": "n7t11-base-ar_single@split_guard",
+    "first": 237,
+    "group": "c1",
+    "last": 354
+  },
+  {
+    "case_id": "n7t11-base-efficiency-B9@fill",
+    "first": 355,
+    "group": "c1",
+    "last": 491
+  },
+  {
+    "case_id": "n7t11-base-efficiency-B9@split",
+    "first": 492,
+    "group": "c1",
+    "last": 645
+  },
+  {
+    "case_id": "n7t11-base-efficiency-B9@split_guard",
+    "first": 646,
+    "group": "c1",
+    "last": 799
+  },
+  {
+    "case_id": "n7t11-base-trim-B9@fill",
+    "first": 800,
+    "group": "c1",
+    "last": 932
+  },
+  {
+    "case_id": "n7t11-base-trim-B9@split",
+    "first": 933,
+    "group": "c1",
+    "last": 1065
+  },
+  {
+    "case_id": "n7t11-base-trim-B9@split_guard",
+    "first": 1066,
+    "group": "c1",
+    "last": 1198
+  },
+  {
+    "case_id": "n7t12-base-ar_single@fill",
+    "first": 1199,
+    "group": "c1",
+    "last": 1316
+  },
+  {
+    "case_id": "n7t12-base-ar_single@split",
+    "first": 1317,
+    "group": "c1",
+    "last": 1434
+  },
+  {
+    "case_id": "n7t12-base-ar_single@split_guard",
+    "first": 1435,
+    "group": "c1",
+    "last": 1552
+  },
+  {
+    "case_id": "n7t12-base-efficiency-B9@fill",
+    "first": 1553,
+    "group": "c1",
+    "last": 1706
+  },
+  {
+    "case_id": "n7t12-base-efficiency-B9@split",
+    "first": 1707,
+    "group": "c1",
+    "last": 1860
+  },
+  {
+    "case_id": "n7t12-base-efficiency-B9@split_guard",
+    "first": 1861,
+    "group": "c1",
+    "last": 2014
+  },
+  {
+    "case_id": "n7t12-base-trim-B9@fill",
+    "first": 2015,
+    "group": "c1",
+    "last": 2147
+  },
+  {
+    "case_id": "n7t12-base-trim-B9@split",
+    "first": 2148,
+    "group": "c1",
+    "last": 2280
+  },
+  {
+    "case_id": "n7t12-base-trim-B9@split_guard",
+    "first": 2281,
+    "group": "c1",
+    "last": 2413
+  },
+  {
+    "case_id": "wave-5-8-12-base-ar_single@fill",
+    "first": 2414,
+    "group": "c2",
+    "last": 2535
+  },
+  {
+    "case_id": "wave-5-8-12-base-ar_single@split",
+    "first": 2536,
+    "group": "c2",
+    "last": 2665
+  },
+  {
+    "case_id": "wave-5-8-12-base-ar_single@split_guard",
+    "first": 2666,
+    "group": "c2",
+    "last": 2795
+  },
+  {
+    "case_id": "wave-5-8-12-base-efficiency-B9@fill",
+    "first": 2796,
+    "group": "c2",
+    "last": 2948
+  },
+  {
+    "case_id": "wave-5-8-12-base-efficiency-B9@split",
+    "first": 2949,
+    "group": "c2",
+    "last": 3118
+  },
+  {
+    "case_id": "wave-5-8-12-base-efficiency-B9@split_guard",
+    "first": 3119,
+    "group": "c2",
+    "last": 3288
+  },
+  {
+    "case_id": "wave-5-8-12-base-trim-B9@fill",
+    "first": 3289,
+    "group": "c2",
+    "last": 3441
+  },
+  {
+    "case_id": "wave-5-8-12-base-trim-B9@split",
+    "first": 3442,
+    "group": "c2",
+    "last": 3611
+  },
+  {
+    "case_id": "wave-5-8-12-base-trim-B9@split_guard",
+    "first": 3612,
+    "group": "c2",
+    "last": 3781
+  },
+  {
+    "case_id": "tree-ab-base-ar_single@fill",
+    "first": 3782,
+    "group": "c3",
+    "last": 3874
+  },
+  {
+    "case_id": "tree-ab-base-ar_single@split",
+    "first": 3875,
+    "group": "c3",
+    "last": 3967
+  },
+  {
+    "case_id": "tree-ab-base-ar_single@split_guard",
+    "first": 3968,
+    "group": "c3",
+    "last": 4060
+  },
+  {
+    "case_id": "tree-ab-base-efficiency-B9@fill",
+    "first": 4061,
+    "group": "c3",
+    "last": 4183
+  },
+  {
+    "case_id": "tree-ab-base-efficiency-B9@split",
+    "first": 4184,
+    "group": "c3",
+    "last": 4306
+  },
+  {
+    "case_id": "tree-ab-base-efficiency-B9@split_guard",
+    "first": 4307,
+    "group": "c3",
+    "last": 4429
+  },
+  {
+    "case_id": "tree-ab-base-trim-B9@fill",
+    "first": 4430,
+    "group": "c3",
+    "last": 4552
+  },
+  {
+    "case_id": "tree-ab-base-trim-B9@split",
+    "first": 4553,
+    "group": "c3",
+    "last": 4673
+  },
+  {
+    "case_id": "tree-ab-base-trim-B9@split_guard",
+    "first": 4674,
+    "group": "c3",
+    "last": 4794
+  },
+  {
+    "case_id": "tree-xb-base-ar_single@fill",
+    "first": 4795,
+    "group": "c3",
+    "last": 4887
+  },
+  {
+    "case_id": "tree-xb-base-ar_single@split",
+    "first": 4888,
+    "group": "c3",
+    "last": 4980
+  },
+  {
+    "case_id": "tree-xb-base-ar_single@split_guard",
+    "first": 4981,
+    "group": "c3",
+    "last": 5073
+  },
+  {
+    "case_id": "tree-xb-base-efficiency-B9@fill",
+    "first": 5074,
+    "group": "c3",
+    "last": 5196
+  },
+  {
+    "case_id": "tree-xb-base-efficiency-B9@split",
+    "first": 5197,
+    "group": "c3",
+    "last": 5319
+  },
+  {
+    "case_id": "tree-xb-base-efficiency-B9@split_guard",
+    "first": 5320,
+    "group": "c3",
+    "last": 5442
+  },
+  {
+    "case_id": "tree-xb-base-trim-B9@fill",
+    "first": 5443,
+    "group": "c3",
+    "last": 5565
+  },
+  {
+    "case_id": "tree-xb-base-trim-B9@split",
+    "first": 5566,
+    "group": "c3",
+    "last": 5688
+  },
+  {
+    "case_id": "tree-xb-base-trim-B9@split_guard",
+    "first": 5689,
+    "group": "c3",
+    "last": 5811
+  },
+  {
+    "case_id": "long-base-ar_single@fill",
+    "first": 5812,
+    "group": "c4",
+    "last": 5957
+  },
+  {
+    "case_id": "long-base-ar_single@split",
+    "first": 5958,
+    "group": "c4",
+    "last": 6111
+  },
+  {
+    "case_id": "long-base-ar_single@split_guard",
+    "first": 6112,
+    "group": "c4",
+    "last": 6265
+  },
+  {
+    "case_id": "long-base-efficiency-B9@fill",
+    "first": 6266,
+    "group": "c4",
+    "last": 6463
+  },
+  {
+    "case_id": "long-base-efficiency-B9@split",
+    "first": 6464,
+    "group": "c4",
+    "last": 6678
+  },
+  {
+    "case_id": "long-base-efficiency-B9@split_guard",
+    "first": 6679,
+    "group": "c4",
+    "last": 6876
+  },
+  {
+    "case_id": "long-base-trim-B9@fill",
+    "first": 6877,
+    "group": "c4",
+    "last": 7074
+  },
+  {
+    "case_id": "long-base-trim-B9@split",
+    "first": 7075,
+    "group": "c4",
+    "last": 7289
+  },
+  {
+    "case_id": "long-base-trim-B9@split_guard",
+    "first": 7290,
+    "group": "c4",
+    "last": 7487
+  }
+]

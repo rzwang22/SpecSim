@@ -1,0 +1,24 @@
+{
+  "code_sha": "470685609c4575e8d763a93ff23357cee909f22c",
+  "dependencies": {
+    "iniconfig": "2.3.1",
+    "packaging": "26.4",
+    "pluggy": "1.7.0",
+    "pygments": "2.21.0",
+    "pytest": "9.2.0",
+    "setuptools": "84.2.1",
+    "simpy": "4.1.2",
+    "wheel": "0.48.0"
+  },
+  "dirty": false,
+  "pytest": "1686 passed in 62.46s (0:01:02)",
+  "python": "3.12.13",
+  "pythonhashseed": "92761",
+  "simulation_wall_ns": {
+    "c1": 1603733284,
+    "c2": 1363116935,
+    "c3": 55379915,
+    "c4": 65758042,
+    "c5": 790634626
+  }
+}
