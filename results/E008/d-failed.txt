@@ -1,0 +1,7 @@
+FAILED tests/test_e008_delivery.py::test_replay_without_inputs_execution_or_strategy
+FAILED tests/test_e008_delivery.py::test_reject_bad_traces
+FAILED tests/test_e008_delivery.py::test_admission_must_follow_recycle_and_legal_retire_reordering
+FAILED tests/test_e008_delivery.py::test_every_resealed_table
+FAILED tests/test_e008_delivery.py::test_same_wrong_statistics_and_missing_values
+FAILED tests/test_e008_delivery.py::test_standard_library_empty_unusual_fields_and_no_clobber
+FAILED tests/test_e008_delivery.py::test_output_cleanup_and_two_identical_wrong_exports
