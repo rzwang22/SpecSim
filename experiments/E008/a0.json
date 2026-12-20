@@ -1,0 +1,174 @@
+{
+  "cases": [
+    {
+      "id": "main",
+      "m": 1,
+      "d": 2,
+      "x": 0,
+      "y": 0,
+      "budgets": [
+        6
+      ],
+      "policies": [
+        "round_robin",
+        "global",
+        "progress",
+        "trim",
+        "efficiency"
+      ],
+      "models": [
+        {
+          "id": "exact2",
+          "kind": "exact",
+          "a": 1,
+          "b": 2
+        },
+        {
+          "id": "bucket2",
+          "kind": "bucket",
+          "a": 1,
+          "b": 2,
+          "buckets": [
+            1,
+            2,
+            4,
+            8
+          ],
+          "fallback_us": 3
+        }
+      ],
+      "requests": [
+        {
+          "id": "R",
+          "limit": 4,
+          "private_target": "abcd",
+          "method": "tree",
+          "depth": 2,
+          "capacity": 2,
+          "budget": 3,
+          "drafts": {
+            "": [
+              "a"
+            ],
+            "a": [
+              "ab",
+              "abc",
+              "ax"
+            ],
+            "ab": [],
+            "abc": []
+          },
+          "scores": {
+            "": [
+              [
+                "a",
+                950
+              ]
+            ],
+            "a": [
+              [
+                "ab",
+                900
+              ],
+              [
+                "abc",
+                800
+              ],
+              [
+                "ax",
+                100
+              ]
+            ],
+            "ab": [],
+            "abc": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "low",
+      "m": 1,
+      "d": 2,
+      "x": 0,
+      "y": 0,
+      "budgets": [
+        6
+      ],
+      "policies": [
+        "round_robin",
+        "global",
+        "progress",
+        "trim",
+        "efficiency"
+      ],
+      "models": [
+        {
+          "id": "exact2",
+          "kind": "exact",
+          "a": 1,
+          "b": 2
+        },
+        {
+          "id": "bucket2",
+          "kind": "bucket",
+          "a": 1,
+          "b": 2,
+          "buckets": [
+            1,
+            2,
+            4,
+            8
+          ],
+          "fallback_us": 3
+        }
+      ],
+      "requests": [
+        {
+          "id": "R",
+          "limit": 4,
+          "private_target": "abcd",
+          "method": "tree",
+          "depth": 2,
+          "capacity": 2,
+          "budget": 3,
+          "drafts": {
+            "": [
+              "a"
+            ],
+            "a": [
+              "ab",
+              "abc",
+              "ax"
+            ],
+            "ab": [],
+            "abc": []
+          },
+          "scores": {
+            "": [
+              [
+                "a",
+                950
+              ]
+            ],
+            "a": [
+              [
+                "ab",
+                900
+              ],
+              [
+                "abc",
+                800
+              ],
+              [
+                "ax",
+                100
+              ]
+            ],
+            "ab": [],
+            "abc": []
+          }
+        }
+      ]
+    }
+  ]
+}

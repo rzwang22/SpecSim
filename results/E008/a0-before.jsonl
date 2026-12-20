@@ -1,0 +1,5 @@
+{"case": "main", "forced": "invalid draft result or pool capacity exceeded", "last_release": 7, "model": "exact2", "regular": {"drain_us": 17, "fees": [7, 5, 5], "ks": [1, 0, 0], "outputs": {"R": "abcd"}}, "search": [[[0, 2]], 14], "selected": 1}
+{"case": "main", "forced": "invalid draft result or pool capacity exceeded", "last_release": 7, "model": "bucket2", "regular": {"drain_us": 17, "fees": [7, 5, 5], "ks": [1, 0, 0], "outputs": {"R": "abcd"}}, "search": [[[0, 2]], 16], "selected": 1}
+{"case": "low", "forced": "invalid draft result or pool capacity exceeded", "last_release": 7, "model": "exact2", "regular": {"drain_us": 17, "fees": [7, 5, 5], "ks": [1, 0, 0], "outputs": {"R": "abcd"}}, "search": [[[0, 2]], 14], "selected": 1}
+{"case": "low", "forced": "invalid draft result or pool capacity exceeded", "last_release": 7, "model": "bucket2", "regular": {"drain_us": 17, "fees": [7, 5, 5], "ks": [1, 0, 0], "outputs": {"R": "abcd"}}, "search": [[[0, 2]], 16], "selected": 1}
+{"audit": "accepted"}

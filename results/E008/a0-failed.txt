@@ -1,0 +1,11 @@
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[base-producer]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[base-auditor]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[zero-producer]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[zero-auditor]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[multiple-producer]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[multiple-auditor]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[nonoptimal-producer]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[nonoptimal-auditor]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[last-producer]
+FAILED tests/test_e008_capacity.py::test_all_reachable_publications[last-auditor]
+FAILED tests/test_e008_capacity.py::test_old_proof_rejected_by_final_checker
