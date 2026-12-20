@@ -1,0 +1,8 @@
+1 False A unknown null True 0 null
+1 False B unknown null True 0 null
+5 False A unknown null False 0 null
+5 False B unknown null False 0 null
+6 False A unknown null False 0 null
+6 False B unknown null False 0 null
+1 True A complete False False 1 5
+1 True B complete False False 1 10

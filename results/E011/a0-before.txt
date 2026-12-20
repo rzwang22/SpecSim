@@ -1,0 +1,10 @@
+PASSED tests/test_e011_a0.py::test_legacy
+FAILED tests/test_e011_a0.py::test_wait[1-2]
+FAILED tests/test_e011_a0.py::test_wait[5-0]
+FAILED tests/test_e011_a0.py::test_wait[6-0]
+FAILED tests/test_e011_a0.py::test_multitoken[D-8-1-pending]
+FAILED tests/test_e011_a0.py::test_multitoken[V-8-1-pending]
+FAILED tests/test_e011_a0.py::test_multitoken[D-1-1-both]
+FAILED tests/test_e011_a0.py::test_multitoken[V-1-100-delivered]
+FAILED tests/test_e011_a0.py::test_multitoken[D-10-100-unknown]
+FAILED tests/test_e011_a0.py::test_completed_eos
