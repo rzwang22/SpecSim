@@ -25,9 +25,9 @@ def same(left, right):
     return json.dumps(left, sort_keys=True) == json.dumps(right, sort_keys=True)
 
 
-def check(config, directory, manifest="manifest.json"):
+def check(config, directory, manifest="manifest.json", *, extra_policies=(), oracle=check_stream):
     raw = config.read_bytes()
-    cases = load_cases(raw, shaped=True)
+    cases = load_cases(raw, shaped=True, extra_policies=extra_policies)
     meta = decode((directory / manifest).read_bytes())
     paths = ["effective.json"] + [f"{k}.csv" for k in CSV] + [f"{k}.jsonl" for k in LOGS]
     require(meta["input_sha256"] == sha256(raw).hexdigest(), "input digest")
@@ -63,7 +63,7 @@ def check(config, directory, manifest="manifest.json"):
                 require(stream and stream[0]["case_id"] == key, f"missing trial {key}")
                 require(stream[0]["resources"] == dict(D="draft", V="verify", X="link", Y="link"),
                         "resource map")
-                ref = check_stream(case, policy, budget, rate, stream)
+                ref = oracle(case, policy, budget, rate, stream)
                 check_ledger(key, ref, tables, rate, case, policy, budget, stream)
                 for i, (step, stage, t, _, _) in enumerate(ref["works"], 1):
                     registrations.append(dict(case_id=key, seq=i, work_id=ref["work_ids"][i-1],

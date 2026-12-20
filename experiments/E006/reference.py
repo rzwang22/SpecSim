@@ -122,7 +122,7 @@ def prefix_decision(trees, budget, policy):
     return picks, counts
 
 
-def reference(case, policy, budget, rate):
+def reference(case, policy, budget, rate, *, prefix_rule=None):
     """Compute checkpoints from FIFO slots, legal prefixes and interval sums."""
     rate = rates(rate)
     d, x, y = case.get("d", 2), case.get("x", 0), case.get("y", 0)
@@ -172,11 +172,17 @@ def reference(case, policy, budget, rate):
                 trees = [Tree(r, roots[r], pools[r], s.get("budget", s.get("capacity", 32)+1),
                               s.get("goal", 0), s.get("phase_cap", 0))
                          for r, s in specs.items() if r in pools]
-                picks, counts = prefix_decision(trees, budget, policy)
+                ordering = policy if prefix_rule is None else "global"
+                picks, counts = prefix_decision(trees, budget, ordering)
                 search.append(counts)
-                # Bound the independent exhaustive cross-check by 2^10 subsets.
-                if len(trees) <= 10 and counts["candidates"] <= 10:
-                    same(picks, decide(trees, budget, policy), "small-tree optimum")
+                # An empty forest has just one solution. Bound all other joint
+                # enumerations by 2^10 subsets, including on late rounds.
+                if len(trees) <= 10 and 0 < counts["candidates"] <= 10:
+                    same(picks, decide(trees, budget, ordering), "small-tree optimum")
+                if prefix_rule is not None:
+                    limits = {r: specs[r]["limit"] for r in group}
+                    picks, evidence = prefix_rule(trees, picks, limits, rate, d+x+y)
+                    records["analysis"].append(evidence)
                 records["select"].append((step, now, picks, budget-len(group)-len(picks)))
                 if x:
                     works.append((step, "X", now, now+x, group))
@@ -235,9 +241,9 @@ def same(actual, expected, what):
         raise ValueError(f"input reference mismatch: {what}")
 
 
-def check_stream(case, policy, budget, rate, stream):
+def check_stream(case, policy, budget, rate, stream, *, prefix_rule=None):
     """Compare observed history only after computing the entire independent expectation."""
-    ref = reference(case, policy, budget, rate)
+    ref = reference(case, policy, budget, rate, prefix_rule=prefix_rule)
     ref["work_ids"] = check_work_ids(stream)
     events = defaultdict(list)
     for event in stream:

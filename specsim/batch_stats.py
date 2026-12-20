@@ -3,6 +3,7 @@ from collections import deque
 from dataclasses import dataclass
 import json
 
+from .batch_schema import check_fields
 from .budget_replay import check_scores, known_policy, rebuild_selection
 from .shape_replay import rebuild_execution, validate_tariff
 from .stats import overlap_us
@@ -83,6 +84,8 @@ def physical(events, settings):
     now = 0
     for seq, e in enumerate(events, 1):
         expect(e, seq=seq, case_id=settings["case_id"])
+        if "batch_budget" in settings or settings["mode"] == "ar_single":
+            check_fields(e, "batch_budget" in settings)
         check(type(e["t_us"]) is int and e["t_us"] >= now, "clock")
         now = e["t_us"]
         key, stage, event = e["work_id"], e["stage"], e["event"]
