@@ -1,0 +1,8 @@
+PASSED tests/test_e010_links.py::test_linked
+PASSED tests/test_e010_links.py::test_equivalent
+PASSED tests/test_e010_links.py::test_true_tie
+PASSED tests/test_e010_links.py::test_resealed[equal]
+PASSED tests/test_e010_links.py::test_resealed[registration]
+PASSED tests/test_e010_links.py::test_resealed[ar_duplicate]
+PASSED tests/test_e010_links.py::test_resealed[mistimed]
+PASSED tests/test_e010_links.py::test_resealed[outside]

@@ -136,6 +136,7 @@ def check(config, directory):
             stream = list(block)
             events += len(stream)
             data[key], calls, arrived = expected(tag, case, model, stream)
+            data[key]["event_count"] = len(stream)
             jobs.extend(calls)
             notices.append(arrived)
         if next(groups, None):
