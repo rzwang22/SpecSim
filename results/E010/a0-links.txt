@@ -1,0 +1,6 @@
+Checked 1485 trials, 187450 events, 8958 jobs, 17 tables, 112924 rows
+Checked 1331 trials, 182118 events, 7355 jobs, 17 tables, 111237 rows
+Checked 66 trials, 8536 events, 352 jobs, 17 tables, 5214 rows
+Checked 33 trials, 8196 events, 431 jobs, 17 tables, 4357 rows
+Checked 36 trials, 80956 events, 5715 jobs, 17 tables, 40756 rows
+Forward reachability matched all 120 FIFO optima and 2951 trial identities

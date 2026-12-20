@@ -123,6 +123,7 @@ def check(config, directory):
         raise ValueError("effective.json input plan")
     events = 0
     data, jobs, notices = {}, [], []
+    links = {}
     with (directory / "events.jsonl").open(encoding="utf-8") as f:
         groups = groupby(map(decode, f), lambda r: r["case_id"])
         for tag, case, model in items:
@@ -133,6 +134,16 @@ def check(config, directory):
             log = list(block)
             events += len(log)
             data[key], calls, arrivals = derive(tag, case, model, log)
+            decisions = [e for e in log if e["event"] == "decision"]
+            actual = [d["a"] for d in decisions]
+            expected = [d["a"] for d in data[key]["decisions"]]
+            if encoded(expected) != encoded(actual):
+                raise ValueError(f"{key} actions expected {expected} observed {actual}")
+            links[key] = dict(
+                tag, actions=actual, events=len(log), registrations=len(calls), decisions=len(actual),
+                quotes=sum(len(d["offers"]) for d in decisions),
+                drain_us=data[key]["summary"][0]["drain_us"],
+            )
             jobs.extend(calls)
             notices.append(arrivals)
         if next(groups, None):
@@ -171,6 +182,7 @@ def check(config, directory):
     print(
         f"Checked {len(items)} trials, {events} events, {len(jobs)} jobs, {len(HEAD)} tables, {sum(counts.values())} rows"
     )
+    return links
 
 
 if __name__ == "__main__":
