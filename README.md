@@ -2,6 +2,14 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E008-R1　事后证明与同刻事件核查
+
+[任务书](docs/tasks/SpecSim-E008-R1.md) · [事前预期](docs/design/E008-R1.md) · [修订报告](reports/E008-R1.md) · [最小反例生成器](experiments/E008-R1/) · [逐例证据](results/E008-R1/)
+
+可达根的原始发布列表先通过容量、唯一性、结构与分数检查，再参与离线选树。输入核查和纯事件重放分别判断局部依赖与全批同步。独立成员可在同一时刻交换回调，旧批全部结算后才能补位。生产事件、策略和原 E008 结论保持不变。
+
+从完整检出或本轮审查包运行 `bash experiments/E008-R1/reproduce.sh`。脚本在两个新环境中验证当前代码，另用对应旧提交复现预期失败，并核对历史 88 份、E008 原 112 项及本轮 33 份证据。快速回归用 `python -m pytest -q -W error tests/test_e008_r1_*.py`。
+
 ## E008　在线到达、逐轮组批与请求时延
 
 [任务书](docs/tasks/SpecSim-E008.md) · [预期与设计](docs/design/E008.md) · [完整报告](reports/E008.md) · [配置](experiments/E008/) · [主线事件](results/E008/main-events.jsonl) · [45 个条件](results/E008/cases/members.csv) · [全部归档](results/E008/)
