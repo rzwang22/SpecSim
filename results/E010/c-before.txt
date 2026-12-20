@@ -1,0 +1,11 @@
+PASSED tests/test_e010_c.py::test_first_control
+ERROR tests/test_e010_c.py::test_matrix
+ERROR tests/test_e010_c.py::test_first[trim]
+ERROR tests/test_e010_c.py::test_first[efficiency]
+ERROR tests/test_e010_c.py::test_first[ar_single]
+ERROR tests/test_e010_c.py::test_period
+ERROR tests/test_e010_c.py::test_wrong_prediction
+ERROR tests/test_e010_c.py::test_guard
+ERROR tests/test_e010_c.py::test_mixed
+ERROR tests/test_e010_c.py::test_positive
+FAILED tests/test_e010_c.py::test_probes
