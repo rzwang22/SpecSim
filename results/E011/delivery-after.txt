@@ -1,0 +1,7 @@
+PASSED tests/test_e011_delivery.py::test_permutation[True]
+PASSED tests/test_e011_delivery.py::test_permutation[False]
+PASSED tests/test_e011_delivery.py::test_remember_miss
+PASSED tests/test_e011_delivery.py::test_quote_order[tree_rate]
+PASSED tests/test_e011_delivery.py::test_quote_order[tree_guard]
+PASSED tests/test_e011_delivery.py::test_quote_order[deadline_tree]
+PASSED tests/test_e011_delivery.py::test_whole_example

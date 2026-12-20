@@ -125,7 +125,7 @@ def prefer(name, a, b):
     return product > 0 if product else (a["T"], a["k"]) < (b["T"], b["k"])
 
 
-def select(name, view, prices, *, stats=None):
+def select(name, view, prices, *, stats=None, reverse_quotes=False):
     if name not in RULES:
         raise ValueError("unsupported forest rule")
     base = frame(view, prices)
@@ -149,7 +149,7 @@ def select(name, view, prices, *, stats=None):
         if room:
             plans = pack(view, room, (), stats)
             cache = {frozenset(): plans}
-            for k in sorted(plans):
+            for k in sorted(plans, reverse=reverse_quotes):
                 if not k:
                     continue
                 feasible = tuple(by_key[key] for key in plans[k][-1])
@@ -169,4 +169,5 @@ def select(name, view, prices, *, stats=None):
                 choices.append(row)
                 if prefer(name, row, best):
                     best, chosen = row, feasible
+    choices.sort(key=lambda row: row["k"])
     return [Pick(item, 2) for item in chosen], dict(base, choices=choices, chosen=best["k"])
