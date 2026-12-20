@@ -2,6 +2,14 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E009-A0　同请求兄弟节点的发布与退休
+
+[任务书](docs/tasks/SpecSim-E009-A0.md) · [事前推导](docs/design/E009-A0.md) · [修订报告](reports/E009-A0.md) · [最小配置和变换](experiments/E009-A0/) · [修复前后证据](results/E009-A0/)
+
+在线重放按路径匹配已声明的节点，允许同一请求的独立兄弟交换发布和退休回调。父节点需要先发布，选择、丢弃清单和导出顺序保持稳定。独立输入核查按请求和节点定位实际冲突，缺失时报告下一道业务屏障。未更改生产执行和计费。
+
+在完整 Git 检出或本轮解压包中运行 `bash experiments/E009-A0/reproduce.sh`。仅复查新增测试可在锁定环境执行 `python -m pytest -q -W error tests/test_e009_a0.py`。本阶段只包含 A0 前置回归。
+
 ## E008-R1　事后证明与同刻事件核查
 
 [任务书](docs/tasks/SpecSim-E008-R1.md) · [事前预期](docs/design/E008-R1.md) · [修订报告](reports/E008-R1.md) · [最小反例生成器](experiments/E008-R1/) · [逐例证据](results/E008-R1/)
