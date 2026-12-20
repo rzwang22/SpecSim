@@ -1,0 +1,6 @@
+FAILED tests/test_e007_r1_pairs.py::test_irrelevant_gap_invalidates_ranking_only
+FAILED tests/test_e007_r1_pairs.py::test_baseline_gap_preserves_the_ar_pair
+FAILED tests/test_e007_r1_pairs.py::test_incomplete_member_keeps_its_identity_and_cost
+FAILED tests/test_e007_r1_pairs.py::test_each_pair_has_its_own_eligibility
+FAILED tests/test_e007_r1_pairs.py::test_original_populations_ar_gaps_and_ties
+FAILED tests/test_e007_r1_pairs.py::test_cross_check_before_rankings
