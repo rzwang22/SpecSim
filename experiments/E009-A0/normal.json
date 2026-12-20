@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "id": "verify",
+      "m": 2,
+      "d": 2,
+      "x": 1,
+      "y": 2,
+      "models": [
+        {
+          "id": "f",
+          "kind": "fixed",
+          "us": 5
+        }
+      ],
+      "budgets": [
+        6
+      ],
+      "policies": [
+        "global"
+      ],
+      "requests": [
+        {
+          "id": "A",
+          "arrival_us": 0,
+          "limit": 2,
+          "private_target": "ab",
+          "method": "tree",
+          "depth": 2,
+          "drafts": {
+            "": [
+              "a",
+              "x"
+            ]
+          },
+          "scores": {
+            "": [
+              [
+                "a",
+                700
+              ],
+              [
+                "x",
+                300
+              ]
+            ]
+          }
+        },
+        {
+          "id": "B",
+          "arrival_us": 0,
+          "limit": 2,
+          "private_target": "cd",
+          "method": "tree",
+          "depth": 2,
+          "drafts": {
+            "": [
+              "c"
+            ]
+          },
+          "scores": {
+            "": [
+              [
+                "c",
+                900
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
