@@ -114,3 +114,25 @@ def test_all_zero_legacy(tmp_path):
                 print(json.dumps(dict(case_id=plan["case_id"],seq=i,**r)),file=regs)
     report = compare(tmp_path)
     assert report["different_events"] == report["different_registrations"] == 0
+
+
+def test_per_condition_denominators_and_best_fixed_reference():
+    from specsim.flow_analysis import analyze
+    for name in ("cases","budgets","edges"):
+        cases = inputs(name)
+        streams = {p["case_id"]: simulate(**p) for p in trials(cases)}
+        data = analyze(cases, streams, {k:measure(v)["summary"] for k,v in streams.items()})
+        if name=="cases":
+            assert len(data["members"])==270 and len(data["pairs"])==315
+            assert all(r["common_n"]==r["valid_n"]==1 for r in data["counts"])
+            assert [r["span_delta_us"] for r in data["pairs"] if r["reference"]=="trim"
+                    and r["model"]=="base" and r["group"] in ("n7t11","n7t12")]==[8,-1]
+        elif name=="budgets":
+            assert sum(r["ar_reused"] for r in data["members"])==6
+            rows = [r for r in data["best"] if r["model"]=="small"]
+            assert [r["vs_best_us"] for r in rows]==[3,0,0]
+            assert all(r["best_budgets"]=="[4]" for r in rows)
+        else:
+            for r in data["pairs"]:
+                if r["group"] in ("draftgap","targetgap","zeros","empty"):
+                    assert r["speedup"] is None and r["span_delta_us"] is None and r["reason"]
