@@ -149,7 +149,10 @@ def reference(case, policy, budget, rate, *, prefix_rule=None, online=False, adm
         free = slots.count(None)
         if admission is not None and (waiting or any(slots)):
             arrived = [r for r in waiting if rows[r]["arrival_us"] <= now]
-            free = admission(step, now, slots.copy(), arrived)
+            # Input-derived counts, before any work in this round.
+            present = [r for r in slots if r is not None]
+            free = admission(step, now, slots.copy(), arrived,
+                             committed={r: len(rows[r]["output"]) for r in present})
         for slot, rid in enumerate(slots):
             if free and rid is None and waiting and rows[waiting[0]]["arrival_us"] <= now:
                 free -= 1

@@ -25,8 +25,8 @@ TABLES2 = dict(
 )
 
 
-def project(log):
-    rows = replay(log)
+def project(log, *, audit=replay):
+    rows = audit(log)
     decisions, quotes, people = [], [], []
     first, counts, held = {}, Counter(), Counter()
     end = log[-1]["t_us"]

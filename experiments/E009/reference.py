@@ -28,7 +28,7 @@ class Boundaries:
             G=self.overhead + v["duration_us"] if n else 0,
         )
 
-    def __call__(self, number, now, old, fifo):
+    def __call__(self, number, now, old, fifo, *, committed=None):
         r = sum(rid is not None for rid in old)
         heads = fifo[: old.count(None)]
         u = len(heads)
@@ -200,10 +200,11 @@ def decision_rows(key, records, rows, stream):
     rows.update(decisions=ds, admission_quotes=qs, admission_requests=waits)
 
 
-def derive(tag, case, model, stream):
+def derive(tag, case, model, stream, *, oracle=None):
     key, policy = tag["case_id"], tag["policy"]
     identity = dict(rule=tag["rule"], cap=tag["cap"])
-    oracle = Boundaries(case, model, policy, **identity)
+    if oracle is None:
+        oracle = Boundaries(case, model, policy, **identity)
     if stream[0].get("protocol") != "online-2" or encoded(stream[0].get("admission")) != encoded(identity):
         raise ValueError(f"{key} seq 1 admission identity")
     try:

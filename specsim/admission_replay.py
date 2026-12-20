@@ -17,6 +17,7 @@ def root(costs, ar, size):
 
 class AdmissionAudit(OnlineAudit):
     protocol = "online-2"
+    rules = ("fill", "split", "split_guard")
 
     def __init__(self, events):
         super().__init__(events)
@@ -26,9 +27,12 @@ class AdmissionAudit(OnlineAudit):
         if self.rule == "cap":
             check(type(self.cap) is int and 1 <= self.cap < events[0]["m"], "seq 1 invalid cap")
         else:
-            check(self.rule in ("fill", "split", "split_guard") and self.cap is None, "seq 1 admission rule")
+            check(self.rule in self.rules and self.cap is None, "seq 1 admission rule")
         self.history = Counter()
         self.raw = events
+
+    def priority(self, now, head, quote):
+        return (quote["J"], -quote["a"])
 
     def admission_count(self, now):
         step = self.number + 1
@@ -55,8 +59,9 @@ class AdmissionAudit(OnlineAudit):
                 rest = root(self.costs, not self.dynamic, u-value)
                 price = first["G"] + rest["G"]
                 quotes.append(dict(a=value, current=first, later=rest, eligible=value >= lower, J=price))
-                if value >= lower and (best is None or price <= best):
-                    a, best = value, price
+                score = self.priority(now, head, quotes[-1])
+                if value >= lower and (best is None or score < best):
+                    a, best = value, score
         self.history.update(head[a:])
         record = self.take("decision", now, decision_id=step, next_step=step, request_id=None,
                            rule=self.rule, cap=self.cap, slots_before=old, queue=list(self.waiting),

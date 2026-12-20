@@ -9,20 +9,29 @@ def budget(f=5, p=5):
 
 
 def plain(log):
-    return [dict(e, protocol="online-2") if e["event"] == "scenario" else
-            {k: v for k, v in e.items() if k not in budget()} if e["event"] == "arrival" else e
-            for e in log]
+    return [
+        dict(e, protocol="online-2")
+        if e["event"] == "scenario"
+        else {k: v for k, v in e.items() if k not in budget()}
+        if e["event"] == "arrival"
+        else e
+        for e in log
+    ]
 
 
-@pytest.mark.parametrize("times,f,passed,joint,late,avg", [
-    ([5, 12, 15], 5, False, True, [0, 2, 0], 5),
-    ([3, 15], 10, True, False, [0, 0], 12),
-    ([5, 5, 5], 5, True, True, [0, 0, 0], 0),
-    ([6], 5, False, False, [1], None),
-    ([5], 5, True, True, [0], None),
-])
+@pytest.mark.parametrize(
+    "times,f,passed,joint,late,avg",
+    [
+        ([5, 12, 15], 5, False, True, [0, 2, 0], 5),
+        ([3, 15], 10, True, False, [0, 0], 12),
+        ([5, 5, 5], 5, True, True, [0, 0, 0], 0),
+        ([6], 5, False, False, [1], None),
+        ([5], 5, True, True, [0], None),
+    ],
+)
 def test_score(times, f, passed, joint, late, avg):
     from specsim.service import score
+
     for at in (0, 10**12):
         result = score(at, [at + t for t in times], f, 5)
         assert result["late"] == late
@@ -30,9 +39,17 @@ def test_score(times, f, passed, joint, late, avg):
         assert result["tpot_us"] == avg
 
 
-@pytest.mark.parametrize("targets", [{}, {"A": budget(), "Z": budget()}, {"A": {}},
-    *({"A": budget(f)} for f in (False, -1, 0, 1.0)), {"A": budget(1, True)},
-    {"A": dict(budget(), extra=1)}])
+@pytest.mark.parametrize(
+    "targets",
+    [
+        {},
+        {"A": budget(), "Z": budget()},
+        {"A": {}},
+        *({"A": budget(f)} for f in (False, -1, 0, 1.0)),
+        {"A": budget(1, True)},
+        {"A": dict(budget(), extra=1)},
+    ],
+)
 def test_strict(targets):
     events = []
     with pytest.raises(ValueError):
@@ -42,6 +59,7 @@ def test_strict(targets):
 
 def test_frozen():
     from specsim.service import observe
+
     args = dict(first(), admission="split")
     original = simulate(**args)
     targets = {s["id"]: budget(100, 100) for s in args["requests"]}
@@ -56,6 +74,7 @@ def test_frozen():
 @pytest.mark.parametrize("kind", ["empty", "zero", "eos", "d", "v", "miss", "normal"])
 def test_boundary(kind):
     from specsim.service import observe
+
     people = [dict(req("A", 0, 2), method="tree", drafts={"": [], "z": []})]
     if kind == "empty":
         people = []
@@ -70,16 +89,23 @@ def test_boundary(kind):
     if kind not in ("empty", "zero"):
         people.append(req("L", 1000, 0))
     plan = {s["id"]: budget(1 if kind == "miss" else 50) for s in people}
-    args = dict(requests=people, v={"kind":"fixed","us":5}, x=2, y=3, batch_budget=1,
-                selector="trim", admission="fill")
+    args = dict(
+        requests=people,
+        v={"kind": "fixed", "us": 5},
+        x=2,
+        y=3,
+        batch_budget=1,
+        selector="trim",
+        admission="fill",
+    )
     log = simulate(**args, deadlines=plan)
     assert plain(log) == simulate(**args)
     data = observe(log)
-    s, = data["slo"]
+    (s,) = data["slo"]
     if kind in ("empty", "zero"):
         assert not s["eligible"] and s["prefix_rate"] is None
     elif kind in ("d", "v", "miss"):
-        row, = data["slo_requests"]
+        (row,) = data["slo_requests"]
         assert row["state"] == ("censored_miss" if kind == "miss" else "unknown")
         assert s["prefix_rate"] is None and s["passed"] is None
         assert row["ttft_us"] == 12 and row["count"] == 1

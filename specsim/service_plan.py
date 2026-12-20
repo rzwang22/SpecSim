@@ -1,4 +1,5 @@
 """An explicit set of per-flow service plans. No role inferred from a trial string."""
+
 import json
 from .experiment_config import decode, fields, load_cases, require
 from .service import validate
@@ -12,11 +13,12 @@ def normalize(raw):
     pure = []
     for flow in doc["cases"]:
         require(isinstance(flow, dict) and all(k in flow for k in extras), "case", "missing service plan")
-        pure.append({k:v for k,v in flow.items() if k not in extras})
-    cases = load_cases(json.dumps(dict(cases=pure)), shaped=True, online=True,
-                       extra_policies=("trim","efficiency"))
+        pure.append({k: v for k, v in flow.items() if k not in extras})
+    cases = load_cases(
+        json.dumps(dict(cases=pure)), shaped=True, online=True, extra_policies=("trim", "efficiency")
+    )
     for c, source in zip(cases, doc["cases"], strict=True):
-        c.update({k:source[k] for k in extras})
+        c.update({k: source[k] for k in extras})
         require(isinstance(c["study"], str) and c["study"].strip(), c["id"], "expected study")
         require(isinstance(c["rules"], list) and c["rules"], c["id"], "expected rules")
         profiles = c["objectives"]
@@ -42,7 +44,16 @@ def plans(doc):
                         key = f"{plan['case_id']}#{objective}@{suffix}"
                         require(key not in seen, key, "ambiguous experiment or duplicate rule")
                         seen.add(key)
-                        tag = dict(study=case["study"], flow=case["id"], objective=objective,
-                                   model=model["id"], m=case["m"], policy=plan.get("selector","ar_single"),
-                                   B=plan.get("batch_budget"), rule=rule, cap=cap, case_id=key)
+                        tag = dict(
+                            study=case["study"],
+                            flow=case["id"],
+                            objective=objective,
+                            model=model["id"],
+                            m=case["m"],
+                            policy=plan.get("selector", "ar_single"),
+                            B=plan.get("batch_budget"),
+                            rule=rule,
+                            cap=cap,
+                            case_id=key,
+                        )
                         yield tag, dict(plan, admission=spec, deadlines=terms, case_id=key)

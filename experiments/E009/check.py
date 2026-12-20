@@ -92,8 +92,8 @@ def inputs(raw):
     return doc, items
 
 
-def verify(directory, name, rows):
-    header, keys = HEAD[name].split(), KEY[name].split()
+def verify(directory, name, rows, schema=HEAD, indices=KEY):
+    header, keys = schema[name].split(), indices[name].split()
     expected = {tuple(cell(r[k]) for k in keys): r for r in rows}
     if len(expected) != len(rows):
         raise ValueError(f"{name} duplicate reference")
