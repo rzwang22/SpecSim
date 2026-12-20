@@ -26,7 +26,7 @@ class AdmissionAudit(OnlineAudit):
         if self.rule == "cap":
             check(type(self.cap) is int and 1 <= self.cap < events[0]["m"], "seq 1 invalid cap")
         else:
-            check(self.rule in ("fill", "split") and self.cap is None, "seq 1 admission rule")
+            check(self.rule in ("fill", "split", "split_guard") and self.cap is None, "seq 1 admission rule")
         self.history = Counter()
         self.raw = events
 
@@ -45,6 +45,10 @@ class AdmissionAudit(OnlineAudit):
             check(r <= self.cap, f"decision {step} cap below occupancy")
             a = min(q, self.cap-r)
         else:
+            if self.rule == "split_guard":
+                for i, count in enumerate(prior, 1):
+                    if count:
+                        lower = i
             best = None
             for value in range(int(not r), u+1):
                 first = root(self.costs, not self.dynamic, r+value)

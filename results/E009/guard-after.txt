@@ -1,0 +1,5 @@
+PASSED tests/test_e009_guard.py::test_synthetic[prior0-4]
+PASSED tests/test_e009_guard.py::test_synthetic[prior1-2]
+PASSED tests/test_e009_guard.py::test_synthetic[prior2-1]
+PASSED tests/test_e009_guard.py::test_delay[split-38-62]
+PASSED tests/test_e009_guard.py::test_delay[split_guard-19-73]

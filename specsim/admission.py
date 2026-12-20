@@ -72,7 +72,12 @@ def split(view, c):
     return cheapest(view, view.minimum)
 
 
-RULES = {"fill": fill, "cap": cap, "split": split}
+def split_guard(view, c):
+    position = max((i for i, n in enumerate(view.prior, 1) if n), default=0)
+    return cheapest(view, max(view.minimum, position))
+
+
+RULES = {"fill": fill, "cap": cap, "split": split, "split_guard": split_guard}
 
 
 def resolve(rule, m):
