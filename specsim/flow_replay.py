@@ -50,7 +50,10 @@ def independent_runs(records, members, zero, deferred):
             category = "draft"
         elif kind in ("target_read", "verdict", "gap"):
             category = "read"
-        elif kind in ("accept", "commit", "retire", "stop", "recycle") and (e["step"], rid) not in deferred:
+        elif kind in ("accept", "commit", "retire") and e["work_id"] is not None:
+            # A survivor still settles its V result before gap cleanup.
+            category = "settle"
+        elif kind in ("stop", "recycle") and (e["step"], rid) not in deferred:
             category = "settle"
         else:
             category = None
