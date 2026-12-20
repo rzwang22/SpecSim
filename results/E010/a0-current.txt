@@ -1,0 +1,10 @@
+wave-5-8-12-base-efficiency-B9@split
+actions [5, 1, 8] rejected wave-5-8-12-base-efficiency-B9@split actions expected [4, 1, 8] observed [5, 1, 8]
+actions [1, 4, 8] rejected wave-5-8-12-base-efficiency-B9@split actions expected [4, 1, 8] observed [1, 4, 8]
+events 171 rejected wave-5-8-12-base-efficiency-B9@split events expected 170 observed 171
+registrations 5 rejected wave-5-8-12-base-efficiency-B9@split registrations expected 6 observed 5
+m 8 rejected wave-5-8-12-base-efficiency-B9@split m expected 9 observed 8
+B 8 rejected wave-5-8-12-base-efficiency-B9@split B expected 9 observed 8
+cap 2 rejected wave-5-8-12-base-efficiency-B9@split cap expected None observed 2
+path [5, 1, 8] rejected wave-5-8-12-base-efficiency-B9@split path expected [1, 4, 8] observed [5, 1, 8]
+gap_us 1 rejected wave-5-8-12-base-efficiency-B9@split gap_us expected 0 observed 1

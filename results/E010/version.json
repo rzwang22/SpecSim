@@ -1,0 +1,45 @@
+{
+  "baseline": "2dfe9162d0963d90fae38f272d81b6a9b9e83ac5",
+  "baseline_tree": "7e0828f9b6cff5ca025da56bfc8e96fdabab8757",
+  "branch": "exp/e010",
+  "cases_sha256": "f70a4bcb83d20d27ed5a8144895b1a760f3a34494568571af4ce5d0697a3b144",
+  "compatible": {
+    "E009": 129,
+    "E009_compact_rerun": 116,
+    "legacy": 241
+  },
+  "generation_commit": "88a6e8d1c7928ef60696065bdf405362f8e6c2fa",
+  "green": {
+    "a": "09b73013732318f7a4c634fb386fc16e65a23ae6",
+    "a0": "33cbf60b5434f20a705f39bc44e80d75e1c7e2ad",
+    "b": "667dc4a1b70848b08c5c3f7928f74633f209e1d7",
+    "c": "1cbb49a1928ab27a1aa266fba1800996385c89d2",
+    "d": "3c4b938d25ce81785bf1e65ea9d4c87e35d6f0d7",
+    "links": "e6fd035e6face68fbdd99a44dc0363c4ea122657"
+  },
+  "lock_sha256": "675e21ceac55e50c02b9bce1cf79df1f27d56a4e66f1fbfcb9c0636ebb85e12b",
+  "probes": 17,
+  "pytest_each": {
+    "existing": 1686,
+    "failed": 0,
+    "new": 133,
+    "passed": 1819,
+    "skipped": 0
+  },
+  "red": {
+    "a": "9f7a43d41b1dbedb9e7d4cc30daf1085690cc236",
+    "a0": "226ec6d3ba1449e2a8077154d6a19922c3f5b331",
+    "b": "da5dffe71f24cffb70e84aa8b61633bd7448f424",
+    "c": "7b27e2263ca9be3e60424f6c3fbc4691b50b544b",
+    "d": "929ce7e19c2e991c90ec0a7502da99fe02a7c0fe",
+    "links": "2b930cabada22775e23d18f2c30044f6024a8a4a"
+  },
+  "replayed_tables": 16,
+  "seeds": [
+    51503,
+    92761
+  ],
+  "synthetic": true,
+  "task_sha256": "7f894c527636b11fae177b3515ab51c61fd33d95222f1620b138fcb54f32f482",
+  "verified_tables": 20
+}
