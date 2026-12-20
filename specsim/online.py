@@ -1,4 +1,5 @@
 """Finite external arrivals, with the existing single-batch work and settlement protocol."""
+
 from .batch_data import Member
 from .batches import BatchController
 from .engine import Engine
@@ -11,8 +12,15 @@ class Online(BatchController):
     def initialize(self, engine):
         self.engine, self.emit = engine, engine.emit
         config = {} if self.ar else dict(batch_budget=self.batch_budget, policy=self.policy)
-        self.emit("scenario", protocol="online-1", mode=self.mode, m=self.m, costs=self.costs,
-                  resources=self.resources, **config)
+        self.emit(
+            "scenario",
+            protocol="online-1",
+            mode=self.mode,
+            m=self.m,
+            costs=self.costs,
+            resources=self.resources,
+            **config,
+        )
         self.boundary = ()
         self.closing = False
 
@@ -54,8 +62,22 @@ class Online(BatchController):
             super().finish()
 
 
-def simulate(requests, *, m=1, mode="single", d=2, x=0, y=0, v=None, selector=None, batch_budget=None,
-             case_id="batch", registrations=None, reverse=False, events=None):
+def simulate(
+    requests,
+    *,
+    m=1,
+    mode="single",
+    d=2,
+    x=0,
+    y=0,
+    v=None,
+    selector=None,
+    batch_budget=None,
+    case_id="batch",
+    registrations=None,
+    reverse=False,
+    events=None,
+):
     """Only the event source materializes the plan. No jobs or requests in the initial engine."""
     items = tuple(requests)
     ids = [label(r["id"], "id") for r in items]
@@ -63,22 +85,50 @@ def simulate(requests, *, m=1, mode="single", d=2, x=0, y=0, v=None, selector=No
         raise ValueError("duplicate request ID")
     if any(type(r.get("arrival_us")) is not int or r["arrival_us"] < 0 for r in items):
         raise ValueError("expected a nonnegative integer arrival_us")
-    if (type(m) is not int or m < 1 or type(reverse) is not bool or events
-            or any(type(n) is not int or n < 0 for n in (d, x, y)) or not d):
+    if (
+        type(m) is not int
+        or m < 1
+        or type(reverse) is not bool
+        or events
+        or any(type(n) is not int or n < 0 for n in (d, x, y))
+        or not d
+    ):
         raise ValueError("invalid online capacity, cost or event sink")
     if mode == "ar_single":
         if batch_budget is not None or selector is not None:
             raise ValueError("AR has no draft selector or batch budget")
-    elif (mode != "single" or type(batch_budget) is not int or batch_budget < m
-          or not (isinstance(selector, str) or callable(selector))):
+    elif (
+        mode != "single"
+        or type(batch_budget) is not int
+        or batch_budget < m
+        or not (isinstance(selector, str) or callable(selector))
+    ):
         raise ValueError("expected single SD with selector and B >= m")
     rate = tariff({"kind": "fixed"} if v is None else v)
     resources = dict(D="draft", X="link", V="verify", Y="link")
     costs = dict(D=d, X=x, V=rate.record(), Y=y)
-    ctl = Online({}, mode, m, costs, resources, [] if registrations is None else registrations,
-                 batch_budget, selector, rate)
-    schedule = [(s["arrival_us"], rank, s)
-                for rank, s in enumerate(sorted(items, key=lambda s: s["arrival_us"]))]
-    engine = Engine(case_id, Plan((), {}, {}, (), None, None, {}), ctl.latency, None,
-                    [] if events is None else events, controller=ctl, reverse=reverse, notifications=schedule)
+    ctl = Online(
+        {},
+        mode,
+        m,
+        costs,
+        resources,
+        [] if registrations is None else registrations,
+        batch_budget,
+        selector,
+        rate,
+    )
+    schedule = [
+        (s["arrival_us"], rank, s) for rank, s in enumerate(sorted(items, key=lambda s: s["arrival_us"]))
+    ]
+    engine = Engine(
+        case_id,
+        Plan((), {}, {}, (), None, None, {}),
+        ctl.latency,
+        None,
+        [] if events is None else events,
+        controller=ctl,
+        reverse=reverse,
+        notifications=schedule,
+    )
     return engine.run()

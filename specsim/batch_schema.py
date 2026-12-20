@@ -23,9 +23,13 @@ DETAIL = {
 START = {"D": "inputs", "X": "source payload", "V": "inputs rows execution", "Y": "source"}
 
 
-def check_fields(e, dynamic):
+def check_fields(e, dynamic, online=False):
     kind = e["event"]
     allowed = ("duration_us " + START[e["stage"]]) if kind == "start" else DETAIL[kind]
+    if online and kind == "scenario":
+        allowed = "costs m mode protocol resources"
+    if online and kind == "arrival":
+        allowed += " rank"
     if dynamic and kind == "scenario":
         allowed += " batch_budget policy"
     if dynamic and kind == "arrival":

@@ -1,4 +1,5 @@
 """Forced public actions for validating small offline histories against the real engine."""
+
 import contextlib
 import io
 import json
@@ -22,21 +23,35 @@ def execute(case, model, actions=None, sink=None):
     choices = iter(actions or ())
 
     def forced(view):
-        ends = {o.request_id: len(o.root)+o.remaining for o in view.offers}
+        ends = {o.request_id: len(o.root) + o.remaining for o in view.offers}
         kept = [p for p in highest(view) if len(p.option.node.path) < ends[p.option.node.request_id]]
         k = next(choices)
         if k > len(kept):
             raise ValueError("invalid forced action")
         return kept[:k]
 
-    events = simulate(case["requests"], m=case["m"], selector="efficiency" if actions is None else forced,
-                      batch_budget=case["budgets"][0], v={k: v for k, v in model.items() if k != "id"},
-                      d=case.get("d", 2), x=case.get("x", 0), y=case.get("y", 0), events=sink)
+    events = simulate(
+        case["requests"],
+        m=case["m"],
+        selector="efficiency" if actions is None else forced,
+        batch_budget=case["budgets"][0],
+        v={k: v for k, v in model.items() if k != "id"},
+        d=case.get("d", 2),
+        x=case.get("x", 0),
+        y=case.get("y", 0),
+        events=sink,
+    )
     ks = [len(e["picks"]) for e in events if e["event"] == "select"]
-    fees = [sum(e["duration_us"] for e in events if e["event"] == "start" and e["step"] == i+1)
-            for i in range(len(ks))]
-    return dict(ks=ks, fees=fees, drain_us=events[-1]["t_us"],
-                outputs={e["request_id"]: e["prefix"] for e in events if e["event"] == "stop"})
+    fees = [
+        sum(e["duration_us"] for e in events if e["event"] == "start" and e["step"] == i + 1)
+        for i in range(len(ks))
+    ]
+    return dict(
+        ks=ks,
+        fees=fees,
+        drain_us=events[-1]["t_us"],
+        outputs={e["request_id"]: e["prefix"] for e in events if e["event"] == "stop"},
+    )
 
 
 def original():
@@ -48,10 +63,16 @@ def original():
         rows = []
         for p in h["paths"]:
             path = execute(c, m, p["ks"])
-            fees = [next(s for s in h["states"] if s["history"] == p["ks"][:i])["quotes"][k]["step_us"]
-                    for i, k in enumerate(p["ks"])]
-            assert path == dict(ks=p["ks"], drain_us=p["drain_us"], fees=fees,
-                                outputs={r["id"]: r["private_target"] for r in c["requests"]})
+            fees = [
+                next(s for s in h["states"] if s["history"] == p["ks"][:i])["quotes"][k]["step_us"]
+                for i, k in enumerate(p["ks"])
+            ]
+            assert path == dict(
+                ks=p["ks"],
+                drain_us=p["drain_us"],
+                fees=fees,
+                outputs={r["id"]: r["private_target"] for r in c["requests"]},
+            )
             assert (local == path) == p["local"]
             rows.append(dict(case=c["id"], model=m["id"], local=local == path, **path))
         assert local["ks"] == h["local_ks"] and local["drain_us"] == h["local_us"]
@@ -78,9 +99,15 @@ def probe(out):
                 search = [search["fastest_ks"], search["fastest_us"]]
             except ValueError as exc:
                 search = str(exc)
-            yield dict(case=c["id"], model=m["id"], regular=execute(c, m), search=search,
-                       forced=rejection, selected=sum(e["event"] == "select" for e in events),
-                       last_release=max(e["t_us"] for e in events if e["event"] == "release"))
+            yield dict(
+                case=c["id"],
+                model=m["id"],
+                regular=execute(c, m),
+                search=search,
+                forced=rejection,
+                selected=sum(e["event"] == "select" for e in events),
+                last_release=max(e["t_us"] for e in events if e["event"] == "release"),
+            )
     (out / "hindsight.jsonl").write_bytes(OLD.read_bytes())
     try:
         check(INPUT, out)
@@ -92,6 +119,6 @@ def probe(out):
 
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
-        rows = list(original() if sys.argv[1:] == ["paths"] else probe(Path(tmp)/"run"))
+        rows = list(original() if sys.argv[1:] == ["paths"] else probe(Path(tmp) / "run"))
     for row in rows:
         print(json.dumps(row, sort_keys=True))

@@ -21,8 +21,8 @@ FIELDS = {
 }
 
 
-def project(stream):
-    works, steps, requests, total = replay(stream)
+def project(stream, *, audit=None):
+    works, steps, requests, total = (audit or replay)(stream)
     settings = stream[0]
     check("batch_budget" in settings or settings["mode"] in ("ar", "ar_single"),
           "six tables require batch_budget and policy for single; use batch_stats.replay for static work")

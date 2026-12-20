@@ -16,7 +16,7 @@ def sample():
 @pytest.mark.parametrize("variation", ["base", "zero", "multiple", "nonoptimal", "last"])
 def test_all_reachable_publications(implementation, variation):
     c = sample()
-    r, = c["requests"]
+    (r,) = c["requests"]
     if variation == "multiple":
         c["m"] = 2
         c["requests"].append(dict(deepcopy(r), id="S", capacity=3))
@@ -34,15 +34,20 @@ def test_all_reachable_publications(implementation, variation):
 
 def test_old_proof_rejected_by_final_checker(tmp_path):
     *models, result = probe(tmp_path / "data")
-    assert all(m["regular"]["drain_us"] == 17 and m["selected"] == 1 and m["last_release"] == 7
-               and "capacity" in m["forced"] for m in models)
+    assert all(
+        m["regular"]["drain_us"] == 17
+        and m["selected"] == 1
+        and m["last_release"] == 7
+        and "capacity" in m["forced"]
+        for m in models
+    )
     assert "capacity" in result["audit"] and "history" in result["audit"]
 
 
 def test_controls_and_unreachable_excess():
     for expanded in (True, False):
         c = sample()
-        r, = c["requests"]
+        (r,) = c["requests"]
         if expanded:
             r["capacity"] = 3
         else:

@@ -219,7 +219,7 @@ def totals(key, ref, rows, policy, budget, rate):
     return total
 
 
-def check_ledger(key, ref, tables, rate, case, policy, budget, stream):
+def expected_ledger(key, ref, rate, case, policy, budget, stream):
     """Join input-derived intervals to audited event identities, then check every CSV cell."""
     rows = {name: [] for name in SCHEMA}
     specs = {s["id"]: s for s in case["requests"]}
@@ -258,7 +258,7 @@ def check_ledger(key, ref, tables, rate, case, policy, budget, stream):
         slots = [None] * case["m"]
         for r in group:
             slots[requests[r]["slot"]] = r
-        waiting = [r for r, q in requests.items() if q["limit"] and
+        waiting = [r for r, q in requests.items() if q["limit"] and q["arrival_us"] <= begin and
                    (q["admit_us"] is None or q["admit_us"] > begin)]
         shape = shapes.get(number)
         chosen, picks, idle = choices.get(number, (None, [], 0))
@@ -284,5 +284,10 @@ def check_ledger(key, ref, tables, rate, case, policy, budget, stream):
             decisions(rows, by_kind, specs, group, rounds, step, picks, verdicts, sync or ref["drain_us"])
         rows["steps"].append(step)
     rows["summary"] = [totals(key, ref, rows, policy, budget, rate)]
+    return rows
+
+
+def check_ledger(key, ref, tables, rate, case, policy, budget, stream):
+    rows = expected_ledger(key, ref, rate, case, policy, budget, stream)
     for name, expected in rows.items():
         compare(name, expected, tables[name].get(key, []))

@@ -1,0 +1,168 @@
+"""Online protocol audit, using only event records, not schedules or simulator state."""
+
+from itertools import groupby
+
+from .batch_stats import Audit, check, expect, REQUEST_FIELDS
+from .flow_metrics import INTERVAL, LATENCIES, REQUEST_EXTRA, TOKEN, measure
+from .shape_tables import COLUMNS, trial
+
+QUOTES = (
+    "case_id step select_us n B clipped k L P H idle numerator V_us fallback penalty_us "
+    "step_us chosen work_id"
+).split()
+SUMMARY = (
+    "case_id mode covered requests steps drain_us output_tokens tokens_per_s accepted rows "
+    "dv_overlap_us dy_overlap_us sync_wait_us draft_wait_us fallbacks sends returns D_calls "
+    "D_busy_us V_calls V_busy_us X_calls X_busy_us Y_calls Y_busy_us mean_completion_us policy "
+    "batch_budget candidates selected score idle bonus correction ar tariff V_fallbacks L P H "
+    "V_base_us V_rows_us V_padding_us V_penalty_us status active_span_us idle_us peak_queue "
+    "queue_area_us system_area_us window_tokens_per_s"
+).split() + [
+    metric + "_" + stat
+    for metric in (*LATENCIES, "gap_us", "commit_gap_us")
+    for stat in ("n", "mean", "p50", "p95")
+]
+TABLES = dict(
+    COLUMNS,
+    summary=SUMMARY,
+    requests=(*REQUEST_FIELDS, *REQUEST_EXTRA),
+    quotes=QUOTES,
+    tokens=TOKEN,
+    intervals=INTERVAL,
+)
+
+
+class OnlineAudit(Audit):
+    online = True
+
+    def __init__(self, events):
+        super().__init__(events)
+        header = events[0]
+        expect(header, protocol="online-1", resources=dict(D="draft", V="verify", X="link", Y="link"))
+        check(
+            isinstance(self.costs["V"], dict) and self.mode == ("single" if self.dynamic else "ar_single"),
+            "online mode",
+        )
+        if self.dynamic:
+            check(self.budget >= header["m"] and self.policy != "custom", "online budget or policy")
+        self.release = {c.end: c.release["seq"] for c in self.calls}
+        for e in events:
+            if e["event"] == "arrival":
+                check(e["seq"] > self.release.get(e["t_us"], 0), "arrival before same-tick release")
+
+    def receive(self):
+        event = self.events[0]
+        rid, t = event["request_id"], event["t_us"]
+        check(isinstance(rid, str) and rid.strip() and rid not in self.params, "duplicate or invalid arrival")
+        a = super().take("arrival", t, request_id=rid, rank=len(self.params))
+        limit = a["limit"]
+        check(
+            isinstance(a["prompt"], str)
+            and type(limit) is int
+            and limit >= 0
+            and all(type(a[k]) is int and a[k] > 0 for k in ("max_depth", "capacity", "budget")),
+            "arrival fields",
+        )
+        if self.dynamic:
+            check(all(type(a[k]) is int and a[k] >= 0 for k in ("goal", "phase_cap")), "progress settings")
+        self.params[rid], self.ordinal[rid] = a, 1
+        self.requests[rid] = dict.fromkeys(REQUEST_FIELDS) | dict(
+            case_id=self.case, request_id=rid, limit=limit, arrival_us=t, output="", accepted=0
+        )
+        if limit:
+            super().take("enqueue", t, request_id=rid)
+            self.waiting.append(rid)
+        else:
+            self.stop(rid, "limit", t)
+
+    def take(self, kind, time, call=None, **fields):
+        # The base audit consumes D callbacks separately. Intermediate arrivals
+        # never change the frozen group, the service clocks or the step number.
+        while (
+            self.events
+            and self.events[0]["event"] == "arrival"
+            and (
+                self.events[0]["t_us"] < time
+                or (self.events[0]["t_us"] == time and kind in ("sent", "select"))
+            )
+        ):
+            self.receive()
+        return super().take(kind, time, call, **fields)
+
+    def boundary(self, now):
+        while True:
+            while self.events and self.events[0]["event"] == "arrival" and self.events[0]["t_us"] <= now:
+                self.receive()
+            if self.gaps:
+                return now
+            while self.waiting and None in self.slots["A"]:
+                self.admit("A", now)
+            if self.group("A") or self.events[0]["event"] != "arrival":
+                return now
+            now = self.events[0]["t_us"]
+
+
+def audit(stream, observed):
+    works, steps, requests, total = OnlineAudit(stream).run()
+    measured = measure(stream)
+    observed.update(measured)
+    for row in requests:
+        r = measured["requests"][row["request_id"]]
+        for k in ("arrival_us", "admit_us", "stop_us", "wait_us", "first_commit_us", "last_commit_us"):
+            check(row[k] == r[k], f"request {row['request_id']} {k}")
+        row.update({k: r[k] for k in REQUEST_EXTRA})
+    total.update(measured["summary"])
+    return works, steps, requests, total
+
+
+def prices(stream):
+    starts = {e["step"]: e for e in stream if e["event"] == "start" and e["stage"] == "V"}
+    for e in stream:
+        if e["event"] != "select" or "analysis" not in e:
+            continue
+        decision = e["analysis"]
+        v = starts[e["step"]]
+        for q in decision["quotes"]:
+            chosen = decision["chosen"] == q["k"]
+            if chosen:
+                expect(
+                    dict(v["execution"], seq=v["seq"]),
+                    duration_us=q["V_us"],
+                    **{k: q[k] for k in ("L", "P", "H", "fallback", "penalty_us")},
+                )
+            yield dict(
+                case_id=e["case_id"],
+                step=e["step"],
+                select_us=e["t_us"],
+                n=len(e["allocations"]),
+                B=e["batch_budget"],
+                clipped=len(decision["clipped"]),
+                idle=e["batch_budget"] - q["L"],
+                chosen=chosen,
+                work_id=v["work_id"] if chosen else None,
+                **q,
+            )
+
+
+def tables(events):
+    seen = set()
+    result = {name: [] for name in TABLES}
+    key = None
+    try:
+        for key, group in groupby(events, key=lambda e: e["case_id"]):
+            check(isinstance(key, str) and key.strip() and key not in seen, "trial identity")
+            seen.add(key)
+            stream = list(group)
+            observed = {}
+            data = trial(stream, audit=lambda trace: audit(trace, observed))
+            (total,) = data["summary"]
+            total["mean_completion_us"] = total["e2e_us_mean"] if total["covered"] else None
+            data.update(
+                tokens=observed["tokens"], intervals=observed["intervals"], quotes=list(prices(stream))
+            )
+            for name, rows in data.items():
+                result[name].extend(rows)
+        check(seen, "no trials")
+    except (KeyError, ValueError, TypeError, IndexError, AttributeError) as exc:
+        raise ValueError(f"{key!r} invalid online stream ({exc})") from exc
+    return result

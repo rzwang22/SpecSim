@@ -122,7 +122,7 @@ def prefix_decision(trees, budget, policy):
     return picks, counts
 
 
-def reference(case, policy, budget, rate, *, prefix_rule=None):
+def reference(case, policy, budget, rate, *, prefix_rule=None, online=False):
     """Compute checkpoints from FIFO slots, legal prefixes and interval sums."""
     rate = rates(rate)
     d, x, y = case.get("d", 2), case.get("x", 0), case.get("y", 0)
@@ -136,17 +136,20 @@ def reference(case, policy, budget, rate, *, prefix_rule=None):
     covered = True
     for rid, spec in specs.items():
         n = spec["limit"]
-        rows[rid] = dict(request_id=rid, limit=n, arrival_us=0, admit_us=None, wait_us=None,
+        at = spec["arrival_us"] if online else 0
+        rows[rid] = dict(request_id=rid, limit=n, arrival_us=at, admit_us=None, wait_us=None,
                          batch=None, slot=None, first_commit_us=None, last_commit_us=None,
-                         stop_us=None if n else 0, stop_reason=None if n else "limit", output="",
+                         stop_us=None if n else at, stop_reason=None if n else "limit", output="",
                          accepted=0, gap_offset=None)
         if n:
             waiting.append(rid)
     for step in range(1, 1 + sum(s["limit"] for s in specs.values())):
+        if online and waiting and not any(slots):
+            now = max(now, rows[waiting[0]]["arrival_us"])
         for slot, rid in enumerate(slots):
-            if rid is None and waiting:
+            if rid is None and waiting and rows[waiting[0]]["arrival_us"] <= now:
                 r = slots[slot] = waiting.popleft()
-                rows[r].update(admit_us=now, wait_us=now, slot=slot, batch="A")
+                rows[r].update(admit_us=now, wait_us=now-rows[r]["arrival_us"], slot=slot, batch="A")
                 records["admit"].append((now, r, slot))
         group = [r for r in slots if r is not None]
         if not group:
@@ -163,6 +166,8 @@ def reference(case, policy, budget, rate, *, prefix_rule=None):
                 scores, missing = proposal(specs[r], roots[r])
                 records["draft_read"].append((step, now, r, roots[r], scores))
                 pools[r] = scores
+                if online and len(scores) > specs[r]["capacity"]:
+                    raise ValueError(f"step {step} request {r!r} pool capacity")
                 if missing is not None:
                     gaps[r] = "draft_uncovered"
                     rows[r]["gap_offset"] = missing
@@ -225,10 +230,14 @@ def reference(case, policy, budget, rate, *, prefix_rule=None):
                     slots[row["slot"]] = None
         if gaps:
             covered = False
+            if online:
+                rows = {r:q for r,q in rows.items() if q["arrival_us"] <= now}
             for r, row in rows.items():
                 if row["stop_us"] is None:
                     row.update(stop_us=now, stop_reason=gaps.get(r, "scenario_uncovered"))
             break
+    if online and covered:
+        now = max([now] + [q["arrival_us"] for q in rows.values()])
     if any(row["stop_us"] is None for row in rows.values()):
         raise ValueError("input-only derivation did not terminate")
     mean = sum(row["stop_us"] for row in rows.values()) / len(rows) if rows and covered else None
@@ -241,22 +250,30 @@ def same(actual, expected, what):
         raise ValueError(f"input reference mismatch: {what}")
 
 
-def check_stream(case, policy, budget, rate, stream, *, prefix_rule=None):
+def check_stream(case, policy, budget, rate, stream, *, prefix_rule=None, online=False):
     """Compare observed history only after computing the entire independent expectation."""
-    ref = reference(case, policy, budget, rate, prefix_rule=prefix_rule)
-    ref["work_ids"] = check_work_ids(stream)
+    ref = reference(case, policy, budget, rate, prefix_rule=prefix_rule, online=online)
+    # Asynchronous arrival-side events can occur inside a physical interval.
+    # The online checker audits these separately against the external plan.
+    work_stream = stream
+    if online:
+        work_stream = [e for e in stream if e["event"] not in ("arrival","enqueue") and
+                       not (e["event"]=="stop" and not ref["requests"][e["request_id"]]["limit"])]
+    ref["work_ids"] = check_work_ids(work_stream)
     events = defaultdict(list)
     for event in stream:
         events[event["event"]].append(event)
     settings, = events["scenario"]
     same(settings["costs"], dict(D=case.get("d", 2), X=case.get("x", 0), Y=case.get("y", 0),
                                  V=rates(rate)), "tariff")
-    same((settings["m"], settings["order"], settings.get("batch_budget"),
+    order = [e["request_id"] for e in events["arrival"]] if online else settings["order"]
+    same((settings["m"], order, settings.get("batch_budget"),
           settings.get("policy", settings["mode"])),
          (case.get("m", 1), list(ref["requests"]), budget, policy), "admission and policy")
     ar = policy == "ar_single"
     same(settings["mode"], "ar_single" if ar else "single", "mode")
-    for spec, arrival in zip(case["requests"], events["arrival"], strict=True):
+    reached = [s for s in case["requests"] if s["id"] in ref["requests"]]
+    for spec, arrival in zip(reached, events["arrival"], strict=True):
         capacity = spec.get("capacity", 32)
         expected = dict(request_id=spec["id"], limit=spec["limit"], max_depth=spec.get("depth", 1),
                         capacity=capacity, prompt=spec.get("prompt", ""),

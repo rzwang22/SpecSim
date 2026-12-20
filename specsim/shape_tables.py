@@ -20,8 +20,8 @@ def charge(execution):
                 tariff=encode(e["tariff"]))
 
 
-def trial(events):
-    data = project(events)
+def trial(events, *, audit=None):
+    data = project(events, audit=audit)
     settings = events[0]
     rate = settings["costs"]["V"]
     check(isinstance(rate, dict) and settings["mode"] in ("single", "ar_single"),
@@ -44,7 +44,7 @@ def trial(events):
     check(total["rows"] == total["L"] == total["P"] - total["H"], "verification shape ledger")
     check(total["V_busy_us"] == total["V_base_us"] + total["V_rows_us"] + total["V_penalty_us"],
           "verification charges")
-    check(total["drain_us"] == sum(total[s+"_busy_us"] for s in "DVXY"), "single-batch drain")
+    check(total["drain_us"] == total.get("idle_us", 0) + sum(total[s+"_busy_us"] for s in "DVXY"), "single-batch drain")
     return data
 
 

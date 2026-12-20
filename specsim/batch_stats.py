@@ -66,7 +66,7 @@ class Call:
                     rows=self.start["rows"] if "rows" in fields else None, inputs=encode(payload))
 
 
-def physical(events, settings):
+def physical(events, settings, online=False):
     """Match unique work intervals first. Only then interpret member events."""
     resources = settings["resources"]
     check(isinstance(resources, dict) and set(resources) == set("DVXY")
@@ -85,7 +85,7 @@ def physical(events, settings):
     for seq, e in enumerate(events, 1):
         expect(e, seq=seq, case_id=settings["case_id"])
         if "batch_budget" in settings or settings["mode"] == "ar_single":
-            check_fields(e, "batch_budget" in settings)
+            check_fields(e, "batch_budget" in settings, online)
         check(type(e["t_us"]) is int and e["t_us"] >= now, "clock")
         now = e["t_us"]
         key, stage, event = e["work_id"], e["stage"], e["event"]
@@ -150,9 +150,11 @@ def physical(events, settings):
 
 
 class Audit:
+    online = False
+
     def __init__(self, events):
         settings = events[0]
-        timeline, self.calls = physical(events, settings)
+        timeline, self.calls = physical(events, settings, self.online)
         # D callbacks can interleave with V reads and Y returns on other devices.
         # Join their stream at the required send (or abort) and sync boundaries.
         self.drafts = deque(e for e in timeline if e["stage"] == "D")
@@ -187,6 +189,8 @@ class Audit:
         self.ordinal = {}
         self.target = "A"
         self.barrier = []
+        if self.online:
+            return  # the online variant consumes arrival records at their event times
         check(isinstance(settings["order"], list), "request order")
         for rid in settings["order"]:
             check(isinstance(rid, str) and rid and rid not in self.requests, "request identity")
@@ -236,7 +240,7 @@ class Audit:
         rid = self.waiting.popleft()
         self.slots[side][slot] = rid
         self.take("admit", t, request_id=rid, batch=side, slot=slot, balance=self.balance())
-        self.requests[rid].update(admit_us=t, wait_us=t, batch=side, slot=slot)
+        self.requests[rid].update(admit_us=t, wait_us=t-self.requests[rid]["arrival_us"], batch=side, slot=slot)
 
     def stop(self, rid, reason, t):
         row = self.requests[rid]
@@ -475,7 +479,7 @@ class Audit:
         deltas = {rid: self.commit(v, sync, rid, *result) for rid, result in results.items()}
         row.update(**clocks, sync_us=sync, rows=v.start["rows"], increments=encode(deltas),
                    sync_wait_us=sync-returned, draft_wait_us=sync-d_end if parallel else 0)
-        if not self.gaps:
+        if not self.gaps and not self.online:
             if self.group(other):
                 self.take("swap", sync, previous=side, target=other, balance=self.balance())
                 self.target = other
@@ -483,10 +487,13 @@ class Audit:
                 self.admit(side, sync)
         return sync
 
+    def boundary(self, now):
+        return now
+
     def run(self):
-        now = 0
+        now = self.boundary(0)
         while not self.gaps and self.group(self.target):
-            now = self.step(now)
+            now = self.boundary(self.step(now))
         if self.gaps:
             for rid, row in self.requests.items():
                 if row["stop_us"] is not None:
