@@ -1,0 +1,14 @@
+PASSED tests/test_e009_c.py::test_previous_anchors
+PASSED tests/test_e009_c.py::test_matrix[c1-1485]
+PASSED tests/test_e009_c.py::test_matrix[c2-1331]
+PASSED tests/test_e009_c.py::test_matrix[c3-66]
+PASSED tests/test_e009_c.py::test_matrix[c4-33]
+PASSED tests/test_e009_c.py::test_matrix[c5-36]
+PASSED tests/test_e009_c.py::test_counterexamples[ar_single-sequence0-29]
+PASSED tests/test_e009_c.py::test_counterexamples[efficiency-sequence1-35]
+PASSED tests/test_e009_c.py::test_counterexamples[trim-sequence2-35]
+PASSED tests/test_e009_c.py::test_wrong_shape[ab-trim-40]
+PASSED tests/test_e009_c.py::test_wrong_shape[xb-trim-42]
+PASSED tests/test_e009_c.py::test_wrong_shape[ab-efficiency-26]
+PASSED tests/test_e009_c.py::test_wrong_shape[xb-efficiency-26]
+PASSED tests/test_e009_c.py::test_force_and_privacy
