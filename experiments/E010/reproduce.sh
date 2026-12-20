@@ -91,8 +91,8 @@ one() (
     for group in c1 c2 c3 c4 c5; do
         python -m specsim.e009 --config "experiments/E009/$group.json" --output-dir "$dir/raw9/$group"
     done
-    python -S experiments/E009/bounds.py "$dir/raw9" "$dir/raw9/proof" > "$dir/links"
-    cmp "$dir/links" results/E010/a0-links.txt
+    python -S experiments/E009/bounds.py "$dir/raw9" "$dir/raw9/proof" > "$dir/links.txt"
+    cmp "$dir/links.txt" results/E010/a0-links.txt
     python -S experiments/E009/archive.py "$dir/raw9" "$dir/packed9"
     for file in "$dir/packed9/"*; do diff -qr "$file" "$out/previous/results/E009/$(basename "$file")"; done
     echo "E009 new code matched all 116 compact outputs, original 129 digests preserved"

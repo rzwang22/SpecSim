@@ -1,0 +1,6 @@
+51503
+1819 passed in 129.85s (0:02:09)
+experiments/E010/reproduce.sh: line 94: <temporary>/51503/links: Is a directory
+92761
+1819 passed in 127.91s (0:02:07)
+experiments/E010/reproduce.sh: line 94: <temporary>/92761/links: Is a directory
