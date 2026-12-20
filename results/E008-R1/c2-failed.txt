@@ -1,0 +1,1 @@
+FAILED tests/test_e008_r1_terminal.py::test_commit_before_another_members_accept
