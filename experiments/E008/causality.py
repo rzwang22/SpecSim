@@ -118,9 +118,13 @@ def step_edges(group, ar):
             pending = local["pending", r]
             fields(read, t_us=release["t_us"])
             require(read, len(pending) == len(read["nodes"]), "missing or duplicate pending")
+            published = set()
             for item in pending:
                 precedes(read, item)
                 fields(item, t_us=read["t_us"])
+                parent = item["parent_id"]
+                require(item, parent is None or parent in published, "pending before parent")
+                published.add(item["node_id"])
         if gaps:
             require(
                 gaps[0],
@@ -129,14 +133,19 @@ def step_edges(group, ar):
             )
             for gap in gaps:
                 precedes(draft[gap["request_id"]], gap)
-            for event in index["arrival"]:
+            cleanup = index["discard"] + [
+                e for e in index["stop"] if e["reason"] in ("draft_uncovered", "scenario_uncovered")
+            ]
+            for event in index["arrival"] + cleanup:
                 for prior in index["draft_read"] + index["pending"] + gaps:
                     if prior["t_us"] == event["t_us"]:
                         precedes(prior, event)
             for item in index["discard"]:
-                precedes(draft[item["request_id"]], item)
-                for node in local["retire", item["request_id"]]:
+                r = item["request_id"]
+                precedes(draft[r], item)
+                for node in local["retire", r]:
                     precedes(item, node)
+                    fields(node, branch_id=draft[r]["branch_id"])
             return
         prepared = one(index["prepared"], owner, "prepared")
         for item in index["draft_read"] + index["pending"]:
@@ -170,6 +179,9 @@ def step_edges(group, ar):
             last = item
         for item in local["retire", r]:
             precedes(last, item)
+        # A target gap can end a member without any visible token this step.
+        for stop in local["stop", r]:
+            precedes(sync, stop)
     for item in index["commit"] + index["accept"] + index["retire"]:
         fields(item, t_us=sync["t_us"])
 
@@ -239,17 +251,17 @@ def validate(stream, ar):
         for step, commits in groupby(events["commit"], key=lambda e: e["step"]):
             one(list(commits), stop, "commit per request per step")
     for events in at.values():
+        # Even when there is a free slot and no new arrival, the entire
+        # previous batch must have settled before admission or abort cleanup.
+        settled = events["sync"] + events["accept"] + events["commit"]
+        settled += [e for e in events["retire"] if e["work_id"] is not None]
+        settled += [
+            e for e in events["recycle"]
+            if by_request[e["request_id"]]["stop"][0]["reason"] not in ("scenario_uncovered", "draft_uncovered")
+        ]
         for arrival in events["arrival"]:
-            for e in events["release"] + events["sync"] + events["commit"]:
+            for e in events["release"] + settled:
                 precedes(e, arrival)
-            if events["sync"]:
-                for e in events["accept"] + events["retire"]:
-                    precedes(e, arrival)
-                for e in events["recycle"]:
-                    lifetime = by_request[e["request_id"]]
-                    # Scenario-wide abort cleanup happens after collecting the terminal tick.
-                    if lifetime["stop"][0]["reason"] != "scenario_uncovered":
-                        precedes(e, arrival)
         # Gap cleanup observes terminal arrivals and zero-allowance stops first.
         terminal = (
             events["arrival"]
@@ -258,10 +270,10 @@ def validate(stream, ar):
         )
         for stop in events["stop"] + events["discard"]:
             if stop["reason"] in ("draft_uncovered", "scenario_uncovered"):
-                for e in terminal:
+                for e in terminal + settled:
                     precedes(e, stop)
         for event in events["admit"] + events["step"]:
-            for e in events["arrival"] + events["enqueue"] + events["recycle"]:
+            for e in events["arrival"] + events["enqueue"] + events["recycle"] + settled:
                 precedes(e, event)
     for number, group in groupby(stream, key=lambda e: e["step"]):
         if number:

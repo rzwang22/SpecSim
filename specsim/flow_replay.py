@@ -41,6 +41,10 @@ def independent_runs(records, members, zero, deferred):
     subsequence and original seq. Admit, dispatch, sync and end stay in place.
     """
 
+    # The final sweep consumes all remaining requests in admission-source
+    # order, including those that never obtained a slot.
+    arrivals_seen = []
+
     def block(e):
         kind = e["event"]
         rid = e["request_id"]
@@ -53,7 +57,9 @@ def independent_runs(records, members, zero, deferred):
         elif kind in ("accept", "commit", "retire") and e["work_id"] is not None:
             # A survivor still settles its V result before gap cleanup.
             category = "settle"
-        elif kind in ("stop", "recycle") and (e["step"], rid) not in deferred:
+        elif kind in ("discard", "retire", "stop", "recycle") and (e["step"], rid) in deferred:
+            category = "cleanup"
+        elif kind in ("stop", "recycle"):
             category = "settle"
         else:
             category = None
@@ -78,7 +84,10 @@ def independent_runs(records, members, zero, deferred):
         if category == "notifications":
             check(queued == [r for r in arrivals if r not in zero], f"seq {e['seq']} FIFO enqueue")
             check(len(set(arrivals)) == len(arrivals), f"seq {e['seq']} duplicate arrival")
+            arrivals_seen.extend(arrivals)
             order = arrivals
+        elif category == "cleanup":
+            order = arrivals_seen
         else:
             order = members[step]
         for rid in order:

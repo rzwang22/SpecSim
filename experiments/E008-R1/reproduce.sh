@@ -37,14 +37,17 @@ old() (
             for name in A1 A2 A3 control; do
                 cp "results/E008-R1/$name-legacy.jsonl" "$data/"
             done ;;
-        b|c|c2)
-            if [[ "$stage" != c2 ]]; then
+        b|c|c2|c3)
+            if [[ "$stage" == b || "$stage" == c ]]; then
                 python -S "experiments/E008-R1/$probe.py" --sample > "$data/$stage-source.jsonl"
             fi
             if [[ "$stage" == c ]]; then
                 # C's first test snapshot is still running the B implementation.
                 python -S experiments/E008-R1/mutations.py > "$data/b-after.jsonl"
                 cp "$data/c-source.jsonl" results/E008-R1/
+            elif [[ "$stage" == c3 ]]; then
+                # Preserve the original pre-barrier diagnostic for early_step.
+                python -S experiments/E008-R1/orders.py > "$data/c-after.jsonl"
             fi
             python -S "experiments/E008-R1/$probe.py" > "$data/$stage-before.jsonl" ;;
     esac
@@ -70,14 +73,16 @@ run_seed() (
     old 1fd556e60384eb5e5b3987d677548b9af2064442 b causality mutations
     old dca45d08c30565ec9a007eea7b6acdaf9ead66a8 c order orders
     old ac4a477aca799ef46454835aa820ac95539c221a c2 terminal terminal
-    for pair in a:publication b:causality c:order c2:terminal; do
+    old 74bb07d7a3f2b18babecee2a4c5d5cfb3b40f0cf c3 crossings crossings
+    for pair in a:publication b:causality c:order c2:terminal c3:crossings; do
         python -m pytest -q -W error -rA --tb=no "tests/test_e008_r1_${pair#*:}.py" > "$dir/$pair.log"
         sed -En '/^(PASSED) /p' "$dir/$pair.log" > "$data/${pair%:*}-after.txt"
     done
     python experiments/E008-R1/publications.py > "$data/a-after.jsonl"
     python experiments/E008-R1/mutations.py > "$data/b-final.jsonl"
-    python experiments/E008-R1/orders.py > "$data/c-after.jsonl"
+    python experiments/E008-R1/orders.py > "$data/c-final.jsonl"
     python experiments/E008-R1/terminal.py > "$data/c2-after.jsonl"
+    python experiments/E008-R1/crossings.py > "$data/c3-after.jsonl"
     (cd "$data" && shasum -a 256 -c "$root/results/E008-R1/stable.sha256" > "$dir/r1-hashes")
     for f in "$data"/*; do cmp "$f" "$root/results/E008-R1/$(basename "$f")"; done
 )
