@@ -1,11 +1,14 @@
 """Offline input-only derivation for finite single-batch trials. Standard library only."""
 from collections import defaultdict, deque
+from heapq import merge
+from itertools import islice
 import json
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
 from e005_reference import EOS, Tree, decide, match, published
+from experiments.E006.work_ids import check_work_ids
 
 
 def rates(model):
@@ -57,15 +60,77 @@ def proposal(spec, root):
     return published(dict(item, method="tree", drafts={root: paths}), root)
 
 
+def prefix_decision(trees, budget, policy):
+    """Input-only reconstruction by merging legal one-request sequences.
+
+    Path mass cannot increase along an edge. A parent therefore sorts
+    before its children, even on ties because it is a strict string prefix.
+    Local caps and global row limits can both truncate this order safely.
+    Count each validated candidate and each visited allocation prefix once.
+    """
+    if policy not in ("global", "round_robin", "progress"):
+        raise ValueError("unknown input oracle policy")
+    if type(budget) is not int or budget < len(trees):
+        raise ValueError("insufficient root rows")
+    counts = dict(candidates=0, prefixes=1)
+    queues = []
+    for i, tree in enumerate(trees):
+        if type(tree.cap) is not int or tree.cap < 1:
+            raise ValueError("invalid request cap")
+        children = defaultdict(int)
+        order = []
+        for path, score in tree.scores.items():
+            counts["candidates"] += 1
+            if (type(score) is not int or not 0 <= score <= 1000
+                    or not isinstance(path, str) or not path.startswith(tree.root)
+                    or path == tree.root or EOS in path[:-1]):
+                raise ValueError("invalid input path or mass")
+            parent = path[:-1]
+            children[parent] += score
+            if score:
+                order.append((-score, i, path))
+        for parent, mass in children.items():
+            if mass > (1000 if parent == tree.root else tree.scores.get(parent, -1)):
+                raise ValueError("missing parent or excess child mass")
+        queues.append(deque(sorted(order)[:tree.cap-1]))
+
+    def itinerary():
+        if policy == "round_robin":
+            active = deque(q for q in queues if q)
+            while active:
+                queue = active.popleft()
+                yield queue.popleft(), 2
+                if queue:
+                    active.append(queue)
+            return
+        if policy == "progress":
+            for i in sorted(range(len(trees)), key=lambda j: -trees[j].goal):
+                need = trees[i].goal
+                for _ in range(min(trees[i].phase_cap, len(queues[i]))):
+                    if need <= 0:
+                        break
+                    item = queues[i].popleft()
+                    need += item[0]
+                    yield item, 1
+        for item in merge(*queues):
+            yield item, 2
+
+    picks = []
+    for (_, i, path), phase in islice(itinerary(), min(counts["candidates"], budget - len(trees))):
+        picks.append((trees[i].rid, path, phase))
+        counts["prefixes"] += 1
+    return picks, counts
+
+
 def reference(case, policy, budget, rate):
-    """Compute checkpoints from FIFO slots, exhaustive small-tree choices and interval sums."""
+    """Compute checkpoints from FIFO slots, legal prefixes and interval sums."""
     rate = rates(rate)
     d, x, y = case.get("d", 2), case.get("x", 0), case.get("y", 0)
     ar = policy == "ar_single"
     specs = {s["id"]: s for s in case["requests"]}
     rows, waiting = {}, deque()
     slots = [None] * case.get("m", 1)
-    works, shapes, records = [], [], defaultdict(list)
+    works, shapes, records, search = [], [], defaultdict(list), []
     rounds = {r: 0 for r in specs}
     now = 0
     covered = True
@@ -107,7 +172,11 @@ def reference(case, policy, budget, rate):
                 trees = [Tree(r, roots[r], pools[r], s.get("budget", s.get("capacity", 32)+1),
                               s.get("goal", 0), s.get("phase_cap", 0))
                          for r, s in specs.items() if r in pools]
-                picks = decide(trees, budget, policy)
+                picks, counts = prefix_decision(trees, budget, policy)
+                search.append(counts)
+                # Bound the independent exhaustive cross-check by 2^10 subsets.
+                if len(trees) <= 10 and counts["candidates"] <= 10:
+                    same(picks, decide(trees, budget, policy), "small-tree optimum")
                 records["select"].append((step, now, picks, budget-len(group)-len(picks)))
                 if x:
                     works.append((step, "X", now, now+x, group))
@@ -158,7 +227,7 @@ def reference(case, policy, budget, rate):
         raise ValueError("input-only derivation did not terminate")
     mean = sum(row["stop_us"] for row in rows.values()) / len(rows) if rows and covered else None
     return dict(drain_us=now, covered=covered, requests=rows, mean_completion_us=mean,
-                works=works, shapes=shapes, records=dict(records))
+                works=works, shapes=shapes, records=dict(records), search=search)
 
 
 def same(actual, expected, what):
@@ -169,6 +238,7 @@ def same(actual, expected, what):
 def check_stream(case, policy, budget, rate, stream):
     """Compare observed history only after computing the entire independent expectation."""
     ref = reference(case, policy, budget, rate)
+    ref["work_ids"] = check_work_ids(stream)
     events = defaultdict(list)
     for event in stream:
         events[event["event"]].append(event)

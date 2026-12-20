@@ -29,6 +29,10 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def work_id(value):
+    return type(value) is str and bool(value.strip())
+
+
 def expect(record, **fields):
     for k, v in fields.items():
         # Strictly distinguish JSON integers, booleans and floats, even inside snapshots.
@@ -82,6 +86,12 @@ def physical(events, settings):
         check(type(e["t_us"]) is int and e["t_us"] >= now, "clock")
         now = e["t_us"]
         key, stage, event = e["work_id"], e["stage"], e["event"]
+        # Check before hashing. 1 == True == 1.0 in a dict, and 1 and "1"
+        # become indistinguishable CSV keys. Never stringify or trim IDs.
+        if key is not None or event in PHASES or stage is not None:
+            check(work_id(key), f"seq {seq} invalid work_id")
+        check(isinstance(e["deps"], list) and all(map(work_id, e["deps"])),
+              f"seq {seq} invalid dependency")
         check(("execution" in e) == (shaped and stage == "V" and event == "start"),
               "unexpected or missing execution shape")
         check(("duration_us" in e) == (event == "start"), "unexpected or missing duration")
@@ -100,6 +110,7 @@ def physical(events, settings):
                       and set(e["deps"]) <= released, "duplicate, empty or premature work")
                 jobs[key] = []
             else:
+                check(key in jobs, f"seq {seq} unknown work_id")
                 first = jobs[key][0]
                 expect(e, **{k: first[k] for k in ("members", "step", "batch_id", "stage", "deps")})
             expect(e, resource=settings["resources"][stage])

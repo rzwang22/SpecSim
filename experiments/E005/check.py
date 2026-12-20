@@ -12,6 +12,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from specsim.experiment_config import load_cases
 from e005_gaps import check_gaps
 from e005_reference import EOS, Tree, decide, match, published
+from experiments.E006.work_ids import check_work_ids
 
 FILES = ("events.jsonl", "registrations.jsonl", "works.csv", "steps.csv",
          "requests.csv", "summary.csv", "candidates.csv", "allocations.csv")
@@ -94,15 +95,16 @@ def check(config, directory, manifest="manifest.json"):
     require(meta["input_sha256"] == sha256(raw).hexdigest(), "input digest")
     require(meta["sha256"] == {f: digest(directory / f) for f in FILES}, "stable file digest")
     expected = [(c, p) for c in cases for p in [*c["policies"], "ar"]]
-    with (directory / "events.jsonl").open() as f:
+    with (directory / "events.jsonl").open(encoding="utf-8") as f:
         events = [json.loads(line) for line in f]
     streams = [(name, list(group)) for name, group in groupby(events, lambda e: e["case_id"])]
-    with (directory / "requests.csv").open() as f:
+    with (directory / "requests.csv").open(encoding="utf-8", newline="") as f:
         requests = list(csv.DictReader(f))
     require([name for name, _ in streams] == [f"{c['id']}-{p}" for c, p in expected], "trial order")
     require(len(streams) == meta["trials"] and len(events) == meta["events"], "trace size")
     registrations, complete = [], {}
     for (name, stream), (case, policy) in zip(streams, expected, strict=True):
+        check_work_ids(stream)
         specs = case["requests"]
         rows = [r for r in requests if r["case_id"] == name]
         check_gaps(specs, stream, rows)
@@ -137,7 +139,7 @@ def check(config, directory, manifest="manifest.json"):
                 "root-to-leaf verification")
         require({r["request_id"]: (int(r["stop_us"]), r["output"], r["stop_reason"])
                  for r in rows} == stops, "request completion")
-    with (directory / "registrations.jsonl").open() as f:
+    with (directory / "registrations.jsonl").open(encoding="utf-8") as f:
         require(registrations == [json.loads(line) for line in f], "physical process registration")
     require(len(registrations) == meta["registrations"], "registration count")
     print(f"{len(streams)} trials, {len(events)} events, {len(registrations)} registrations verified")

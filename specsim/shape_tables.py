@@ -49,6 +49,10 @@ def trial(events):
 
 
 def tables(events):
+    """Priced ar_single or priced single with both batch_budget and policy.
+
+    Use batch_stats.replay for a static single batch with a shape tariff.
+    """
     seen = set()
     out = {k: [] for k in (*COLUMNS, "summary")}
     try:

@@ -32,8 +32,14 @@ def decode(*, mode, k, limit, target, drafts, case_id="decode", duration_us=None
 
 
 def write_csv(path, rows, fields):
+    # Teach the CSV encoder to quote both CR and LF. Keep the historical LF
+    # record terminator without normalizing any characters inside a field.
+    class Records:
+        def write(self, record):
+            return output.write(record.removesuffix("\r\n") + "\n")
+
     with path.open("w", newline="", encoding="utf-8") as output:
-        writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
+        writer = csv.DictWriter(Records(), fieldnames=fields, lineterminator="\r\n")
         writer.writeheader()
         writer.writerows(rows)
 
