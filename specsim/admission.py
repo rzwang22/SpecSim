@@ -36,7 +36,43 @@ def fill(view, cap):
     return Action(view.u, view.minimum)
 
 
-RULES = {"fill": fill}
+def cap(view, c):
+    if view.r > c:
+        raise ValueError("admission cap exceeded by survivors")
+    return Action(min(view.q, c-view.r), view.minimum)
+
+
+def root_quote(view, n):
+    if n == 0:
+        return dict(L=0, P=0, fallback=False, penalty_us=0, V_us=0, G=0)
+    prices = view.prices
+    v = prices.quote((1,)*n)
+    overhead = 0 if view.ar else prices.d + prices.x + prices.y
+    return dict(L=n, P=v.P, fallback=v.fallback, penalty_us=v.penalty_us,
+                V_us=v.duration_us, G=overhead + v.duration_us)
+
+
+def offers(view, lower):
+    records = []
+    for a in range(view.minimum, view.u + 1):
+        current = root_quote(view, view.r + a)
+        later = root_quote(view, view.u - a)
+        records.append(dict(a=a, eligible=a >= lower, current=current, later=later,
+                            J=current["G"] + later["G"]))
+    return tuple(records)
+
+
+def cheapest(view, lower):
+    rows = offers(view, lower)
+    choice = min((o["J"], -o["a"]) for o in rows if o["eligible"])
+    return Action(-choice[1], lower, tuple(sorted(rows, key=lambda row: row["a"])))
+
+
+def split(view, c):
+    return cheapest(view, view.minimum)
+
+
+RULES = {"fill": fill, "cap": cap, "split": split}
 
 
 def resolve(rule, m):

@@ -23,11 +23,15 @@ DETAIL = {
 START = {"D": "inputs", "X": "source payload", "V": "inputs rows execution", "Y": "source"}
 
 
-def check_fields(e, dynamic, online=False):
+def check_fields(e, dynamic, online=False, decisions=False):
     kind = e["event"]
-    allowed = ("duration_us " + START[e["stage"]]) if kind == "start" else DETAIL[kind]
+    if decisions and kind == "decision":
+        allowed = ("decision_id next_step rule cap slots_before queue r q u lower a admitted "
+                   "deferred prior counts offers")
+    else:
+        allowed = ("duration_us " + START[e["stage"]]) if kind == "start" else DETAIL[kind]
     if online and kind == "scenario":
-        allowed = "costs m mode protocol resources"
+        allowed = "costs m mode protocol resources" + (" admission" if decisions else "")
     if online and kind == "arrival":
         allowed += " rank"
     if dynamic and kind == "scenario":

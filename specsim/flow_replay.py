@@ -97,6 +97,7 @@ def independent_runs(records, members, zero, deferred):
 
 class OnlineAudit(Audit):
     online = True
+    protocol = "online-1"
 
     def __init__(self, events):
         self.at = events[0]
@@ -106,7 +107,7 @@ class OnlineAudit(Audit):
                 expect(e, work_id=None, stage=None, resource=None, batch_id=None, deps=[])
         super().__init__(events)
         header = events[0]
-        expect(header, protocol="online-1", resources=dict(D="draft", V="verify", X="link", Y="link"))
+        expect(header, protocol=self.protocol, resources=dict(D="draft", V="verify", X="link", Y="link"))
         check(
             isinstance(self.costs["V"], dict) and self.mode == ("single" if self.dynamic else "ar_single"),
             "online mode",
@@ -193,25 +194,29 @@ class OnlineAudit(Audit):
         self.at = after
         return super().call(side, stage, ready, deps, after=after, start=start)
 
+    def admission_count(self, now):
+        return min(len(self.waiting), self.slots["A"].count(None))
+
     def boundary(self, now):
         while True:
             while self.events and self.events[0]["event"] == "arrival" and self.events[0]["t_us"] <= now:
                 self.receive()
             if self.gaps:
                 return now
-            while self.waiting and None in self.slots["A"]:
-                self.admit("A", now)
+            if self.waiting or self.group("A"):
+                for _ in range(self.admission_count(now)):
+                    self.admit("A", now)
             if self.group("A") or self.events[0]["event"] != "arrival":
                 return now
             now = self.events[0]["t_us"]
 
 
-def audit(stream, observed):
+def audit(stream, observed, auditor=OnlineAudit):
     # The shared audit reports seq on field errors. Preserve its diagnostic
     # and add the current callback for missing records or a broken identity.
     cursor = None
     try:
-        cursor = OnlineAudit(stream)
+        cursor = auditor(stream)
         works, steps, requests, total = cursor.run()
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
         match = re.search(r"seq (\d+)", str(exc))
@@ -268,7 +273,7 @@ def prices(stream):
             )
 
 
-def tables(events):
+def tables(events, *, auditor=OnlineAudit):
     seen = set()
     result = {name: [] for name in TABLES}
     key = None
@@ -278,7 +283,7 @@ def tables(events):
             seen.add(key)
             stream = list(group)
             observed = {}
-            data = trial(stream, audit=lambda trace: audit(trace, observed))
+            data = trial(stream, audit=lambda trace: audit(trace, observed, auditor))
             # Exports follow actual slot order for simultaneous member rows.
             # Only project after the unmodified event sequence passed audit.
             slots = {q["request_id"]: q["slot"] for q in data["requests"]}

@@ -1,0 +1,15 @@
+PASSED tests/test_e009_b.py::test_control
+PASSED tests/test_e009_b.py::test_shape[bucket0-6-35]
+PASSED tests/test_e009_b.py::test_shape[bucket1-7-32]
+PASSED tests/test_e009_b.py::test_shape[bucket2-7-35]
+PASSED tests/test_e009_b.py::test_cap_total
+PASSED tests/test_e009_b.py::test_cap_alias
+PASSED tests/test_e009_b.py::test_linear[v0]
+PASSED tests/test_e009_b.py::test_linear[v1]
+PASSED tests/test_e009_b.py::test_ar_and_price_purity
+PASSED tests/test_e009_b.py::test_reject[a]
+PASSED tests/test_e009_b.py::test_reject[prior]
+PASSED tests/test_e009_b.py::test_reject[J]
+PASSED tests/test_e009_b.py::test_reject[rule]
+PASSED tests/test_e009_b.py::test_reject[remove]
+PASSED tests/test_e009_b.py::test_reject[repeat]
