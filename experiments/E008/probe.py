@@ -27,6 +27,12 @@ def a():
     yield from timeline(simulate(a1()["requests"], m=2, mode="ar_single", v={"kind": "fixed", "us": 5}))
 
 
+def b():
+    from experiments.E008.fixtures import barrier, gaps, sd
+    for case in (barrier(), gaps(True), gaps(False)):
+        yield from timeline(sd(case))
+
+
 if __name__ == "__main__":
     for item in globals()[sys.argv[1]]():
         print(json.dumps(item, sort_keys=True))

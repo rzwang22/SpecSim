@@ -25,3 +25,24 @@ def raw(*cases):
 
 def inputs(file="cases"):
     return json.loads(Path("experiments/E008", file+".json").read_bytes())["cases"]
+
+
+def barrier(t=10):
+    return simple([roots("R",0,"ab"), roots("S",t,"s"), roots("T",14,"t")], x=3, y=4)
+
+
+def gaps(draft):
+    t = 2 if draft else 14
+    r = roots("R", 0, "ab")
+    if draft:
+        r["drafts"] = {}
+    else:
+        r.update(private_target="a", drafts={"":["a"]}, scores={"":[["a",900]]})
+    return simple([r, roots("Q",0,"q"), roots("W",1,"w"), roots("T",t,"t"),
+                   roots("Z",t,""), roots("N",t+1,"n")], x=3, y=4, budgets=[3])
+
+
+def sd(case, **options):
+    from specsim.online import simulate
+    return simulate(case["requests"], m=case["m"], selector="efficiency", batch_budget=case["budgets"][0],
+                    x=case["x"], y=case["y"], v=dict(kind="fixed", us=5), **options)

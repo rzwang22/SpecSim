@@ -1,0 +1,3 @@
+FAILED tests/test_e008_barrier.py::test_actual_timeout_registration_on_both_sides_of_release
+FAILED tests/test_e008_barrier.py::test_gap_collects_boundary_but_no_future[True]
+FAILED tests/test_e008_barrier.py::test_gap_collects_boundary_but_no_future[False]
