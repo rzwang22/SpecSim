@@ -57,6 +57,10 @@ def enumerate_paths(case, budget, model):
             scores, gap = proposal(spec, root)
             if gap is not None:
                 raise ValueError("incomplete draft tape on counterfactual path")
+            capacity = spec.get("capacity", 32)
+            if len(scores) > capacity:
+                raise ValueError(f"history {ks} request {r!r} root {root!r} publishes "
+                                 f"{len(scores)} nodes above capacity {capacity}")
             trees.append(Tree(r, root, scores, spec.get("budget", spec.get("capacity", 32)+1), 0, 0))
         kept, quotes, chosen = choices(trees, limits, budget, rate, overhead)
         states.append(dict(history=ks, roots=roots, kept=[list(p) for p in kept],

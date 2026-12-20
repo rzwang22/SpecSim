@@ -1,0 +1,20 @@
+{"case": "main", "drain_us": 21, "fees": [7, 7, 7], "ks": [0, 0, 0], "local": false, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 21, "fees": [9, 7, 5], "ks": [1, 0, 0], "local": false, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 18, "fees": [11, 7], "ks": [2, 0], "local": false, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 18, "fees": [13, 5], "ks": [3, 0], "local": false, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 15, "fees": [15], "ks": [4], "local": true, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 21, "fees": [7, 7, 7], "ks": [0, 0, 0], "local": false, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 23, "fees": [11, 7, 5], "ks": [1, 0, 0], "local": false, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 18, "fees": [11, 7], "ks": [2, 0], "local": true, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 24, "fees": [19, 5], "ks": [3, 0], "local": false, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "main", "drain_us": 19, "fees": [19], "ks": [4], "local": false, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 21, "fees": [7, 7, 7], "ks": [0, 0, 0], "local": false, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 21, "fees": [9, 7, 5], "ks": [1, 0, 0], "local": false, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 18, "fees": [11, 7], "ks": [2, 0], "local": true, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 18, "fees": [13, 5], "ks": [3, 0], "local": false, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 15, "fees": [15], "ks": [4], "local": false, "model": "exact2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 21, "fees": [7, 7, 7], "ks": [0, 0, 0], "local": false, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 23, "fees": [11, 7, 5], "ks": [1, 0, 0], "local": false, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 18, "fees": [11, 7], "ks": [2, 0], "local": true, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 24, "fees": [19, 5], "ks": [3, 0], "local": false, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}
+{"case": "low", "drain_us": 19, "fees": [19], "ks": [4], "local": false, "model": "bucket2", "outputs": {"R": "abc", "S": "uvw"}}

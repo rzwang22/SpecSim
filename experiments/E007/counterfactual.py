@@ -9,7 +9,7 @@ from fractions import Fraction
 from experiments.E006.reference import EOS, Tree, cost, prefix_decision
 
 
-def menu(specs, roots, budget, model, overhead):
+def menu(specs, roots, budget, model, overhead, history=()):
     trees = []
     masses = {}
     for rid, root in roots.items():
@@ -17,6 +17,9 @@ def menu(specs, roots, budget, model, overhead):
         paths = s["drafts"].get(root)
         if paths is None:
             raise ValueError(f"incomplete draft tape for {rid!r} at {root!r}")
+        if len(paths) > s["capacity"]:
+            raise ValueError(f"history {history} request {rid!r} root {root!r} "
+                             f"node count {len(paths)} exceeds capacity {s['capacity']}")
         scores = dict(s["scores"].get(root, []))
         if (len(paths) != len(scores) or set(paths) != scores.keys()
                 or any(len(p) > min(s["limit"], len(root)+s["depth"]) for p in paths)):
@@ -82,7 +85,7 @@ def search(case, model, budget):
             continue
         if len(states) >= 10000:
             raise ValueError("more than 10000 nonterminal histories")
-        kept, quotes, choice = menu(specs, roots, budget, model, overhead)
+        kept, quotes, choice = menu(specs, roots, budget, model, overhead, history)
         states[history] = dict(history=list(history), roots=roots, kept=kept, quotes=quotes, chosen=choice)
         edges = set()
         for q in quotes:
