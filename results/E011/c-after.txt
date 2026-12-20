@@ -1,0 +1,13 @@
+PASSED tests/test_e011_c.py::test_gate
+PASSED tests/test_e011_c.py::test_counts
+PASSED tests/test_e011_c.py::test_joint
+PASSED tests/test_e011_c.py::test_shift[tree_rate]
+PASSED tests/test_e011_c.py::test_shift[tree_guard]
+PASSED tests/test_e011_c.py::test_shift[efficiency]
+PASSED tests/test_e011_c.py::test_branch[fork-abc-2000-abc]
+PASSED tests/test_e011_c.py::test_branch[sib-ax-1900-ab]
+PASSED tests/test_e011_c.py::test_branch[other-ax-1900-ax]
+PASSED tests/test_e011_c.py::test_spec[gain-2]
+PASSED tests/test_e011_c.py::test_spec[one-1]
+PASSED tests/test_e011_c.py::test_spec[none-0]
+PASSED tests/test_e011_c.py::test_mixed
