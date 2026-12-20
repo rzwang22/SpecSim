@@ -13,10 +13,11 @@ from .state import Request
 class Engine:
     def __init__(self, case_id, plan: Plan, latency, verifier, events, *,
                  policy=None, draft_provider=None, limit=None,
-                 audit=False, reverse=False, by_parent=False, pool=None, controller=None):
+                 audit=False, reverse=False, by_parent=False, pool=None, controller=None, notifications=None):
         if controller is not None and (policy is not None or plan.jobs or pool is not None or audit):
             raise ValueError("controller requires an empty dynamic plan")
         self.controller = controller
+        self.notifications = notifications
         self.env = simpy.Environment()
         self.case_id = case_id
         self.plan = plan
@@ -506,15 +507,34 @@ class Engine:
         self.initialize()
         self.resume()
         self.dispatch()
-        while self.occupied:
+        # External signals share the physical clock. Timeouts only deliver to
+        # this inbox. The callback cannot change a batch before settlement.
+        inbox = []
+        external = self.notifications is not None
+        pending = 0
+        if external:
+            signals, self.notifications = self.notifications, None
+            for at, rank, payload in reversed(signals) if self.reverse else signals:
+                pending += 1
+                self.env.timeout(at, (rank, payload)).callbacks.append(inbox.append)
+            del signals
+            if not pending:
+                self.controller.notify((), True)
+        while self.occupied or (pending and not self.stopped):
             if self.env.peek() == inf:
                 raise RuntimeError("active work without a completion event")
             self.env.step()
             # Include all process initializations, timeouts and returns at now.
             while self.env.peek() == self.env.now:
                 self.env.step()
-            if self.finished:
-                self.settle()
+            if self.finished or inbox:
+                if self.finished:
+                    self.settle()
+                if external and not self.stopped:
+                    pending -= len(inbox)
+                    messages = tuple(sorted((event.value for event in inbox), key=lambda v: v[0]))
+                    inbox.clear()
+                    self.controller.notify(messages, pending == 0)
                 self.dispatch()
         if (self.waiting or self.ready or self.joins or self.queued_inputs
                 or self.snapshots or self.queries

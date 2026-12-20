@@ -47,10 +47,13 @@ def name(value, at, seen):
     seen[value] = at
 
 
-def request(data, path, seen):
+def request(data, path, seen, *, online=False):
     defaults = dict(method="step", depth=1, capacity=32, budget=None, prompt="", goal=0,
                     phase_cap=0, drafts={}, scores={})
-    spec = fields(data, path, ("id", "limit", "private_target"), defaults)
+    required = ("id", "limit", "private_target") + (("arrival_us",) if online else ())
+    spec = fields(data, path, required, defaults)
+    if online:
+        integer(spec["arrival_us"], path+".arrival_us")
     name(spec["id"], path + ".id", seen)
     integer(spec["capacity"], path + ".capacity", 1)
     if "budget" not in data:
@@ -100,7 +103,7 @@ def models(data, path):
     return result
 
 
-def load_cases(raw, *, shaped=False, extra_policies=()):
+def load_cases(raw, *, shaped=False, extra_policies=(), online=False):
     cases = fields(decode(raw), "$", ("cases",), {})["cases"]
     require(isinstance(cases, list) and cases, "$.cases", "expected nonempty array")
     seen = {}
@@ -125,14 +128,14 @@ def load_cases(raw, *, shaped=False, extra_policies=()):
         members = case["requests"]
         require(isinstance(members, list), path + ".requests", "expected array")
         ids = {}
-        case["requests"] = [request(r, f"{path}.requests[{j}]", ids) for j, r in enumerate(members)]
+        case["requests"] = [request(r, f"{path}.requests[{j}]", ids, online=online) for j, r in enumerate(members)]
         n = min(case["m"], sum(r["limit"] > 0 for r in case["requests"]))
         if shaped:
             case["models"] = models(case["models"], path + ".models")
             budgets = case["budgets"]
             require(isinstance(budgets, list) and budgets, path + ".budgets", "expected nonempty array")
             for j, b in enumerate(budgets):
-                integer(b, f"{path}.budgets[{j}]", n)
+                integer(b, f"{path}.budgets[{j}]", case["m"] if online else n)
                 require(b not in budgets[:j], f"{path}.budgets[{j}]", "duplicate budget")
         else:
             integer(case["batch_budget"], path + ".batch_budget", n)

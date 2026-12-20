@@ -268,6 +268,9 @@ class BatchController:
             self.finish()
             return
         deps = (self.return_id, self.parallel_id) if self.parallel else (self.return_id,)
+        self.refill(deps)
+
+    def refill(self, deps):
         old = self.target
         if self.group(self.other):
             self.target = self.other
