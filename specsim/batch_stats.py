@@ -315,8 +315,10 @@ class Audit:
                           batch_budget=self.budget)
         check(self.nodes.keys() == set(group), "incomplete or stale candidate publication")
         fields, selected = rebuild_selection(event["picks"], source, self.policy, self.budget,
-                                             self.nodes, self.params, self.requests, self.ordinal)
+                                             self.nodes, self.params, self.requests, self.ordinal,
+                                             self.costs)
         expect(event, **fields)
+        check(("analysis" in event) == ("analysis" in fields), "unexpected policy evidence")
         self.nodes.clear()
         return event, selected
 

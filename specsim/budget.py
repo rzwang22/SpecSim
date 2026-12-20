@@ -1,4 +1,4 @@
-"""Public selection contract. No models, tapes, costs or event engine."""
+"""Public selection contract. Only prepared options and opt-in public prices."""
 from collections import Counter
 from copy import deepcopy
 from dataclasses import asdict, dataclass
@@ -6,6 +6,7 @@ from itertools import islice
 import json
 
 from .policy import Node
+from .pricing import Priced, Prices
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,10 +66,16 @@ def bind_scores(root, nodes, pairs):
     return scores
 
 
-def decide(view, selector):
+def decide(view, selector, costs=None):
     """Isolate the live pool and validate even lazy callbacks before any transfer."""
     public = deepcopy(view)
-    result = selector(public)
+    details = {}
+    if isinstance(selector, Priced):
+        prices = Prices.from_costs(costs)
+        snapshot = json.dumps(asdict(prices))
+        result, details["analysis"] = selector.plan(public, prices)
+    else:
+        result = selector(public)
     try:
         sequence = iter(result)
     except TypeError as exc:
@@ -77,7 +84,9 @@ def decide(view, selector):
     picks = tuple(islice(sequence, 1 + sum(len(o.options) for o in view.offers)))
     if json.dumps(asdict(public)) != json.dumps(asdict(view)):
         raise ValueError("selector modified the published snapshot")
-    return freeze(public, picks)
+    if details and json.dumps(asdict(prices)) != snapshot:
+        raise ValueError("selector modified public prices")
+    return freeze(public, picks) | details
 
 
 def freeze(view, decision):

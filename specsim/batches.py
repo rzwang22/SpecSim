@@ -148,7 +148,7 @@ class BatchController:
         if self.selector is not None:
             offers = (self.members[r].offer() for r in self.group(self.target))
             view = View(self.batch_budget, tuple(sorted(offers, key=lambda o: o.arrival)))
-            decision = decide(view, self.selector)
+            decision = decide(view, self.selector, self.costs)
             for row in decision["allocations"]:
                 self.members[row["request_id"]].bind(row["selected"])
             self.emit("select", policy=self.policy, producer=self.ready[self.target], **decision)

@@ -4,8 +4,8 @@
 def known_policy(name):
     if name == "custom":
         return True
-    from .policies import AUDITS
-    return name in AUDITS
+    from .policies import AUDITS, PRICED_AUDITS
+    return name in AUDITS or name in PRICED_AUDITS
 
 
 def check_scores(root, nodes):
@@ -22,7 +22,7 @@ def check_scores(root, nodes):
         previous = path
 
 
-def rebuild_selection(picks, producer, policy, budget, nodes, params, requests, ordinal):
+def rebuild_selection(picks, producer, policy, budget, nodes, params, requests, ordinal, costs):
     """Reconstruct all redundant decision fields from publication and pick identities.
 
     Only the ordered (request_id, node_id, phase) triples are choices. The caller
@@ -67,9 +67,12 @@ def rebuild_selection(picks, producer, policy, budget, nodes, params, requests, 
                             node_id=node["node_id"], path=path, score=score, phase=phase))
 
     records = list(allocations.values())
-    if policy != "custom":
-        from .policies import AUDITS
+    from .policies import AUDITS, PRICED_AUDITS
+    details = {}
+    if policy in PRICED_AUDITS:
+        details["analysis"] = PRICED_AUDITS[policy](records, nodes, budget, rebuilt, params, costs)
+    elif policy != "custom":
         AUDITS[policy](records, nodes, budget, rebuilt)
     rows = sum(r["rows"] for r in records)
     return dict(picks=rebuilt, allocations=records, rows=rows, idle=budget - rows,
-                score=sum(r["score"] for r in records)), selected
+                score=sum(r["score"] for r in records), **details), selected
