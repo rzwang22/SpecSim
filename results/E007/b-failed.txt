@@ -1,0 +1,17 @@
+FAILED tests/test_e007_rule.py::test_hand_comparisons[main-exact2-times0-ks0-15-15]
+FAILED tests/test_e007_rule.py::test_hand_comparisons[main-bucket2-times1-ks1-18-19]
+FAILED tests/test_e007_rule.py::test_hand_comparisons[main-six-times2-ks2-15-15]
+FAILED tests/test_e007_rule.py::test_hand_comparisons[main-max4-times3-ks3-18-18]
+FAILED tests/test_e007_rule.py::test_hand_comparisons[main-fixed-times4-ks4-7-7]
+FAILED tests/test_e007_rule.py::test_hand_comparisons[low-exact2-times5-ks5-18-15]
+FAILED tests/test_e007_rule.py::test_private_counterfactual[exact2-15-20]
+FAILED tests/test_e007_rule.py::test_private_counterfactual[bucket2-11-18]
+FAILED tests/test_e007_rule.py::test_rich_changes_root_and_k
+FAILED tests/test_e007_rule.py::test_tie_by_cost[399-0]
+FAILED tests/test_e007_rule.py::test_tie_by_cost[400-0]
+FAILED tests/test_e007_rule.py::test_tie_by_cost[401-1]
+FAILED tests/test_e007_rule.py::test_eos_has_no_increment[fixed-2]
+FAILED tests/test_e007_rule.py::test_eos_has_no_increment[bucket2-0]
+FAILED tests/test_e007_rule.py::test_no_monotone_assumption_and_large_integers
+FAILED tests/test_e007_rule.py::test_root_only_and_fallback
+FAILED tests/test_e007_rule.py::test_matrix
