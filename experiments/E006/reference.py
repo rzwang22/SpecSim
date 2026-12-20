@@ -308,7 +308,26 @@ def check_stream(case, policy, budget, rate, stream, *, prefix_rule=None, online
         "gap": lambda e: (e["t_us"], e["request_id"], e["reason"], e["confirmed"], e["offset"]),
     }
     for kind, project in projections.items():
-        same([project(e) for e in events[kind]], ref["records"].get(kind, []), kind)
+        wanted = ref["records"].get(kind, [])
+        if online and kind not in ("admit", "select", "sync"):
+            # Independent members can interleave. Bind every record to the
+            # request and compare that request's full sequence, including time.
+            observed, expected = defaultdict(list), defaultdict(list)
+            for row in wanted:
+                expected[row[2 if kind == "draft_read" else 1]].append(row)
+            for e in events[kind]:
+                rid = e["request_id"]
+                n = len(observed[rid])
+                values = project(e)
+                if n >= len(expected[rid]) or json.dumps(values, sort_keys=True) != json.dumps(expected[rid][n], sort_keys=True):
+                    raise ValueError(f"seq {e['seq']} step {e['step']} request {rid!r} "
+                                     f"work {e['work_id']!r} unexpected {kind} record {n}")
+                observed[rid].append(values)
+            for rid, records in expected.items():
+                if len(records) != len(observed[rid]):
+                    raise ValueError(f"request {rid!r} missing {kind} record {len(observed[rid])}")
+        else:
+            same([project(e) for e in events[kind]], wanted, kind)
     same(sorted((e["request_id"], e["t_us"], e["reason"], e["prefix"]) for e in events["stop"]),
          sorted((rid, r["stop_us"], r["stop_reason"], r["output"])
                 for rid, r in ref["requests"].items()), "request completion")

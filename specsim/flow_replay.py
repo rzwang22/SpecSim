@@ -1,5 +1,6 @@
 """Online protocol audit, using only event records, not schedules or simulator state."""
 
+from collections import deque
 from itertools import groupby
 import re
 
@@ -33,6 +34,55 @@ TABLES = dict(
 )
 
 
+def independent_runs(records, members, zero, deferred):
+    """Read one uninterrupted block at a time, never crossing a barrier.
+
+    The shared batch audit expects slot order. Preserve every per-request
+    subsequence and original seq. Admit, dispatch, sync and end stay in place.
+    """
+
+    def block(e):
+        kind = e["event"]
+        rid = e["request_id"]
+        if kind in ("arrival", "enqueue") or kind == "stop" and rid in zero:
+            category = "notifications"
+        elif kind in ("draft_read", "pending") or kind == "gap" and e["stage"] == "D":
+            category = "draft"
+        elif kind in ("target_read", "verdict", "gap"):
+            category = "read"
+        elif kind in ("accept", "commit", "retire", "stop", "recycle") and (e["step"], rid) not in deferred:
+            category = "settle"
+        else:
+            category = None
+        return e["t_us"], e["step"], category
+
+    for (_, step, category), batch in groupby(records, key=block):
+        if category is None:
+            yield from batch
+            continue
+        parts = {}
+        arrivals, queued = [], []
+        for e in batch:
+            rid = e["request_id"]
+            parts.setdefault(rid, []).append(e)
+            if category == "notifications":
+                if e["event"] == "arrival":
+                    arrivals.append(rid)
+                else:
+                    check(rid in arrivals, f"seq {e['seq']} notice before arrival")
+                    if e["event"] == "enqueue":
+                        queued.append(rid)
+        if category == "notifications":
+            check(queued == [r for r in arrivals if r not in zero], f"seq {e['seq']} FIFO enqueue")
+            check(len(set(arrivals)) == len(arrivals), f"seq {e['seq']} duplicate arrival")
+            order = arrivals
+        else:
+            order = members[step]
+        for rid in order:
+            yield from parts.pop(rid, [])
+        check(not parts, f"seq {e['seq']} event outside active batch")
+
+
 class OnlineAudit(Audit):
     online = True
 
@@ -51,6 +101,28 @@ class OnlineAudit(Audit):
         )
         if self.dynamic:
             check(self.budget >= header["m"] and self.policy != "custom", "online budget or policy")
+        # The order of physical counter updates is observable, independently
+        # of the slot-order traversal used below for the logical evidence.
+        balance = 0
+        self.recycled, self.settled = {}, {}
+        members, zero, deferred = {}, set(), set()
+        for e in events:
+            kind, rid = e["event"], e["request_id"]
+            if kind == "start":
+                members[e["step"]] = e["members"]
+            elif kind == "arrival" and not e["limit"]:
+                zero.add(rid)
+            elif kind == "stop" and e["reason"] in ("draft_uncovered", "scenario_uncovered"):
+                deferred.add((e["step"], rid))
+            elif kind in ("admit", "recycle"):
+                balance += 1 if kind == "recycle" else -1
+                expect(e, balance=balance)
+                if kind == "recycle":
+                    self.recycled[e["seq"]] = balance
+            elif kind == "verdict" or kind == "gap" and e["stage"] == "V":
+                self.settled[e["step"]] = e
+        self.events = deque(independent_runs(self.events, members, zero, deferred))
+        self.drafts = deque(independent_runs(self.drafts, members, zero, deferred))
         self.release = {c.end: c.release["seq"] for c in self.calls}
         for e in events:
             if e["event"] == "arrival":
@@ -98,9 +170,14 @@ class OnlineAudit(Audit):
         if not queue or (draft and queue[0]["work_id"] != call.key):
             raise ValueError(f"missing {kind} for {call.key if call else 'logical event'}")
         self.at = queue[0]
+        if kind == "recycle" and self.at["event"] == kind:
+            fields["balance"] = self.recycled[self.at["seq"]]
         return super().take(kind, time, call, **fields)
 
     def call(self, side, stage, ready, deps, *, after, start=None):
+        if stage == "Y":
+            # Last in real sequence, which may not be the final physical slot.
+            after = self.settled[self.number]
         self.at = after
         return super().call(side, stage, ready, deps, after=after, start=start)
 
@@ -190,6 +267,11 @@ def tables(events):
             stream = list(group)
             observed = {}
             data = trial(stream, audit=lambda trace: audit(trace, observed))
+            # Exports follow actual slot order for simultaneous member rows.
+            # Only project after the unmodified event sequence passed audit.
+            slots = {q["request_id"]: q["slot"] for q in data["requests"]}
+            observed["tokens"].sort(key=lambda q: (q["t_us"], slots[q["request_id"]]))
+            data["candidates"].sort(key=lambda q: (q["step"], slots[q["request_id"]]))
             (total,) = data["summary"]
             total["mean_completion_us"] = total["e2e_us_mean"] if total["covered"] else None
             data.update(

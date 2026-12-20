@@ -123,6 +123,10 @@ def decisions(rows, events, specs, group, round_ids, step, picks, verdicts, now)
         pools[r] = {n["path"]: n for n in e["nodes"]}
         if list(pools[r]) != sorted(pools[r]) or len(pools[r]) != len(e["nodes"]):
             raise ValueError("unordered or duplicate published paths")
+    if "arrival_us" in specs[group[0]]:
+        # Physical inputs stay in slot order even when D callbacks interleave.
+        by_request = {s["request_id"]: s for s in snapshots}
+        snapshots = [by_request[r] for r in group]
     expect(draft, inputs=snapshots)
     rank = {(r, p): (i, phase) for i, (r, p, phase) in enumerate(picks, 1)}
     retired = {(e["request_id"], e["path"]): e for e in events["retire"]}
