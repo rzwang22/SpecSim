@@ -250,6 +250,8 @@ def prices(stream):
         if e["event"] != "select" or "analysis" not in e:
             continue
         decision = e["analysis"]
+        if "choices" in decision:  # Joint subtrees have their own ledger.
+            continue
         v = starts[e["step"]]
         for q in decision["quotes"]:
             chosen = decision["chosen"] == q["k"]

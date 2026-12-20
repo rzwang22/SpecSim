@@ -37,7 +37,7 @@ INDEX.update(
 )
 
 
-def inputs(raw):
+def inputs(raw, *, selectors=()):
     doc = fields(decode(raw), "$", ("version", "cases"), {})
     require(type(doc["version"]) is int and doc["version"] == 3, "version", "expected integer 3")
     require(isinstance(doc["cases"], list), "cases", "expected list")
@@ -50,7 +50,7 @@ def inputs(raw):
         )
         controls.append({k: v for k, v in c.items() if k not in ("objectives", "rules", "study")})
     clean = load_cases(
-        json.dumps(dict(cases=controls)), online=True, shaped=True, extra_policies=("trim", "efficiency")
+        json.dumps(dict(cases=controls)), online=True, shaped=True, extra_policies=("trim", "efficiency", *selectors)
     )
     seen, items = set(), []
     for case, src in zip(clean, doc["cases"]):

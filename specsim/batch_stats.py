@@ -151,6 +151,7 @@ def physical(events, settings, online=False):
 
 class Audit:
     online = False
+    supports_policy = staticmethod(known_policy)
 
     def __init__(self, events):
         settings = events[0]
@@ -167,7 +168,7 @@ class Audit:
             self.budget = settings["batch_budget"]
             self.policy = settings["policy"]
             check(self.mode == "single" and type(self.budget) is int and self.budget >= 0
-                  and isinstance(self.policy, str) and known_policy(self.policy),
+                  and isinstance(self.policy, str) and self.supports_policy(self.policy),
                   "invalid selection settings")
             self.nodes = {}
         self.costs = settings["costs"]

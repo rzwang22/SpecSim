@@ -260,7 +260,8 @@ def inspect(key, case, model, policy, budget, stream, *, admission=None):
     rate = {k: v for k, v in model.items() if k != "id"}
     rule = partial(alternatives, policy) if policy in ("trim", "efficiency") else None
     validate(stream, policy == "ar_single")
-    ref = check_stream(case, policy, budget, rate, stream, prefix_rule=rule, online=True,
+    selection = rule or getattr(admission, 'forest_rule', None)
+    ref = check_stream(case, policy, budget, rate, stream, prefix_rule=selection, online=True,
                        admission=admission)
     if admission is not None:
         # Online-2 validates the new header and decisions separately. Keep the
