@@ -2,6 +2,31 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E007 公开成本与主动少选
+
+[任务书](docs/tasks/SpecSim-E007.md) · [事前手算与设计](docs/design/E007.md) · [实验矩阵](experiments/E007/cases.json) · [报告](reports/E007.md) · [逐组配对](results/E007/contrasts.csv) · [全部证据](results/E007/)
+
+两请求、同一 B=6。按桶时效率策略只选两个非根，18 µs 排空，裁剪控制 19 µs，同批 AR 15 µs。精确行下仅降低末级分数，仍然全中，少选让排空从 15 增至 18 µs。分数、单轮进度及全程时间分开报告。
+
+从完整仓库检出或解压审查包根目录执行 `bash experiments/E007/reproduce.sh`。该入口同时复核所有历史实验、隔离的预期失败和当前版本。需 Bash、python3、uv、Python 3.12.13、shasum，首次安装需网络或相应缓存。有缓存时可设 `UV_OFFLINE=1`。单次验证使用未占用的输出目录。
+
+```bash
+uv venv --python 3.12.13 .venv-e007
+source .venv-e007/bin/activate
+uv pip install --require-hashes -r requirements.lock
+uv pip install --no-deps --no-build-isolation -e .
+python -m pytest -q -W error
+python -m specsim.e007 --config experiments/E007/cases.json --output-dir runs/trial007
+python -m specsim.e007 --events runs/trial007/events.jsonl --output-dir runs/replay007
+for f in runs/replay007/*.csv; do cmp "$f" "runs/trial007/$(basename "$f")"; done
+python -S experiments/E007/check.py runs/trial007
+python -S experiments/E007/contrast.py runs/trial007
+python -S experiments/E007/hindsight.py > runs/trial007/hindsight.jsonl
+(cd results/E007 && shasum -a 256 -c stable.sha256)
+```
+
+`specsim.e007` 接受 E006 形状控制及 trim、efficiency。离线配对工具面向本轮五策略矩阵。仅有形状费率的静态 single 可用 `batch_stats.replay` 四表。专用形状六表要求 ar_single 或带 batch_budget、policy 的动态 single。旧实验的完整复跑脚本按其当时的版本检查历史目录，如在当前版本复核请使用上述 E007 总入口。
+
 ## E006 同批 AR、形状相关时延与桶填充
 
 [任务书](docs/tasks/SpecSim-E006.md) · [事前手算与设计](docs/design/E006.md) · [配置](experiments/E006/cases.json) · [报告](reports/E006.md) · [事件与统计](results/E006/)
