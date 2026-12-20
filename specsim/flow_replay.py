@@ -1,6 +1,7 @@
 """Online protocol audit, using only event records, not schedules or simulator state."""
 
 from itertools import groupby
+import re
 
 from .batch_stats import Audit, check, expect, REQUEST_FIELDS
 from .flow_metrics import INTERVAL, LATENCIES, REQUEST_EXTRA, TOKEN, measure
@@ -36,6 +37,11 @@ class OnlineAudit(Audit):
     online = True
 
     def __init__(self, events):
+        self.at = events[0]
+        for e in events:
+            self.at = e
+            if e["event"] in {"arrival", "enqueue", "stop", "recycle", "admit"}:
+                expect(e, work_id=None, stage=None, resource=None, batch_id=None, deps=[])
         super().__init__(events)
         header = events[0]
         expect(header, protocol="online-1", resources=dict(D="draft", V="verify", X="link", Y="link"))
@@ -51,7 +57,7 @@ class OnlineAudit(Audit):
                 check(e["seq"] > self.release.get(e["t_us"], 0), "arrival before same-tick release")
 
     def receive(self):
-        event = self.events[0]
+        event = self.at = self.events[0]
         rid, t = event["request_id"], event["t_us"]
         check(isinstance(rid, str) and rid.strip() and rid not in self.params, "duplicate or invalid arrival")
         a = super().take("arrival", t, request_id=rid, rank=len(self.params))
@@ -87,7 +93,16 @@ class OnlineAudit(Audit):
             )
         ):
             self.receive()
+        draft = call and call.start["stage"] == "D"
+        queue = self.drafts if draft else self.events
+        if not queue or (draft and queue[0]["work_id"] != call.key):
+            raise ValueError(f"missing {kind} for {call.key if call else 'logical event'}")
+        self.at = queue[0]
         return super().take(kind, time, call, **fields)
+
+    def call(self, side, stage, ready, deps, *, after, start=None):
+        self.at = after
+        return super().call(side, stage, ready, deps, after=after, start=start)
 
     def boundary(self, now):
         while True:
@@ -103,7 +118,27 @@ class OnlineAudit(Audit):
 
 
 def audit(stream, observed):
-    works, steps, requests, total = OnlineAudit(stream).run()
+    # The shared audit reports seq on field errors. Preserve its diagnostic
+    # and add the current callback for missing records or a broken identity.
+    cursor = None
+    try:
+        cursor = OnlineAudit(stream)
+        works, steps, requests, total = cursor.run()
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+        match = re.search(r"seq (\d+)", str(exc))
+        row = cursor.at if cursor else stream[0]
+        if match and 1 <= int(match[1]) <= len(stream):
+            row = stream[int(match[1]) - 1]
+        elif cursor and cursor.drafts and str(exc).endswith("residual work"):
+            row = cursor.drafts[0]
+        if isinstance(exc, KeyError) and cursor and cursor.events:
+            row = cursor.events[0]
+        owner = row.get("work_id") or row.get("producer") or row.get("source") or row.get("verification")
+        detail = f"missing field or identity {exc}" if isinstance(exc, KeyError) else str(exc)
+        raise ValueError(
+            f"seq {row.get('seq')} step {row.get('step')} request {row.get('request_id')!r} "
+            f"work {owner!r} {row.get('event')} {detail}"
+        ) from exc
     measured = measure(stream)
     observed.update(measured)
     for row in requests:

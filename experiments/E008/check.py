@@ -6,6 +6,7 @@ from hashlib import sha256
 from itertools import groupby, zip_longest
 from pathlib import Path
 import sys
+import re
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -139,7 +140,27 @@ def check(config, directory):
                         TypeError,
                         AttributeError,
                     ) as exc:
-                        raise ValueError(f"events.jsonl {key} {exc}") from exc
+                        # Enrich the shared ledger's field/seq errors with the trial identity.
+                        reason = str(exc)
+                        if " request " not in reason or "seq" not in reason:
+                            pos = re.search(r"seq[ =](\d+)", reason)
+                            row = (
+                                stream[int(pos[1]) - 1]
+                                if pos and 1 <= int(pos[1]) <= len(stream)
+                                else stream[0]
+                            )
+                            work = (
+                                row.get("work_id")
+                                or row.get("producer")
+                                or row.get("source")
+                                or row.get("verification")
+                            )
+                            reason = (
+                                f"seq {row.get('seq')} step {row.get('step')} "
+                                f"request {row.get('request_id')!r} work {work!r} "
+                                f"{row.get('event')} invalid input evidence {reason}"
+                            )
+                        raise ValueError(f"events.jsonl {key} {reason}") from exc
                     reg.extend(jobs)
                     arrival.append(observed)
         if next(groups, None):

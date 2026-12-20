@@ -5,6 +5,7 @@ from functools import partial
 from itertools import pairwise
 
 from experiments.E008.events import verify_events
+from experiments.E008.causality import validate
 from experiments.E006.ledger import expected_ledger, expect
 from experiments.E006.reference import check_stream, same
 from experiments.E007.check import alternatives
@@ -258,6 +259,7 @@ def inspect(key, case, model, policy, budget, stream):
     case = dict(case, requests=ordered)
     rate = {k: v for k, v in model.items() if k != "id"}
     rule = partial(alternatives, policy) if policy in ("trim", "efficiency") else None
+    validate(stream, policy == "ar_single")
     ref = check_stream(case, policy, budget, rate, stream, prefix_rule=rule, online=True)
     rows = expected_ledger(key, ref, rate, case, policy, budget, stream)
     chronology(key, case, ref, rows, stream, policy)
