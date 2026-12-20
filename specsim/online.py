@@ -27,6 +27,7 @@ class Online(BatchController):
         )
         self.boundary = ()
         self.closing = False
+        self.service = {}
 
     def refill(self, deps):
         # Engine will deliver all other signals at this same virtual instant.
@@ -47,6 +48,8 @@ class Online(BatchController):
             self.members[rid] = member
             self.engine.requests[rid] = Request(rid)
             public = spec.get("service", {}) if self.protocol == "online-3" else {}
+            if public:
+                self.service[rid] = dict(rank=rank, s=self.engine.env.now, **public)
             self.emit("arrival", request_id=rid, rank=rank, **member.pool.settings, **public)
             if member.limit:
                 self.waiting.append(rid)
@@ -61,9 +64,18 @@ class Online(BatchController):
         if self.waiting or self.group("A"):
             count = min(len(self.waiting), self.slots["A"].count(None))
             if self.admission:
+                participants = None
+                if self.protocol == "online-3":
+                    from .admission import Participant
+                    group = [r for r in self.slots["A"] if r is not None]
+                    eligible = list(self.waiting)[:len(self.slots["A"])-len(group)]
+                    participants = tuple(
+                        Participant(c=len(self.engine.requests[r].prefix), **self.service[r])
+                        for r in group + eligible
+                    )
                 decision = self.admission.decide(
                     self.engine.env.now, list(self.slots["A"]), list(self.waiting),
-                    self.step + 1, self.ar, self.costs,
+                    self.step + 1, self.ar, self.costs, participants,
                 )
                 self.emit("decision", **decision)
                 count = decision["a"]
@@ -135,7 +147,7 @@ def simulate(
         rate,
     )
     from .admission import Admission
-    ctl.admission = None if admission is None else Admission(admission, m)
+    ctl.admission = None if admission is None else Admission(admission, m, deadlines is not None)
     ctl.protocol = "online-2" if ctl.admission else "online-1"
     if deadlines is not None:
         from .service import validate

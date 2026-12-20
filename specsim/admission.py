@@ -77,10 +77,53 @@ def split_guard(view, c):
     return cheapest(view, max(view.minimum, position))
 
 
+@dataclass(frozen=True, slots=True)
+class Participant:
+    rank: int
+    s: int
+    c: int
+    first_budget_us: int
+    period_us: int
+
+
+@dataclass(frozen=True, slots=True)
+class TimedSnapshot(Snapshot):
+    participants: tuple[Participant, ...]
+
+
+def ranked(view, *, first_only):
+    rows = sorted(offers(view, view.minimum), key=lambda row: row["a"])
+    for row in rows:
+        a = row["a"]
+        current = view.time + row["current"]["G"]
+        horizon = current + row["later"]["G"]
+        people = []
+        for i, p in enumerate(view.participants):
+            due = p.s + p.first_budget_us + p.c * p.period_us
+            predicted = current if i < view.r + a else horizon
+            people.append(dict(rank=p.rank, j=p.c+1, deadline_us=due, predicted_us=predicted,
+                               late_us=max(0, predicted-due), scored=not first_only or not p.c))
+        late = [p["late_us"] for p in people if p["scored"] and p["late_us"]]
+        row.update(C=current, H=horizon, people=people,
+                   score=[len(late), sum(late), horizon-view.time, -a])
+    return Action(min(rows, key=lambda row: row["score"])["a"], view.minimum, tuple(rows))
+
+
+def deadline(view, cap):
+    return ranked(view, first_only=False)
+
+
+def first_only(view, cap):
+    return ranked(view, first_only=True)
+
+
+TIMED = {"first_only": first_only, "deadline": deadline}
 RULES = {"fill": fill, "cap": cap, "split": split, "split_guard": split_guard}
 
 
-def resolve(rule, m):
+def resolve(rule, m, timed=False):
+    if timed and isinstance(rule, str) and rule in TIMED:
+        return rule, None, TIMED[rule]
     if callable(rule):  # injection for real-work probes, unavailable from JSON
         return "forced", None, rule
     if isinstance(rule, dict) and set(rule) == {"cap"}:
@@ -97,17 +140,18 @@ def resolve(rule, m):
 
 
 class Admission:
-    def __init__(self, rule, m):
-        name, self.cap, self.fn = resolve(rule, m)
+    def __init__(self, rule, m, timed=False):
+        name, self.cap, self.fn = resolve(rule, m, timed)
         self.identity = dict(rule=name, cap=self.cap)
         self.injected = callable(rule)
         self.counts = Counter()
 
-    def decide(self, now, slots, waiting, step, ar, costs):
+    def decide(self, now, slots, waiting, step, ar, costs, participants=None):
         r = len(slots) - slots.count(None)
         head = waiting[:len(slots)-r]
         prior = tuple(self.counts[rid] for rid in head)
-        view = Snapshot(now, len(slots), r, len(waiting), prior, ar, Prices.from_costs(costs))
+        args = now, len(slots), r, len(waiting), prior, ar, Prices.from_costs(costs)
+        view = Snapshot(*args) if participants is None else TimedSnapshot(*args, participants)
         result = Action(self.fn(view), view.minimum) if self.injected else self.fn(view, self.cap)
         if (not isinstance(result, Action) or type(result.a) is not int or type(result.lower) is not int
                 or not view.minimum <= result.lower <= result.a <= view.u):

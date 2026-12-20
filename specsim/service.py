@@ -89,3 +89,39 @@ def observe(log, budgets=None):
         summary[metric+"_passed"] = sum(values) if valid else None
         summary[metric+"_rate"] = sum(values)/len(values) if valid and values else None
     return dict(slo_tokens=tokens, slo_requests=requests, slo=[summary])
+
+
+FORECAST = ("case_id decision_id t_us a chosen C H score request_id rank j deadline_us "
+            "scored predicted_us late_us actual_us error_us outcome")
+
+
+def forecasts(log):
+    import json
+    who, delivered = {}, defaultdict(list)
+    for e in log:
+        if e["event"] == "arrival":
+            who[e["rank"]] = e["request_id"]
+        if e["event"] == "commit":
+            delivered[e["request_id"]].extend([e["t_us"]] * len(e["tokens"]))
+    for d in log:
+        if d["event"] != "decision":
+            continue
+        for q in d["offers"]:
+            for p in q.get("people", ()):
+                r = who[p["rank"]]
+                chosen = d["a"] == q["a"]
+                actual = error = outcome = None
+                if chosen:
+                    if p["j"] > len(delivered[r]):
+                        outcome = "censored"
+                    else:
+                        actual = delivered[r][p["j"]-1]
+                        error = actual - p["predicted_us"]
+                        if actual > p["deadline_us"]:
+                            outcome = "late" if p["late_us"] else "false_on_time"
+                        else:
+                            outcome = "false_late" if p["late_us"] else "on_time"
+                yield dict(case_id=d["case_id"], decision_id=d["decision_id"], t_us=d["t_us"],
+                           a=q["a"], chosen=chosen, C=q["C"], H=q["H"],
+                           score=json.dumps(q["score"], separators=(",", ":")), request_id=r,
+                           **p, actual_us=actual, error_us=error, outcome=outcome)
