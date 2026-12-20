@@ -1,0 +1,10 @@
+wave-5-8-12-base-efficiency-B9@split
+actions [5, 1, 8] accepted
+actions [1, 4, 8] accepted
+events 171 accepted
+registrations 5 accepted
+m 8 accepted
+B 8 accepted
+cap 2 accepted
+path [5, 1, 8] rejected inconsistent global bound
+gap_us 1 rejected inconsistent global bound
