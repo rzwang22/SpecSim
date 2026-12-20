@@ -1,0 +1,17 @@
+PASSED tests/test_e010_b.py::test_choice[True-False-split-expected6]
+PASSED tests/test_e010_b.py::test_choice[False-False-split-expected7]
+FAILED tests/test_e010_b.py::test_choice[False-False-deadline-expected0]
+FAILED tests/test_e010_b.py::test_choice[False-False-first_only-expected1]
+FAILED tests/test_e010_b.py::test_choice[False-True-deadline-expected2]
+FAILED tests/test_e010_b.py::test_choice[False-True-first_only-expected3]
+FAILED tests/test_e010_b.py::test_choice[True-False-deadline-expected4]
+FAILED tests/test_e010_b.py::test_choice[True-False-first_only-expected5]
+FAILED tests/test_e010_b.py::test_multiple
+FAILED tests/test_e010_b.py::test_frozen_and_pure
+FAILED tests/test_e010_b.py::test_isolation[future]
+FAILED tests/test_e010_b.py::test_isolation[deadline]
+FAILED tests/test_e010_b.py::test_isolation[closed]
+FAILED tests/test_e010_b.py::test_isolation[draft]
+FAILED tests/test_e010_b.py::test_isolation[target]
+FAILED tests/test_e010_b.py::test_prediction_link
+FAILED tests/test_e010_b.py::test_cutoff
