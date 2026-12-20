@@ -18,7 +18,7 @@ class Online(BatchController):
             config["admission"] = self.admission.identity
         self.emit(
             "scenario",
-            protocol="online-2" if self.admission else "online-1",
+            protocol=self.protocol,
             mode=self.mode,
             m=self.m,
             costs=self.costs,
@@ -46,7 +46,8 @@ class Online(BatchController):
             rid = member.rid
             self.members[rid] = member
             self.engine.requests[rid] = Request(rid)
-            self.emit("arrival", request_id=rid, rank=rank, **member.pool.settings)
+            public = spec.get("service", {}) if self.protocol == "online-3" else {}
+            self.emit("arrival", request_id=rid, rank=rank, **member.pool.settings, **public)
             if member.limit:
                 self.waiting.append(rid)
                 self.emit("enqueue", request_id=rid)
@@ -91,6 +92,7 @@ def simulate(
     reverse=False,
     events=None,
     admission=None,
+    deadlines=None,
 ):
     """Only the event source materializes the plan. No jobs or requests in the initial engine."""
     items = tuple(requests)
@@ -134,6 +136,14 @@ def simulate(
     )
     from .admission import Admission
     ctl.admission = None if admission is None else Admission(admission, m)
+    ctl.protocol = "online-2" if ctl.admission else "online-1"
+    if deadlines is not None:
+        from .service import validate
+        if not ctl.admission:
+            raise ValueError("online-3 requires explicit admission")
+        validate(ids, deadlines)
+        items = tuple(dict(s, service=dict(deadlines[s["id"]])) for s in items)
+        ctl.protocol = "online-3"
     schedule = [
         (s["arrival_us"], rank, s) for rank, s in enumerate(sorted(items, key=lambda s: s["arrival_us"]))
     ]
