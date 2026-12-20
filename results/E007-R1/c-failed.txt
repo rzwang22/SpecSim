@@ -1,0 +1,13 @@
+FAILED tests/test_e007_r1_audit.py::test_separate_business_mutations_pass_primary_only[quotes.csv-step_us-11-21]
+FAILED tests/test_e007_r1_audit.py::test_separate_business_mutations_pass_primary_only[quotes.csv-numerator-3800-3810]
+FAILED tests/test_e007_r1_audit.py::test_separate_business_mutations_pass_primary_only[contrasts.csv-vs_trim_us--1-9]
+FAILED tests/test_e007_r1_audit.py::test_separate_business_mutations_pass_primary_only[contrasts.csv-ar_us-15-25]
+FAILED tests/test_e007_r1_audit.py::test_same_wrong_projection_in_both_runs
+FAILED tests/test_e007_r1_audit.py::test_schema_set_and_multiplicity
+FAILED tests/test_e007_r1_audit.py::test_prices_coverage_reuse_and_denominators
+FAILED tests/test_e007_r1_audit.py::test_missing_or_invalid_pairs_cannot_receive_ranks_or_numbers
+FAILED tests/test_e007_r1_audit.py::test_no_quotes_and_no_hindsight_request
+FAILED tests/test_e007_r1_audit.py::test_standard_library_and_unusual_fields
+FAILED tests/test_e007_r1_audit.py::test_exhaustive_hindsight_keys_states_paths_and_extrema
+FAILED tests/test_e007_r1_audit.py::test_incomplete_alternative_cannot_certify_optimum
+FAILED tests/test_e007_r1_audit.py::test_independent_of_tested_projections_and_registries

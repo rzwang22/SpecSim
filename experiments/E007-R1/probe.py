@@ -77,7 +77,63 @@ def exporting(tmp):
         yield dict(example=key, error=error, files=files, ends=ends)
 
 
-PROBES = {"a": coverage, "b": exporting}
+def audit(tmp):
+    from hashlib import sha256
+    from experiments.E007.hindsight import enumerate_paths
+
+    post = None
+    if Path("experiments/E007/check_analysis.py").exists():
+        from experiments.E007.check_analysis import check as post
+    cfg, out = sample(tmp, "main")
+    contrast(cfg, out)
+    case = json.loads(cfg.read_bytes())["cases"][0]
+    history = enumerate_paths(case, case["budgets"][0], case["models"][0])
+    plan = tmp / "plan"
+    plan.write_text(json.dumps([{k: history[k] for k in ("case", "model", "budget")}]), encoding="utf-8")
+    (out / "hindsight.jsonl").write_text(json.dumps(history)+"\n", encoding="utf-8")
+    if post:
+        post(cfg, out, plan=plan)
+    focus = "main-bucket2-efficiency-B6"
+    for file, column, changed in (
+        ("quotes.csv", "step_us", "21"), ("quotes.csv", "numerator", "3810"),
+        ("contrasts.csv", "vs_trim_us", "9"), ("contrasts.csv", "ar_us", "25"),
+        ("quotes.csv", "duplicate", None), ("contrasts.csv", "status", "gap"),
+        ("contrasts.csv", "ar_reused", "True"), ("hindsight.jsonl", "paths", None),
+    ):
+        f = out / file
+        original = f.read_bytes()
+        if file.endswith(".csv"):
+            data = read(f)
+            row = next(r for r in data if r["case_id"] == focus and r.get("chosen", "True") == "True")
+            old = row.copy()
+            if column == "duplicate":
+                data.append(row)
+            else:
+                row[column] = changed
+            with f.open("w", encoding="utf-8", newline="") as target:
+                writer = csv.DictWriter(target, fieldnames=list(old), lineterminator="\n")
+                writer.writeheader()
+                writer.writerows(data)
+        else:
+            data = json.loads(original)
+            old = data["paths"].pop()
+            f.write_text(json.dumps(data)+"\n", encoding="utf-8")
+        check(cfg, out)
+        verdict = "unavailable"
+        if post:
+            try:
+                post(cfg, out, plan=plan)
+            except ValueError as exc:
+                verdict = str(exc)
+            else:
+                raise AssertionError(column)
+        yield dict(file=file, column=column, before=old, changed=changed,
+                   original_sha256=sha256(original).hexdigest(), modified_sha256=sha256(f.read_bytes()).hexdigest(),
+                   primary="accepted", final=verdict)
+        f.write_bytes(original)
+
+
+PROBES = {"a": coverage, "b": exporting, "c": audit}
 
 
 if __name__ == "__main__":

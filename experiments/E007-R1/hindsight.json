@@ -1,0 +1,6 @@
+[
+  {"case": "main", "model": "exact2", "budget": 6},
+  {"case": "main", "model": "bucket2", "budget": 6},
+  {"case": "low", "model": "exact2", "budget": 6},
+  {"case": "low", "model": "bucket2", "budget": 6}
+]
