@@ -7,7 +7,7 @@ export PYTHONNOUSERSITE=1
 unset PYTHONPATH
 if [[ -e .git ]]; then
     git merge-base --is-ancestor "$base" HEAD
-    git diff --exit-code "$base" HEAD -- results ':!results/E007' tests ':!tests/*e007*.py'
+    git diff --exit-code "$base" HEAD -- results ':!results/E007' ':!results/E007-R1' tests ':!tests/*e007*.py'
 fi
 
 # Extend only the results exclusions in the three nested historical guards.
@@ -17,7 +17,8 @@ python3 -S - <<'PY' | bash | tee "$log"
 from pathlib import Path
 import re
 script = Path("experiments/E006/reproduce.sh").read_text(encoding="utf-8")
-updated, n = re.subn(r"':!results\\*/E006'", lambda m: m[0]+" "+m[0].replace("006","007"), script)
+updated, n = re.subn(r"':!results\\*/E006'",
+                    lambda m: " ".join(m[0].replace("006", x) for x in ("006", "007", "007-R1")), script)
 if n != 3:
     raise RuntimeError("unexpected number of historical guards")
 print(updated)
@@ -73,6 +74,7 @@ run_seed() (
     python -S experiments/E007/check.py runs/E007
     python -S experiments/E007/contrast.py runs/E007
     python -S experiments/E007/hindsight.py --config experiments/E007/cases.json > runs/E007/hindsight.jsonl
+    python -S experiments/E007/check_analysis.py runs/E007 --hindsight-plan experiments/E007-R1/hindsight.json
     for f in "${evidence[@]}"; do cp "$dir/$f" runs/E007/; done
     (cd runs/E007 && shasum -a 256 "${stable[@]}" > stable.sha256)
     if [[ -f "$root/results/E007/stable.sha256" ]]; then

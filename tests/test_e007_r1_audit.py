@@ -85,9 +85,11 @@ def test_schema_set_and_multiplicity(tmp_path):
         path = out / file
         raw = path.read_bytes()
         head, row, rest = raw.split(b"\n", 2)
+        # case_id in the first column of contrasts is data. Mutate every key component.
+        alien = b",".join([b"alien"] * len(head.split(b",")))
         for bad, column in [
             (b"bad,"+raw, "header"), (raw + row + b"\n", "duplicate"),
-            (head+b"\n"+rest, "missing"), (raw + b"alien,"+row.split(b",", 1)[1]+b"\n", "extra"),
+            (head+b"\n"+rest, "missing"), (raw + alien + b"\n", "extra"),
             (raw + b"orphan\n", "width"),
         ]:
             path.write_bytes(bad)
