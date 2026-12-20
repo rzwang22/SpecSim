@@ -1,0 +1,43 @@
+{
+  "counts": {
+    "allocations": 1590,
+    "best": 45,
+    "candidates": 900,
+    "counts": 315,
+    "intervals": 1341,
+    "members": 270,
+    "pairs": 315,
+    "quotes": 567,
+    "requests": 1800,
+    "steps": 648,
+    "summary": 270,
+    "tokens": 2880,
+    "works": 1125
+  },
+  "events": 29589,
+  "input_sha256": "a08317f0d796e8b1fee0a930c8f8f478b0bc8a744810f15d5f4e6f7112da9f19",
+  "protocol": "online-1",
+  "registrations": 1125,
+  "sha256": {
+    "allocations.csv": "49de150b3af87b75b95fa54392dddcefef59a392ffd0306db8d79157e0f57721",
+    "arrivals.jsonl": "80a10f8338375c9ae92b53174c52328f0eae08c8c8f12465abd77a9696546d46",
+    "best.csv": "32a568178ca8a57a1ecf732c3da8e195659623c52893ab377e605a1b3fcf085d",
+    "candidates.csv": "f4b841e6299b7ac3514b72341ed675904454df443a177930af4f54092a6c1a32",
+    "counts.csv": "57aa8e81b166aeeecac097c456d5e4e67d9279b72ab4884f8946636e27e9d3bd",
+    "effective.json": "cd7118096847b306a0a327e07c60c4b1eebf63841051508692f38a601bdf14f5",
+    "events.jsonl": "b3ee2cb41e8e3287265b2f38952dbaff3b150f553440ab4332b16be0db567466",
+    "intervals.csv": "5d2f87bebffa981775c35ddc1e4d3363e17b05955f9ce6c4fdde2f06f25892b8",
+    "members.csv": "8fb41d0b7a378922fc32ad9cf9ce36c6cb7209cf959afa6c1a80931e13aa8622",
+    "pairs.csv": "12d8e4e1997712152b2b700ad1415a89fff5272c6b585d25f8688f1352095792",
+    "quotes.csv": "0976632157091fbf64dd700a10d2d5f4a5653bbac194d1b6802fde07b4106f9b",
+    "registrations.jsonl": "30b794b678faf0adff8c2e8c7d291f6185655f38c29ba0ac02e31e11addb9c81",
+    "requests.csv": "da1aaa1a27e32f56ff12d12489573756264639baccfcd973d617ecf4feaa3f57",
+    "steps.csv": "d2aa28f360a817a9fb95c24cf66929810db4d656caf4729117f8e6d3d4f014ba",
+    "summary.csv": "4e1fcd7d3261cd777826d4cd9e57440104ab0747f4eb0a01c4b5fc28980ecdab",
+    "tokens.csv": "6614d89b18e0fe2346a3f3d151daa447e8940e6226ea76d713f5ece67d31a690",
+    "works.csv": "ab1ab54e5f15be39637402caae4751d6df36470e6ac09b4efb6c25c8cc106c92"
+  },
+  "source": "synthetic",
+  "time_unit": "us",
+  "trials": 270
+}

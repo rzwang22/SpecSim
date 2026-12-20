@@ -1,0 +1,7 @@
+group,model,B,policy,case_id,status,covered,drain_us,active_span_us,rank,ar_reused,service_duplicate_of,late_n,e2e_us_mean,e2e_us_p95,late_wait_us,late_ttft_us
+mixed,bins,10,ar_single,mixed-bins-ar_single,complete,True,5272,5272,1,False,,26,148.13888888888889,231,111.8076923076923,120.65384615384616
+mixed,bins,10,round_robin,mixed-bins-round_robin-B10,complete,True,5532,5532,4,False,,26,297.1388888888889,472,227.8846153846154,267.88461538461536
+mixed,bins,10,global,mixed-bins-global-B10,complete,True,5532,5532,4,False,mixed-bins-round_robin-B10,26,297.1388888888889,472,227.8846153846154,267.88461538461536
+mixed,bins,10,progress,mixed-bins-progress-B10,complete,True,5532,5532,4,False,mixed-bins-round_robin-B10,26,297.1388888888889,472,227.8846153846154,267.88461538461536
+mixed,bins,10,trim,mixed-bins-trim-B10,complete,True,5498,5498,3,False,,26,280.19444444444446,448,214.34615384615384,253.1153846153846
+mixed,bins,10,efficiency,mixed-bins-efficiency-B10,complete,True,5378,5378,2,False,,26,206.25,331,156.80769230769232,180.80769230769232

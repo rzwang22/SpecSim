@@ -1,0 +1,8 @@
+group,model,B,policy,case_id,reference,reference_id,offered_n,valid_n,common_n,all_six_n,e2e_us_mean_n,e2e_us_mean_common_n,e2e_us_p95_n,e2e_us_p95_common_n,late_wait_us_n,late_wait_us_common_n,late_ttft_us_n,late_ttft_us_common_n
+mixed,bins,10,round_robin,mixed-bins-round_robin-B10,ar_single,mixed-bins-ar_single,1,1,1,1,1,1,1,1,1,1,1,1
+mixed,bins,10,global,mixed-bins-global-B10,ar_single,mixed-bins-ar_single,1,1,1,1,1,1,1,1,1,1,1,1
+mixed,bins,10,progress,mixed-bins-progress-B10,ar_single,mixed-bins-ar_single,1,1,1,1,1,1,1,1,1,1,1,1
+mixed,bins,10,trim,mixed-bins-trim-B10,ar_single,mixed-bins-ar_single,1,1,1,1,1,1,1,1,1,1,1,1
+mixed,bins,10,trim,mixed-bins-trim-B10,global,mixed-bins-global-B10,1,1,1,1,1,1,1,1,1,1,1,1
+mixed,bins,10,efficiency,mixed-bins-efficiency-B10,ar_single,mixed-bins-ar_single,1,1,1,1,1,1,1,1,1,1,1,1
+mixed,bins,10,efficiency,mixed-bins-efficiency-B10,trim,mixed-bins-trim-B10,1,1,1,1,1,1,1,1,1,1,1,1

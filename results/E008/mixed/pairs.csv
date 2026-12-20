@@ -1,0 +1,8 @@
+group,model,B,policy,case_id,reference,reference_id,reason,span_delta_us,drain_delta_us,speedup,e2e_us_mean_delta,e2e_us_p95_delta,late_wait_us_delta,late_ttft_us_delta
+mixed,bins,10,round_robin,mixed-bins-round_robin-B10,ar_single,mixed-bins-ar_single,,260,260,0.953000723065799,149.00000000000003,241,116.07692307692308,147.2307692307692
+mixed,bins,10,global,mixed-bins-global-B10,ar_single,mixed-bins-ar_single,,260,260,0.953000723065799,149.00000000000003,241,116.07692307692308,147.2307692307692
+mixed,bins,10,progress,mixed-bins-progress-B10,ar_single,mixed-bins-ar_single,,260,260,0.953000723065799,149.00000000000003,241,116.07692307692308,147.2307692307692
+mixed,bins,10,trim,mixed-bins-trim-B10,ar_single,mixed-bins-ar_single,,226,226,0.9588941433248453,132.05555555555557,217,102.53846153846153,132.46153846153845
+mixed,bins,10,trim,mixed-bins-trim-B10,global,mixed-bins-global-B10,,-34,-34,1.0061840669334303,-16.944444444444457,-24,-13.538461538461547,-14.769230769230745
+mixed,bins,10,efficiency,mixed-bins-efficiency-B10,ar_single,mixed-bins-ar_single,,106,106,0.9802900706582373,58.111111111111114,100,45.000000000000014,60.15384615384616
+mixed,bins,10,efficiency,mixed-bins-efficiency-B10,trim,mixed-bins-trim-B10,,-120,-120,1.0223131275567126,-73.94444444444446,-117,-57.53846153846152,-72.30769230769229

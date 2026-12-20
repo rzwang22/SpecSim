@@ -1,0 +1,43 @@
+{
+  "counts": {
+    "allocations": 227,
+    "best": 9,
+    "candidates": 180,
+    "counts": 63,
+    "intervals": 321,
+    "members": 54,
+    "pairs": 63,
+    "quotes": 91,
+    "requests": 144,
+    "steps": 148,
+    "summary": 48,
+    "tokens": 336,
+    "works": 284
+  },
+  "events": 4583,
+  "input_sha256": "6cecc32dc613f1e1462276cebcd4d1997dfaefe36bd6d1ffbae7b2929c77ce13",
+  "protocol": "online-1",
+  "registrations": 284,
+  "sha256": {
+    "allocations.csv": "ba8562e2652be86b73d1eb75fa83de5c562735e1207f380398b418e996c6d630",
+    "arrivals.jsonl": "bcf50b2fc4952dd32dc537dde98c5f2188a01e83a72231378c9f2da4b2f34d05",
+    "best.csv": "3124784b2e0e1de8aad87a8d674cc003be3e535c88685b8f4f0d72c5ebf8600e",
+    "candidates.csv": "82c0656ed11dee1a275050356a5e8e47d872f5e71736eca9faa23bb8eef48f24",
+    "counts.csv": "d25c29c62ee218a8cca4e7e04a84b186d6004cc0290018cabf99fad98d430ab8",
+    "effective.json": "0a3a213e2898f8d7a8c387c63e633f9e4745804892fa64cdc9232982500e8b4a",
+    "events.jsonl": "8ed31f220749426eaed21231858752ad374c9760384f000f4b01656354be14de",
+    "intervals.csv": "f7668ba133d6c9c8c950f3cd7d6a8692a86d1198ff04dffff3d6879397beda82",
+    "members.csv": "0a6503ee092740aa64440a9f68e24173e78af09bfd2f89c968e762e98bf82a52",
+    "pairs.csv": "8bcd29bc175932b0910ab2b2ef43a7dd2b68a8142111b4fd31ca1b9454e6b7cf",
+    "quotes.csv": "9f7e5f125bf1be39e0cf23669495d4e751981c7331a23402ef31cd2dd95802a8",
+    "registrations.jsonl": "d2a81fd56ff3b6c21fccbed6b5535bfd64522567490558833a8750ea7cdc06a0",
+    "requests.csv": "74fc5a1ba3df314900afed93d93ccddb220a8f568e1e9593a70e5afbd273b4bd",
+    "steps.csv": "39605c467b94f8c95b173d0c561a8432d5ed8d00a13f23c0041575a7c2dd7e8d",
+    "summary.csv": "00c7b3dcca2cfa281c00a3581c6eb4d722d6c218e1ba639f7ff433169c84deaa",
+    "tokens.csv": "a16da529effffebaff3b79abb8830d1cb75cac58fa54ca2e5b43e868733bfe72",
+    "works.csv": "7d83fd14c0b2fb671646632b56c8c95aeb87d86d63c5861187cbadc6058864a4"
+  },
+  "source": "synthetic",
+  "time_unit": "us",
+  "trials": 48
+}

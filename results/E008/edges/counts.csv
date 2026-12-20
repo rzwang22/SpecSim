@@ -1,0 +1,12 @@
+group,model,B,policy,case_id,reference,reference_id,offered_n,valid_n,common_n,all_six_n,e2e_us_mean_n,e2e_us_mean_common_n,e2e_us_p95_n,e2e_us_p95_common_n,late_wait_us_n,late_wait_us_common_n,late_ttft_us_n,late_ttft_us_common_n
+a1,f,2,efficiency,a1-f-efficiency-B2,ar_single,a1-f-ar_single,1,1,1,0,1,1,1,1,1,1,1,1
+shift,f,2,efficiency,shift-f-efficiency-B2,ar_single,shift-f-ar_single,1,1,1,0,1,1,1,1,1,1,1,1
+barrier,f,2,efficiency,barrier-f-efficiency-B2,ar_single,barrier-f-ar_single,1,1,1,0,1,1,1,1,1,1,1,1
+later,f,2,efficiency,later-f-efficiency-B2,ar_single,later-f-ar_single,1,1,1,0,1,1,1,1,1,1,1,1
+private,f,2,efficiency,private-f-efficiency-B2,ar_single,private-f-ar_single,1,1,1,0,1,1,1,1,1,1,1,1
+draftgap,f,3,efficiency,draftgap-f-efficiency-B3,ar_single,draftgap-f-ar_single,1,0,0,0,0,0,0,0,0,0,0,0
+targetgap,f,3,efficiency,targetgap-f-efficiency-B3,ar_single,targetgap-f-ar_single,1,0,0,0,0,0,0,0,0,0,0,0
+empty,f,2,efficiency,empty-f-efficiency-B2,ar_single,empty-f-ar_single,1,0,0,0,0,0,0,0,0,0,0,0
+zeros,f,2,efficiency,zeros-f-efficiency-B2,ar_single,zeros-f-ar_single,1,0,0,0,0,0,0,0,0,0,0,0
+tail,f,2,efficiency,tail-f-efficiency-B2,ar_single,tail-f-ar_single,1,1,1,0,1,1,1,1,0,0,0,0
+first,fee,1,efficiency,first-fee-efficiency-B1,ar_single,first-fee-ar_single,1,1,1,0,1,1,1,1,0,0,0,0

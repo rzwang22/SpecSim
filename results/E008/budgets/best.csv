@@ -1,0 +1,10 @@
+group,model,B,policy,case_id,best_budgets,best_trim_us,vs_best_us
+sweep,fixed,2,efficiency,sweep-fixed-efficiency-B2,[6],18,10
+sweep,fixed,4,efficiency,sweep-fixed-efficiency-B4,[6],18,3
+sweep,fixed,6,efficiency,sweep-fixed-efficiency-B6,[6],18,0
+sweep,exact,2,efficiency,sweep-exact-efficiency-B2,[6],20,6
+sweep,exact,4,efficiency,sweep-exact-efficiency-B4,[6],20,3
+sweep,exact,6,efficiency,sweep-exact-efficiency-B6,[6],20,0
+sweep,small,2,efficiency,sweep-small-efficiency-B2,[4],23,3
+sweep,small,4,efficiency,sweep-small-efficiency-B4,[4],23,0
+sweep,small,6,efficiency,sweep-small-efficiency-B6,[4],23,0
