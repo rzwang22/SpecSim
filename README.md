@@ -2,6 +2,12 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E010　请求级解码时限与在线接纳
+
+[任务书](docs/tasks/SpecSim-E010.md) · [事前手算](docs/design/E010.md) · [报告与复现步骤](reports/E010.md) · [全量配对和受损请求](reports/E010-tables.md) · [实现和独立核查](experiments/E010/) · [合成数据](results/E010/)
+
+协议 `online-3` 在请求到达时公开首位和续发预算。deadline 只决定 FIFO 队首接纳人数。合成四人例中，空树能救回首位超期的请求，非根跨桶则使 Trim 从三人达标降至零人。运行 `bash experiments/E010/reproduce.sh` 复现双环境及历史证据，已复核历史时可加 `current`。
+
 ## E009　形状感知的在线接纳
 
 [任务书](docs/tasks/SpecSim-E009.md) · [事前手算](docs/design/E009.md) · [报告](reports/E009.md) · [逐流及受损请求表](reports/E009-tables.md) · [配置和核查器](experiments/E009/) · [数据](results/E009/)
