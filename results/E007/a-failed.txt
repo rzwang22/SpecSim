@@ -1,0 +1,12 @@
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[a-exact-26-20]
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[a-fixed-18-18]
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[a-bucket-26-22]
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[z-exact-26-20]
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[z-fixed-18-18]
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[z-bucket-26-22]
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[\u2403-exact-26-20]
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[\u2403-fixed-18-18]
+FAILED tests/test_e007_trim.py::test_trim_only_then_fifo[\u2403-bucket-26-22]
+FAILED tests/test_e007_trim.py::test_quote_boundary_and_public_inputs
+FAILED tests/test_e007_trim.py::test_immutable_cost_alias
+FAILED tests/test_e007_trim.py::test_eos_not_at_public_end_and_original_integer_v
