@@ -1,0 +1,48 @@
+{
+  "source": "synthetic",
+  "time_unit": "us",
+  "model_version": 1,
+  "eos": "␃",
+  "code_sha": "fd5a3574e97376779678680385123b9fdceeada1",
+  "dirty": false,
+  "input": "experiments/E007/cases.json",
+  "input_sha256": "be7aae70299b5a355c90489b1a9009101e5154b10b564d135bb5a726401425d3",
+  "command": "python -m specsim.e007 --config experiments/E007/cases.json --output-dir runs/E007",
+  "python": "3.12.13",
+  "dependencies": {
+    "simpy": "4.1.2",
+    "pytest": "9.2.0",
+    "iniconfig": "2.3.1",
+    "packaging": "26.4",
+    "pluggy": "1.7.0",
+    "pygments": "2.21.0",
+    "setuptools": "84.2.1",
+    "wheel": "0.48.0"
+  },
+  "pythonhashseed": "92761",
+  "simulation_and_summary_wall_ns": 445058291,
+  "trials": 252,
+  "events": 13979,
+  "registrations": 729,
+  "comparisons": 215,
+  "counts": {
+    "works": 729,
+    "steps": 399,
+    "requests": 480,
+    "allocations": 534,
+    "candidates": 773,
+    "summary": 252
+  },
+  "sha256": {
+    "allocations.csv": "a877200e69df2b95426b83f72d14cb401133db420f98c869903c016bfd73cbaa",
+    "candidates.csv": "066881ca0ad20a621e7944eff9b55f4d315f8d3327eefc4831954ae06f3939e1",
+    "comparisons.jsonl": "337f486c20e16ef746426f5f3ac1220dbd58a34a3e644c15dcb0f34c0f1baab3",
+    "effective.json": "53f8f5c9e1cbfd1d8ff083eb27865c0733a1023a4cea6e6b2bbca538af2a0f28",
+    "events.jsonl": "9a4d128261a5ba4226687bd92572166860bb69c9ea715f5c63e29dde02efa6f0",
+    "registrations.jsonl": "38be307892e3042c40985438e3499f1d05c45cd17d52fa70b02d78d2ba0c509c",
+    "requests.csv": "4d8bbdfa91dd8a2603af92c3142c1099cd8534a385915811b9257088717d1bf3",
+    "steps.csv": "9e77cca2fc22b06fbf8b1c98d3240e0d33d306af5588445e3c7ed05a55138896",
+    "summary.csv": "771e81279e797a9c09490e2d4dcfc7f43d75ea4580a3c86f2dbf3376a720fb0a",
+    "works.csv": "2ee2d1d98ff5860022f3baf16af8366618864dd55b55ef58f3927330c06057c6"
+  }
+}
