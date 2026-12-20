@@ -1,0 +1,12 @@
+FAILED tests/test_e007_r1_export.py::test_standalone[zero-zero-0]
+FAILED tests/test_e007_r1_export.py::test_standalone[empty-zero-0]
+FAILED tests/test_e007_r1_export.py::test_standalone[missing-gap-0]
+FAILED tests/test_e007_r1_export.py::test_priced_subset_round_trips_and_unconfigured_values_are_absent
+FAILED tests/test_e007_r1_export.py::test_single_sd_has_control_but_no_priced_values
+FAILED tests/test_e007_r1_export.py::test_order_does_not_change_schema_or_case_binding
+FAILED tests/test_e007_r1_export.py::test_existing_target_is_never_overwritten[quotes]
+FAILED tests/test_e007_r1_export.py::test_existing_target_is_never_overwritten[counts]
+FAILED tests/test_e007_r1_export.py::test_interrupted_export_leaves_only_prior_files_then_retries[write]
+FAILED tests/test_e007_r1_export.py::test_interrupted_export_leaves_only_prior_files_then_retries[publish]
+FAILED tests/test_e007_r1_export.py::test_interrupted_export_leaves_only_prior_files_then_retries[race]
+FAILED tests/test_e007_r1_export.py::test_missing_quote_field_caught_before_any_write

@@ -38,7 +38,46 @@ def coverage(tmp):
             yield dict(file="comparisons.jsonl", row=item)
 
 
-PROBES = {"a": coverage}
+def sample(tmp, key, policies=None):
+    case = next(c for c in json.loads(Path("experiments/E007/cases.json").read_bytes())["cases"]
+                if c["id"] == key)
+    if key == "main":
+        case["models"] = [m for m in case["models"] if m["id"] == "bucket2"]
+    if policies:
+        case["policies"] = policies
+    cfg, out = tmp / "input.json", tmp / "data"
+    cfg.write_text(json.dumps(dict(cases=[case])), encoding="utf-8")
+    run(cfg, out)
+    check(cfg, out)
+    return cfg, out
+
+
+def exporting(tmp):
+    for key in ("zero", "empty", "missing", "emptytree", "target", "subset", "existing"):
+        dst = tmp / key
+        dst.mkdir()
+        cfg, out = sample(dst, key if key not in ("subset", "existing") else "main",
+                          ["trim", "efficiency"] if key == "subset" else None)
+        if key == "existing":
+            (out / "quotes.csv").write_bytes(b"keep\n")
+        error = None
+        try:
+            contrast(cfg, out)
+        except (OSError, IndexError, ValueError, KeyError) as exc:
+            error = type(exc).__name__
+        with (out / "events.jsonl").open(encoding="utf-8") as f:
+            ends = [e for e in map(json.loads, f) if e["event"] == "end"]
+        files = {}
+        for name in ("contrasts", "quotes", "members", "pairs", "counts"):
+            path = out / (name+".csv")
+            if path.exists():
+                with path.open(encoding="utf-8", newline="") as f:
+                    reader = csv.DictReader(f)
+                    files[name] = dict(header=reader.fieldnames, rows=list(reader))
+        yield dict(example=key, error=error, files=files, ends=ends)
+
+
+PROBES = {"a": coverage, "b": exporting}
 
 
 if __name__ == "__main__":
