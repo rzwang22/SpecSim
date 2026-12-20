@@ -2,6 +2,14 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
 
+## E011　接纳与起草后选树
+
+[任务书](docs/tasks/SpecSim-E011.md) · [事前手算和设计](docs/design/E011.md) · [报告](reports/E011.md) · [对照与逐人证据](reports/E011-tables.md) · [数据索引](results/E011/index.json)
+
+从 E010 起草前接纳出发，候选真实发布后再决定验证哪棵子树。C2 在相同物理费用下把一行从 A 移给 B，达标由 1/2 变为 2/2。仅改 B 的私有目标后，同一动作降至 0/2。结果限于合成模型。
+
+完整 Git 检出后运行 `bash experiments/E011/reproduce.sh current`。脚本用 uv 新建两套锁定环境，重建并核对各场原始证据。已安装依赖时可用 `python -m experiments.E011.single` 快速检查 C2。历史链按需使用 `full`。默认零附件，只有需要时才调用 `bash experiments/E011/reproduce.sh pack-lite /tmp/specsim-e011.zip`。
+
 ## E010　请求级解码时限与在线接纳
 
 [任务书](docs/tasks/SpecSim-E010.md) · [事前手算](docs/design/E010.md) · [报告与复现步骤](reports/E010.md) · [全量配对和受损请求](reports/E010-tables.md) · [实现和独立核查](experiments/E010/) · [合成数据](results/E010/)

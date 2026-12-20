@@ -1,0 +1,6 @@
+{"case_id":"joint-base-deadline_tree-B4#base@deadline","seq":1,"stage":"D","t_us":0,"work_id":"1.A.D"}
+{"case_id":"joint-base-deadline_tree-B4#base@deadline","seq":2,"stage":"V","t_us":2,"work_id":"1.A.V"}
+{"case_id":"joint-base-deadline_tree-B4#base@deadline","seq":3,"stage":"D","t_us":5,"work_id":"2.A.D"}
+{"case_id":"joint-base-deadline_tree-B4#base@deadline","seq":4,"stage":"V","t_us":7,"work_id":"2.A.V"}
+{"case_id":"joint-base-deadline_tree-B4#base@deadline","seq":5,"stage":"D","t_us":12,"work_id":"3.A.D"}
+{"case_id":"joint-base-deadline_tree-B4#base@deadline","seq":6,"stage":"V","t_us":14,"work_id":"3.A.V"}

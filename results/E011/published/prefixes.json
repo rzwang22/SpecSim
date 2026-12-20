@@ -1,0 +1,42 @@
+[
+  {
+    "equal_through": 28,
+    "first_difference": "target_read",
+    "flows": [
+      "shift",
+      "wrong"
+    ],
+    "request": "B",
+    "t_us": 9
+  },
+  {
+    "equal_through": 31,
+    "first_difference": "target_read",
+    "flows": [
+      "sib",
+      "other"
+    ],
+    "request": "A",
+    "t_us": 7
+  },
+  {
+    "equal_through": 29,
+    "first_difference": "target_read",
+    "flows": [
+      "gain",
+      "one"
+    ],
+    "request": "B",
+    "t_us": 15
+  },
+  {
+    "equal_through": 26,
+    "first_difference": "target_read",
+    "flows": [
+      "one",
+      "none"
+    ],
+    "request": "A",
+    "t_us": 15
+  }
+]
