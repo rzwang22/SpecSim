@@ -1,0 +1,2 @@
+old k=2 representatives [([2, 2], 2278, [['S01A', [253]], ['S01B', [253]]])]
+repriced cross-product gap for omitted siblings 358973
