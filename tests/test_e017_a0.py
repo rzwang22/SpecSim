@@ -202,3 +202,77 @@ def test_derived(fault):
         a["diagnostic"] = {}
     with pytest.raises(ValueError):
         validate(a)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "missing",
+        "extra",
+        "tuple",
+        "label",
+        "negative",
+        "badtype",
+        "total",
+        "a",
+        "v",
+        "vwidth",
+        "vdomain",
+    ],
+)
+def test_bad_wire(change):
+    from specsim.staged_replay import encode
+    from hashlib import sha256
+
+    log = execute(**short())["events"]
+    h = log[0]
+    h["fees"] = d = deepcopy(fit()[1])
+    if change == "missing":
+        d.pop("D2/4/3")
+    if change == "extra":
+        d["future"] = [7, "bin"]
+    if change == "tuple":
+        d["D2/4/3"] = [7]
+    if change == "label":
+        d["D2/4/3"][1] = "member"
+    if change == "negative":
+        d["D2/4/3"][0] = -1
+    if change == "badtype":
+        d["D2/4/3"][0] = True
+    if change == "total":
+        h["fees"] = dict(a=100, b=200, total=1)
+    if change == "a":
+        h["fees"] = dict(a=100, b=False)
+    if change.startswith("v"):
+        h["fees"] = dict(a=100, b=200)
+        ctx = h["context"]
+        for field in ("charge", "quote"):
+            if change == "v":
+                ctx[field][-1][0] = False
+            if change == "vwidth":
+                ctx[field].pop()
+            if change == "vdomain":
+                ctx[field][-1][1] = "count"
+        del ctx["sha256"]
+        ctx["sha256"] = sha256(encode(ctx)).hexdigest()
+    with pytest.raises(ValueError):
+        replay(log)
+
+
+@pytest.mark.parametrize("tick", [0, 1, 100, 4964, 4965, 10001])
+def test_full_order(tick):
+    a = short(0)
+    for i in "RSZ":
+        a["requests"].append(dict(a["requests"][0], id=i, arrival_us=tick, limit=int(i != "Z")))
+        a["source"].first[i, ""] = []
+    raw = execute(**a)
+    assert raw == execute(**a, reverse=True)
+    e = raw["events"]
+    assert [x["request_id"] for x in e if x["event"] == "arrival"] == list("PQRSZ")
+    assert [x["request_id"] for x in e if x["event"] == "admit"] == list("PQRS")
+    assert replay(e)["n"]["eligible"] == 4
+
+
+def test_normal_ablation():
+    log = execute(**(short(0) | dict(fees=dict(a=100, b=200, total=300))))["events"]
+    assert replay(log)["ticks"] == 5011

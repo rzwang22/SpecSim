@@ -90,6 +90,12 @@ class Reader:
         self.grid = h["context"]["charge"]
         self.d = h["fees"]
         require(
+            type(self.d) is dict
+            and type(self.grid) is list
+            and all(type(x) is list and len(x) == 2 for x in self.grid),
+            "context",
+        )
+        require(
             self.rule in ("U", "A", "L", "F")
             and len(self.grid) == 8
             and all(integer(t) and s in ("bin", "global", "member", "fixed") for t, s in self.grid),
@@ -106,6 +112,7 @@ class Reader:
             require(
                 set(self.d)
                 == {f"D{k}/{m}/{b}" for k in (1, 2) for m in range(1, 2 * k + 1) for b in range(4)}
+                and all(type(x) in (list, tuple) and len(x) == 2 for x in self.d.values())
                 and all(integer(t) and s in ("bin", "count", "global") for t, s in self.d.values()),
                 "D table",
             )
@@ -123,9 +130,12 @@ class Reader:
         )
 
     def arrivals(self, until, inclusive=True):
+        opened = self.time
         while self.head["event"] == "arrival":
             a = self.head
             t = a["t_us"]
+            if not inclusive:
+                require(t > opened, "arrival after dispatch")
             if t > until or t == until and not inclusive:
                 break
             self.time = t
@@ -232,7 +242,9 @@ class Reader:
         self.deps = [self.prev] if self.prev else []
         self.prev = f"{self.step}.A.{k}"
         self.take("create", work=True)
-        self.arrivals(self.time)
+        # Only a completion callback can submit its successor before same-tick arrivals.
+        if self.deps and self.deps[0].startswith(f"{self.step}."):
+            self.arrivals(self.time)
         self.take("ready", work=True)
         start = self.take("start", work=True, duration_us=q["ticks"], **inputs)
         self.arrivals(self.time + q["ticks"], False)
@@ -493,7 +505,7 @@ class Reader:
             rest = set(self.pool[i])
             while rest:
                 p = self.head["path"]
-                require(p in rest, "retirement")
+                require(p in rest and p[:-1] not in rest, "retirement")
                 rest.remove(p)
                 why = (
                     "resolved"

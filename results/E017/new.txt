@@ -1,0 +1,37 @@
+arrival 0 4811 accept
+arrival 1 9928 accept
+late callback reject arrival after dispatch
+siblings 212 213 39250 accept accept
+bad total rejected before dispatch
+S01C 86399 87498 86312 87585
+0 publication False
+replay 491 292602 16881
+0 events accept
+0 input reject counterfactual sample
+14 publication False
+replay 491 292591 16880
+14 events accept
+14 input reject counterfactual sample
+pairs publication False
+replay 491 292585 16880
+pairs events accept
+pairs input reject ('paired deltas', "[['4902', '训练', 'S01', 'equal', 'U', 'L', 'S01A', 0,
+scan publication False
+replay 491 292585 16880
+scan events accept
+scan input reject ('price sweep', '[[1994, 110099, 126361, 115950, 116957, 130838, 117223,
+fit publication False
+replay 491 292585 16880
+fit events accept
+fit input reject ('training prices', '{}', "{'0': {'keys': [140, 115, 131], 'base': [6836
+diagnostic publication False
+replay 491 292585 16880
+diagnostic events accept
+diagnostic input reject ('diagnostic', '{}', "{'negative': ['S01C', 'flip/2000-S01-equal-U-11',
+pairs+scan+fit+diagnostic publication False
+replay 491 292585 16880
+pairs+scan+fit+diagnostic events accept
+pairs+scan+fit+diagnostic input reject ('training prices', '{}', "{'0': {'keys': [140, 115, 131], 'base': [6836
+cases publication False
+cases events reject ('duplicate', '4902-S01-equal-A')
+cases input reject ('duplicate', '4902-S01-equal-A')

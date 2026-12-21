@@ -11,7 +11,11 @@ def records(path):
 
 
 def audit(out):
-    stats = dict(records(out / "tables/cases.gz"))
+    stats = {}
+    for key, row in records(out / "tables/cases.gz"):
+        if key in stats:
+            raise ValueError(("duplicate", key))
+        stats[key] = row
     count = work = events = 0
     for p in sorted((out / "raw").glob("*.gz")):
         (raw,) = records(p)

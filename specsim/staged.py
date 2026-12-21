@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, replace
 from .batch_data import Prepared
-from .context import Contract
+from .context import Contract, Curve
 from .engine import Engine
 from .forest import Forest, MemberTime, select_vectors
 from .online import Online
@@ -246,9 +246,42 @@ class Staged(Online):
             self.release_draft(w)
 
 
+def prices(curve, fees):
+    """Validate even unvisited cells. Own the snapshot, including its nested values."""
+    if type(curve) is not Curve or type(fees) is not dict:
+        raise ValueError("staged price contract")
+    curve = Curve(curve.cells)
+    if any(type(s) is not str for _, s in curve.cells) or any(type(k) is not str for k in fees):
+        raise ValueError("price labels")
+    if set(fees) in ({"a", "b"}, {"a", "b", "total"}):
+        if any(type(v) is not int or v <= 0 for v in fees.values()) or (
+            "total" in fees and fees["total"] != fees["a"] + fees["b"]
+        ):
+            raise ValueError("scalar draft price")
+        return curve, fees.copy()
+    domain = {
+        f"{stage}/{n}/{b}"
+        for stage, limit in (("D1", 2), ("D2", 4))
+        for n in range(1, limit + 1)
+        for b in range(4)
+    }
+    if set(fees) != domain or any(
+        type(v) not in (list, tuple)
+        or len(v) != 2
+        or type(v[0]) is not int
+        or v[0] <= 0
+        or type(v[1]) is not str
+        or v[1] not in ("bin", "count", "global")
+        for v in fees.values()
+    ):
+        raise ValueError("shape price contract")
+    return curve, {k: list(v) for k, v in fees.items()}
+
+
 def execute(
     requests, source, curve, fees, rule="L", case="example", deadlines=None, reverse=False, plan=None
 ):
+    curve, fees = prices(curve, fees)
     items = tuple(requests)
     ids = [label(r["id"], "id") for r in items]
     if (

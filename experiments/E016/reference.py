@@ -207,7 +207,12 @@ def audit_proof(c):
     return header
 
 
-def verify(key, raw, case=None, authorized=None, flip=None):
+def derive(key, case=None, authorized=None, flip=None):
+    if flip is not None:
+        check(
+            type(flip) is int and flip > 0 and authorized is None and key[-1] == "U",
+            "positive reversal step",
+        )
     family, f, term, rule = key
     case = case or "-".join(key)
     grid, d = rates(family, rule)
@@ -524,24 +529,8 @@ def verify(key, raw, case=None, authorized=None, flip=None):
                 emit("stop", i, prefix=end, reason="limit")
                 emit("recycle", i, batch="A", slot=s, balance=slots.count(None) - 2)
     emit("end", covered=True)
-    same(raw["plan"], plans or None, "authorization")
-    same(raw["registrations"], registrations, (case, "jobs"))
-    check(
-        set(raw) == {"events", "registrations", "plan"} and len(expected) == len(raw["events"]),
-        (case, "count"),
-    )
-    remaining = {}
-    for a, b in zip(raw["events"], expected):
-        if b["event"] == "pending":
-            if not remaining:
-                for r in expected[b["seq"] - 1 : b["seq"] + 7]:
-                    if r["event"] != "pending":
-                        break
-                    remaining[r["request_id"], r["path"]] = r
-            row = remaining.pop((a.get("request_id"), a.get("path")), None)
-            check(row is not None, (case, "pending"))
-            b = dict(row, seq=b["seq"])
-        same(a, b, (case, b["seq"], b["step"], b["event"]))
+    if flip is not None:
+        check(len(plans) == 1, "unconsumed reversal")
     people = {}
     for i, t, s, (a, b) in zip(names, delivered.values(), ARR, budgets):
         late = [max(0, z - s - a - b * k) for k, z in enumerate(t)]
@@ -558,24 +547,64 @@ def verify(key, raw, case=None, authorized=None, flip=None):
             max_late=max(late),
             first_late=first,
         )
-    return dict(
-        people=people,
-        n=dict.fromkeys(("eligible", "complete", "observed", "ttft"), 4),
-        cutoff=now,
-        ticks=now,
-        physical=now,
-        rounds=j,
-        physical_jobs=physical,
-        expanded=physical["D2"]["count"],
-        selected=chosen,
-        accepted=accepted,
-        deep=chosen[1],
-        used=accepted[1],
-        improved=better,
-    ), cf
+    return (
+        dict(
+            people=people,
+            n=dict.fromkeys(("eligible", "complete", "observed", "ttft"), 4),
+            cutoff=now,
+            ticks=now,
+            physical=now,
+            rounds=j,
+            physical_jobs=physical,
+            expanded=physical["D2"]["count"],
+            selected=chosen,
+            accepted=accepted,
+            deep=chosen[1],
+            used=accepted[1],
+            improved=better,
+        ),
+        cf,
+        dict(events=expected, registrations=registrations, plan=plans or None),
+    )
+
+
+def verify(key, raw, case=None, authorized=None, flip=None):
+    case = case or "-".join(key)
+    result, cf, model = derive(key, case, authorized, flip)
+    plans, expected, registrations = model["plan"], model["events"], model["registrations"]
+    same(raw["plan"], plans or None, "authorization")
+    same(raw["registrations"], registrations, (case, "jobs"))
+    check(
+        set(raw) == {"events", "registrations", "plan"} and len(expected) == len(raw["events"]),
+        (case, "count"),
+    )
+    remaining = {}
+    for a, b in zip(raw["events"], expected):
+        if b["event"] in ("pending", "retire"):
+            if not remaining:
+                for r in expected[b["seq"] - 1 : b["seq"] + 7]:
+                    if r["event"] != b["event"] or (
+                        b["event"] == "retire" and r["request_id"] != b["request_id"]
+                    ):
+                        break
+                    remaining[r["request_id"], r["path"]] = r
+            if b["event"] == "retire":
+                check(
+                    (a.get("request_id"), a.get("path", "")[:-1]) not in remaining,
+                    (case, "parent retirement"),
+                )
+            row = remaining.pop((a.get("request_id"), a.get("path")), None)
+            check(row is not None, (case, "pending"))
+            b = dict(row, seq=b["seq"])
+        same(a, b, (case, b["seq"], b["step"], b["event"]))
+    return result, cf
 
 
 def audit(out):
+    from experiments.E016.derived import choose, audit_tables
+
+    selected = choose()
+    check(selected is not None, "missing improving case")
     folder = out / "tables"
     proofs = unique((c["case"], audit_proof(c)) for c in rows(out / "proof.gz"))
     mandatory = {}
@@ -606,6 +635,7 @@ def audit(out):
         seen.add(case)
         flip = None
         if group == "flip":
+            check(key[0] != "2000" or case == selected[1], "counterfactual sample")
             flip = int(case.split("-")[-1])
             check(
                 case == "flip/" + "-".join(key) + "-" + str(flip)
@@ -647,6 +677,7 @@ def audit(out):
         },
         "flip coverage",
     )
+    audit_tables(folder, stats)
     print("input", len(seen), count, len(proofs), len(forks), len(flips) + len(negative))
 
 
