@@ -1,0 +1,56 @@
+{
+  "baseline": "e4c101e7083d3b9b628c81cbe4a88873988646dc",
+  "domain": {
+    "anchor": 384,
+    "arrival": 128,
+    "control": 24,
+    "inside": 32,
+    "measured": 144,
+    "mix": 192,
+    "split": 40
+  },
+  "events": 534190,
+  "examples": [
+    "raw/orig-0-S02-L-718-718-0-P.gz",
+    "raw/orig-0-S02-L-719-719-0-P.gz",
+    "raw/orig-0-S03-IT-2116-2116-0-P.gz",
+    "raw/orig-0-S03-IT-2117-2117-0-P.gz",
+    "raw/orig-0-S02-L-719-718-0-P.gz",
+    "raw/orig-0-S02-L-718-719-0-P.gz",
+    "raw/spread-0-S07-IT-1994-1994-0-P.gz",
+    "raw/spread-0-S07-IT-1994-1994-500-P.gz",
+    "raw/orig-2-S04-L-1994-1994-0-P.gz",
+    "raw/orig-2-S04-IT-1994-1994-0-P.gz",
+    "raw/orig-0-S05-L-1994-1994-0-18002_R.gz",
+    "raw/orig-0-S05-IT-1994-1994-0-18002_R.gz"
+  ],
+  "generator": "798f00589270a7a3ef0d57e5693e8d554dc9ccd6",
+  "inputs": {
+    "../../docs/tasks/SpecSim-E018.md": "a65a33070467ed2870ee1d048faca7c212dff719446d51bd39bf8e1cbe7eca21",
+    "../../experiments/E018/plan.json": "fad362b198160660a041029f6c3c2a528b20e41e8ac9d15b9174529e9aa980f2",
+    "cpu.gz": "98eabbef046f987178929f4e63947ea3d1106057936d8e4ca29ac1b92be8273d",
+    "work.gz": "c7c2393d0daa250e4deca76bb384d31b9da2c10d967ff3f5fb0fb13e7b854fc8"
+  },
+  "pre_measurement": "52a9332f085c4bb74c7ab803f979d614544771ed",
+  "registrations": 31647,
+  "stable": {
+    "collection": "34ed51286f2e9367a870c1af392d7fb7037c4ba14cba504ea560e768b62dbeeb",
+    "files": 958,
+    "tables": {
+      "analysis.gz": "be9c40077a7162843572f8d6e308980cebef71d780f5d2526bc5a1e057979848",
+      "b.txt": "055e25e449734f7ddbcd68fa4f53ca3ee7fce3317b74bfc45a23ed023f9399d8",
+      "boxes.gz": "0b1326b7c377627bb777a31cc17e09b04f0f3262c69c11cfecde29f34a540a8b",
+      "cases.gz": "776149fa9378e5b2efa4a09e9009ee61ca232136588ef2bbf3d1d8e62ccc8e14",
+      "cost.txt": "81b3f91b21939964f2e0d8bb9b30c3a94fa91dbc184e0e3b788f7cb77a70cbb7",
+      "effects.gz": "79da0cfe5de75f39f0c810704a3cfc97fd9d8cd3b946180c47742604d025da51",
+      "hand.gz": "e750bd9fd3312415eef60b8ad9e151e3d3efce66b756bbafd6bef4e71fa7ff4d",
+      "manifest.gz": "1f97dcffab68ab3701f12789776d57fab588fc36aade74950729db09ea5ccf82",
+      "paired.md": "b0ae24266c7ddb61173fe186c4d5756f4508428f7162cab1265bc18900e7a847",
+      "pairs.gz": "7d98054eaf888e4185fe7cac3971726c572fdbbaf04436c71fce7a7d0ab77c2d",
+      "people.txt": "b8dd4f2b29f50070f57c4862d5d03659787997dacf9241bac0674634287872ee",
+      "prices.gz": "6d275369ccbda203f0507329712336d0b5bd3bfe95c51898eb263d2efaebdcb0",
+      "proof.gz": "dd39b1b70f8859370aea577596ea4acd33bbc83fc398483d273609e288ce6fab",
+      "scores.gz": "3dcbaea615d4f4911ec1b496cd12951e93aaac1c36ae9109201beeddfebc8630"
+    }
+  }
+}
