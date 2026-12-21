@@ -155,7 +155,7 @@ class RoutedAudit(ContextAudit):
         return e, selected
 
 
-def replay(events, plan=None):
+def _replay(events, plan=None):
     try:
         a = RoutedAudit(events, plan)
         works, steps, requests, totals = a.run()
@@ -178,3 +178,17 @@ def replay(events, plan=None):
         )
     except (TypeError, KeyError, IndexError, AttributeError, StopIteration) as exc:
         raise ValueError(("invalid routed evidence", str(exc))) from exc
+
+
+def replay(events, plan=None):
+    try:
+        return _replay(events, plan)
+    except ValueError as exc:
+        import re
+
+        match = re.search(r"seq (\d+)", str(exc))
+        n = int(match.group(1)) if match else 1
+        row = events[n - 1] if 0 < n <= len(events) else {}
+        raise ValueError(
+            (row.get("case_id"), "seq", n if match else None, "step", row.get("step"), str(exc))
+        ) from exc

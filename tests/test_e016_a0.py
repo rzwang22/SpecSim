@@ -66,9 +66,48 @@ def test_omit():
     assert len([e for e in v["events"] if e["event"] == "receipt"]) == 1
     assert next(e for e in v["events"] if e["event"] == "select")["picks"] == []
 
+
 @pytest.mark.parametrize("i", [0, 1])
-@pytest.mark.parametrize("n",range(17))
-def test_diagnostic(n,i):
-    x=inject(mutation=n)
-    with pytest.raises(ValueError) as exc:audit(x,i)
-    assert all(s in str(exc.value) for s in (x["events"][0]["case_id"], "step","seq"))
+@pytest.mark.parametrize("n", range(17))
+def test_diagnostic(n, i):
+    x = inject(mutation=n)
+    with pytest.raises(ValueError) as exc:
+        audit(x, i)
+    assert all(s in str(exc.value) for s in (x["events"][0]["case_id"], "step", "seq"))
+
+
+@pytest.mark.parametrize("t", [1022, 1023, 1024])
+def test_arrival_boundary(t):
+    from experiments.E015.reference import verify
+    from specsim.route_replay import replay
+
+    k = (0, 3000, "equal", "S02", t, "alternate")
+    args = arguments("online/" + "-".join(map(str, k)), "S02", 3000, t, rule="alternate")
+    x, _ = run(args)
+    verify(k, 0, x)
+    assert replay(x["events"])["registrations"] == x["registrations"]
+    for e in x["events"]:
+        if e["event"] in ("arrival", "enqueue") and e["t_us"] == 6000:
+            e["step"] -= 1
+    with pytest.raises(ValueError):
+        verify(k, 0, x)
+    with pytest.raises(ValueError):
+        replay(x["events"])
+
+
+def test_idle_step():
+    from specsim.route_replay import replay
+    from experiments.E015.wire import inspect
+
+    a = arguments("idle", "S01", 3000, rule="A")
+    a["requests"] = [dict(x, limit=1, arrival_us=i * 20000) for i, x in enumerate(a["requests"])]
+    x, _ = run(a)
+    inspect(x["events"], "idle")
+    assert replay(x["events"])["registrations"] == x["registrations"]
+    for e in x["events"]:
+        if e["event"] in ("arrival", "enqueue") and e["t_us"] == 20000:
+            e["step"] = 0
+    with pytest.raises(ValueError):
+        inspect(x["events"], "idle")
+    with pytest.raises(ValueError):
+        replay(x["events"])

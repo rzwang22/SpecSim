@@ -1,0 +1,2 @@
+cross-request False accepted [35, 35]
+cross-request True accepted [0, 0]

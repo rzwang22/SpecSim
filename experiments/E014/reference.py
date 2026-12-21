@@ -352,8 +352,8 @@ def verify(key, log, jobs, *, variants=None, routing=None):
     def expect(e, **fields):
         for k, v in fields.items():
             if k not in e or (e[k] != v or type(e[k]) != type(v) or isinstance(v, (dict, list))):
-                check(k in e, (key, e["seq"], k))
-                same(e[k], v, (key, e["seq"], k))
+                check(k in e, (key,"seq", e["seq"], "step", e["step"], k))
+                same(e[k], v, (key,"seq",e["seq"],"step",e["step"],k))
         return e["seq"]
 
     first = log[0]
@@ -565,18 +565,17 @@ def verify(key, log, jobs, *, variants=None, routing=None):
                     nodes=nodes,
                     snapshot=snap,
                 )
-                for node in nodes:
-                    pos = take(
-                        j,
-                        "pending",
-                        i,
-                        after=pos,
-                        t_us=t + d,
-                        path=node["path"],
-                        score=node["score"],
-                        node_id=node["node_id"],
-                        producer=draft,
-                    )
+                # A node consumes its own producer and predecessor, not unrelated siblings.
+                unseen = {node["path"]: node for node in nodes}
+                while unseen:
+                    cb = next((r for r in index[j,"pending"] if r["request_id"] == i), None)
+                    check(cb is not None, (key, "seq", pos, "step", j, "missing pending"))
+                    node = unseen.pop(cb["path"], None)
+                    check(node is not None and node["path"][:-1] not in unseen,
+                          (key, "seq", cb["seq"], "step", j, "duplicate, unknown or premature child"))
+                    pos = take(j, "pending", i, after=pos, t_us=t+d, work_id=draft,
+                               path=node["path"], score=node["score"], node_id=node["node_id"],
+                               producer=draft, parent_id=node["parent_id"], reason="draft_complete")
                 barrier = max(barrier, pos)
             barrier = take(j, "prepared", after=barrier, t_us=t + d, work_id=draft)
             args = (policy, group, prefix, rank, pool, t, d, rates["quote"], size, late, due)

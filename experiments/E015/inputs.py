@@ -82,7 +82,7 @@ def arguments(case, f, d, tau=0, g="equal", rule="A", w=0, block=0, *, data=None
 
 
 def run(args, out=None, controls=None):
-    plan = manifest(args, controls) if controls else None
+    plan = manifest(args, controls) if controls is not None else None
     events, jobs = execute(**args, plan=plan)
     if not events[-1]["covered"]:
         raise ValueError("incomplete")

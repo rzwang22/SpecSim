@@ -273,6 +273,8 @@ def verify(k, w, raw, case=None, offline=None, flip=False):
     case = case or "online/" + "-".join(map(str, k))
     check(set(raw) == {"events", "registrations", "plan"}, "raw schema")
     try:
+        from .wire import inspect
+        inspect(raw["events"],case)
         a = Routing(k, w, case, raw["plan"], offline, flip)
         return walk(case, raw["events"], raw["registrations"], routing=a)
     except (KeyError, TypeError, IndexError, StopIteration, AttributeError) as exc:
