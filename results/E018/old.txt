@@ -1,0 +1,21 @@
+specsim.staged default 20699 True accepted
+specsim.staged goal 20699 True reject ('hand/L-0-False-None', 2, 0, 'arrival', 'arrival', ['goal'])
+specsim.staged phase_cap 20699 True reject ('hand/L-0-False-None', 2, 0, 'arrival', 'arrival', ['phase_cap'])
+specsim.staged method 20699 True accepted
+specsim.staged service 20699 True accepted
+specsim.staged duplicate reject invalid node identity, path, depth or EOS
+specsim.staged masked 1994 False reject bad edge
+specsim.staged gap 1994 False accepted
+specsim.switching default 20699 True accepted
+specsim.switching goal 20699 True reject ('hand/L-0-False-None', 2, 0, 'arrival', 'arrival', ['goal'])
+specsim.switching phase_cap 20699 True reject ('hand/L-0-False-None', 2, 0, 'arrival', 'arrival', ['phase_cap'])
+specsim.switching method 20699 True accepted
+specsim.switching service 20699 True accepted
+specsim.switching duplicate reject invalid node identity, path, depth or EOS
+specsim.switching masked 1994 False reject bad edge
+specsim.switching gap 1994 False accepted
+clean [('micro', 'accepted'), ('ledger', 'accepted'), ('report', 'accepted')]
+answer [('micro', 'accepted'), ('ledger', 'accepted'), ('report', 'accepted')]
+calls [('micro', 'accepted'), ('ledger', 'accepted'), ('report', 'accepted')]
+index [('micro', 'accepted'), ('ledger', 'accepted'), ('report', 'accepted')]
+order [('micro', 'accepted'), ('ledger', 'accepted'), ('report', 'accepted')]
