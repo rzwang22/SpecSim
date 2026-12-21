@@ -1,0 +1,16 @@
+{
+  "cpu": "Apple M4",
+  "machine": "arm64",
+  "os": "macOS-26.4-arm64-arm-64bit",
+  "python": "3.12.13",
+  "safetensors": "0.5.3",
+  "tokenizers": "0.21.4",
+  "torch": "2.7.1",
+  "transformers": "4.53.3",
+  "threads": 1,
+  "interop": 1,
+  "simpy": "4.1.2",
+  "clock": "perf_counter_ns",
+  "device": "cpu",
+  "seed": 0
+}

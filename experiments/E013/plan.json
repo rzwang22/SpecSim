@@ -1,0 +1,76 @@
+{
+  "train": [
+    "S01",
+    "S04",
+    "S05",
+    "S06"
+  ],
+  "hold": [
+    "S02",
+    "S03",
+    "S07",
+    "S08"
+  ],
+  "blocks": [
+    13013,
+    23013,
+    33013
+  ],
+  "repeats": 5,
+  "warm": 1,
+  "bins": [
+    8,
+    16,
+    24
+  ],
+  "shapes": "D: ordered (H, expandable count); V: ordered (H, depths in selected order); first in frozen E012 work, separate partitions",
+  "unit": "ns",
+  "clock": "perf_counter_ns",
+  "execution": "one process, 1 thread, cpu float32 eager full head, no cache",
+  "aggregation": "unweighted unique stage keys, secondary workload frequency, per-key pooled median; M2 bin -> same m -> stage; M1 L -> stage",
+  "sequence": [
+    "S02",
+    "S07"
+  ],
+  "anchors": [
+    [
+      2,
+      5
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      2,
+      6
+    ]
+  ],
+  "scale": 1000,
+  "intervention": {
+    "D": 3,
+    "V": 5,
+    "F": 8
+  },
+  "profiles": [
+    "AR",
+    "root_only",
+    "efficiency",
+    "tree_guard",
+    "deadline_tree",
+    "fill",
+    "cap1"
+  ]
+}
