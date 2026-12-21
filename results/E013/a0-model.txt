@@ -1,0 +1,15 @@
+{
+  "draft_checked": 1087,
+  "max_paired_abs_logit": 0.0,
+  "min_boundary_margin": 0.00030422210693359375,
+  "near_1e-4": 0,
+  "paired_calls": 144,
+  "paired_logits_changed": 0,
+  "paired_q_changed": 0,
+  "paired_rank_changed": 0,
+  "paired_roots": 48,
+  "paired_u_changed": 0,
+  "target_checked": 384
+}
+ValueError: {'role': 'draft', 'id': 'S01A', 'prefix': [], 'branch': [253], 'found': [1986], 'wanted': [1986], 'raw': [1986], 'margin': 0.5489177703857422, 'recorded': (0.5489177703857422, 0.5489177703857422), 'expected': [0], 'q': [5], 'u': [29092], 'us': [0]}
+ValueError: {'role': 'draft', 'id': 'S01A', 'prefix': [], 'branch': [], 'found': [253, 247], 'wanted': [253, 247], 'raw': [253, 247], 'margin': 1.2881317138671875, 'recorded': (100.0, 0.822352409362793), 'expected': [176, 77], 'q': [176, 77], 'u': [176348, 77486], 'us': [176348, 77486]}

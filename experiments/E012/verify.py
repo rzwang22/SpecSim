@@ -25,11 +25,49 @@ def listing(root):
     return {p.relative_to(root) for p in root.rglob("*") if p.is_file()}
 
 
-def people(matrix, published):
+def check_delivery(raw,truth,limit):
+    def require(cond):
+        if not cond:
+            raise ValueError("invalid delivery")
+    def key(r):return r["case_id"],r["request_id"]
+    def rows(name):
+        with (raw/(name+".csv")).open()as f:yield from csv.DictReader(f)
+    tokens=defaultdict(list)
+    for r in rows("tokens"):
+        seq=tokens[key(r)]
+        require(len(seq)==int(r["position"]) and len(r["token"])==1)
+        seq.append((r["token"],int(r["t_us"])))
+    positions=defaultdict(list)
+    for r in rows("slo_tokens"):
+        times=positions[key(r)]
+        require(len(times)+1==int(r["j"]))
+        times.append(int(r["delivered_us"]))
+    seen=set()
+    for r in rows("requests"):
+        k=key(r)
+        require(k not in seen and k in tokens and k in positions)
+        seen.add(k)
+        ids=truth[k[1]]
+        n=ids.index(0)+1 if 0 in ids else limit
+        require(n==len(ids)<=limit and int(r["limit"])==limit)
+        expected="".join(chr(983040+i) if i else "␃" for i in ids)
+        require(expected==r["output"]=="".join(v for v,_ in tokens[k]))
+        require(r["stop_reason"]==("eos" if ids[-1]==0 else "limit"))
+        times=positions[k]
+        require(times==[t for _,t in tokens[k]]==sorted(times))
+        require(int(r["arrival_us"])<=times[0]==int(r["first_commit_us"]) and times[-1]==int(r["stop_us"]))
+    require(seen==tokens.keys()==positions.keys() and seen)
+
+
+def people(matrix, published, *, truth=None, full=True):
     """Rebuild service sets directly from timestamped positions, retaining ties."""
     delivered = defaultdict(lambda: defaultdict(list))
     plan = json.loads(Path("experiments/E012/plan.json").read_bytes())
+    if truth is None:
+        with gzip.open(ARCHIVE/"trace/targets.jsonl.gz","rt")as f:
+            truth={t["id"]:t["tokens"] for t in map(json.loads,f)}
     for trace in sorted(matrix.glob("*/*/raw/tokens.csv")):
+        check_delivery(trace.parent,truth,plan["limit"])
         variant = trace.parents[2].name
         with trace.open(newline="") as f:
             for r in csv.DictReader(f):
@@ -52,11 +90,14 @@ def people(matrix, published):
             times = group[who]
             first, period = plan["objectives"][r["objective"]][i]
             arrival = plan["arrival_us"][i]
-            assert len(times) == plan["limit"]
+            assert len(times) == len(truth[who])
             if all(t <= arrival + first + j * period for j, t in enumerate(times)):
                 ok.add(who)
         assert sorted(ok) == json.loads(r["ok"]) and len(ok) == int(r["passed"])
         counts[k] = ok
+    if not full:
+        assert counts.keys()==delivered.keys()
+        return
     assert len(counts) == 960 and len(delivered) == 1024
     for variant, case in delivered.keys() - counts.keys():
         assert "ar_single" in case and variant in ("rank", "positive")

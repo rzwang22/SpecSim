@@ -15,35 +15,8 @@ def read(path, name):
 
 
 def difference(old, new):
-    affected = set()
-    first = None
-    changes = Counter()
-    for name in ("targets", "trees"):
-
-        def index(path):
-            return {(r["id"], tuple(r.get("prefix", []))): r for r in read(path, name)}
-
-        a, b = index(old), index(new)
-        for key in sorted(a.keys() | b.keys()):
-            if a.get(key) == b.get(key):
-                continue
-            affected.add(key[0])
-            if name == "targets":
-                left, right = (m.get(key, {}).get("tokens") for m in (a, b))
-            else:
-
-                def nodes(m):
-                    return [
-                        (q["branch"], e["id"], e["q"])
-                        for q in m.get(key, {}).get("queries", [])
-                        for e in q["edges"]
-                    ]
-
-                left, right = nodes(a), nodes(b)
-            changes[name if left != right else "numerical_only"] += 1
-            if first is None:
-                first = dict(section=name, key=key, old=left, new=right)
-    return dict(affected=sorted(affected), first=first, changes=dict(changes))
+    from experiments.E013.impact import traces
+    return traces(read,old,new)
 
 
 def audit(folder, cache, old, dest):
@@ -95,7 +68,7 @@ def audit(folder, cache, old, dest):
                     float(valid[order[n - 1]] - valid[order[n]]),
                 )
 
-            def test(name, prefix, branch, wanted, mask, us, ps, prior, expected, alternate):
+            def test(name, prefix, branch, wanted, mask, us, ps, prior, expected, alternate, recorded):
                 ids = codes[name]["ids"] + prefix + branch
                 k = len(wanted)
                 row = evaluate(ids)
@@ -103,7 +76,8 @@ def audit(folder, cache, old, dest):
                 raw = row.argsort(descending=True, stable=True)[:k].tolist()
                 q = [prior * value // (10 ** (3 + 6 * len(branch))) for value in u]
                 if (
-                    found != wanted
+                    found != wanted or margin != recorded[0]
+                    or (len(found)==2 and float(row[found[0]])-float(row[found[1]])!=recorded[1])
                     or raw != mask
                     or (us and (us != u or expected != q))
                     or (ps and any(not math.isclose(a, b, rel_tol=1e-11) for a, b in zip(p, ps)))
@@ -116,7 +90,7 @@ def audit(folder, cache, old, dest):
                         found=found,
                         wanted=wanted,
                         raw=raw,
-                        margin=margin,
+                        margin=margin,recorded=recorded,
                         expected=expected,
                         q=q,
                         u=u,
@@ -145,8 +119,11 @@ def audit(folder, cache, old, dest):
                 for t in read(folder, "targets"):
                     name = t["id"]
                     seq = targets[name] = t["tokens"]
+                    full=net(input_ids=torch.tensor([codes[name]["ids"]+seq]),use_cache=False).logits
+                    hi=full[0,len(codes[name]["ids"])-1:-1,:50277].topk(2,dim=-1).values.double()
+                    if (hi[:,0]-hi[:,1]).tolist()!=t["margins"]: raise ValueError((name,"causal margin"))
                     for i, token in enumerate(seq):
-                        test(name, seq[:i], [], [token], [t["steps"][i]["raw"]], [], [], 1, [], i == 0)
+                        test(name, seq[:i], [], [token], [t["steps"][i]["raw"]], [], [], 1, [], i == 0, (t["steps"][i]["margin"],))
             else:
                 for t in read(folder, "trees"):
                     name = t["id"]
@@ -154,9 +131,10 @@ def audit(folder, cache, old, dest):
                     probe = name[-1] in "AD" and len(t["prefix"]) in (0, n // 2, n - 1)
                     stats["paired_roots"] += probe
                     parent = {}
-                    for query in t["queries"]:
+                    for query in sorted(t["queries"],key=lambda q:len(q["branch"])):
                         branch = query["branch"]
-                        edges = query["edges"]
+                        edges = sorted(query["edges"],key=lambda e:(-e["logit"],e["id"]))
+                        if [e["rank"]for e in edges]!=list(range(1,len(edges)+1)):raise ValueError("rank")
                         columns = [[e[k] for e in edges] for k in ("id", "u", "p", "q")]
                         test(
                             name,
@@ -168,7 +146,7 @@ def audit(folder, cache, old, dest):
                             columns[2],
                             parent[branch[0]] if branch else 1,
                             columns[3],
-                            probe,
+                            probe,(query["boundary"],query["margin"]),
                         )
                         if not branch:
                             parent = dict(zip(columns[0], columns[1]))
@@ -179,6 +157,11 @@ def audit(folder, cache, old, dest):
             for row in evidence:
                 z.write((json.dumps(row, separators=(",", ":")) + "\n").encode())
     (dest / "audit.json").write_text(json.dumps(stats, sort_keys=True, indent=2) + "\n")
+    # No model answer is used to infer what a changed score would do.
+    if report["affected"]:
+        from experiments.E013.impact import compare
+        report["execution"]=compare(old,folder)
+        (dest / "difference.json").write_text(json.dumps(report,sort_keys=True)+"\n")
     print(report, dict(stats))
 
 

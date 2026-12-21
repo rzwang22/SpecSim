@@ -119,7 +119,7 @@ def reference(trace):
                     and type(e["logit"]) is float
                     and math.isfinite(e["logit"])
                     and number(e["p"])
-                    and e["p"] <= 1
+                    and 0 < e["p"] <= 1
                     and type(e["u"]) is int
                     and int(e["p"] * 10**6) == e["u"]
                     and type(e["q"]) is int,
@@ -143,6 +143,13 @@ def reference(trace):
                 )
             else:
                 need(q["margin"] == q["boundary"], "branch margin")
+            # Independently bracket total mass using the largest omitted probability.
+            k=len(ordered)
+            need(ordered[0]["p"]>=1/50277-2e-12, "top below mean")
+            first_missing=math.exp(math.log(ordered[-1]["p"])-q["boundary"])
+            total=sum(e["p"] for e in ordered)
+            need(total+first_missing<=1+2e-12 and total+(50277-k)*first_missing>=1-2e-12,
+                 "infeasible missing mass")
             lookups[branch] = ordered
         need(() in lookups, "no primary call")
         need(

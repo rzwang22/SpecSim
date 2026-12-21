@@ -1,0 +1,2 @@
+First post-fix run: 1 failed, 31 passed. test_layered found that a target margin at the same position as a draft root was overwritten in the comparison key. Give the target its own key.
+The unmodified task book has a trailing blank line. Its Git whitespace attribute applies only to this exact document.

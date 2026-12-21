@@ -41,7 +41,7 @@ def bucket(table, group, d, q, hit):
 
 def acquisition(out, trace, bins):
     targets = {r["id"]: r for r in read(trace, "targets")}
-    codes = json.loads((trace.parents[2] / "experiments/E012/codes.json").read_bytes())["prompts"]
+    codes = json.loads((Path(__file__).with_name("codes.json")).read_bytes())["prompts"]
     people = {}
     for who, t in targets.items():
         people[who] = dict(
@@ -71,7 +71,10 @@ def acquisition(out, trace, bins):
         c = len(r["prefix"])
         suffix = targets[who]["tokens"][c:]
         x = people[who]
-        first = r["queries"][0]["edges"]
+        (primary,) = [x for x in r["queries"] if x["branch"] == []]
+        first = sorted(primary["edges"], key=lambda e: (-e["logit"], e["id"]))
+        if [e["rank"] for e in first]!=[1,2] or len({e["id"]for e in first})!=2:
+            raise ValueError("invalid published rank")
         x["two_children"] += len(first) == 2
         x["dual_continuations"] += len(r["queries"]) == 3
         x["sibling_ties"] += first[0]["q"] == first[1]["q"]

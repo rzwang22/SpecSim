@@ -16,6 +16,33 @@ def read(folder, stem):
         return [json.loads(line) for line in f]
 
 
+def model_queries(record):
+    """Softmax evidence is required only for model capture, never for generic synthetic trees."""
+    for q in record["queries"]:
+        edges = sorted(q["edges"], key=lambda e: (-e["logit"], e["id"]))
+        k = 1 if q["branch"] else 2
+        require(len(edges)==k, "top k")
+        raw=q["raw"]
+        require(len(raw)==k and len(set(raw))==k and all(type(t)is int and 0<=t<50304 for t in raw),
+                "raw shape")
+        kept=[i for i in raw if i<50277]
+        require(kept==[e["id"] for e in edges[:len(kept)]],"raw order")
+        require(all(type(x)in (float,int) and math.isfinite(x) and x>=0 for x in (q["margin"], q["boundary"])), "gaps")
+        for e in edges:
+            require(type(e["rank"])is int and type(e["logit"])is float and math.isfinite(e["logit"])
+                    and type(e["p"])in (int,float) and 0<e["p"]<=1, "softmax numbers")
+        p=edges[0]["p"]
+        require(p+2e-12>=1/50277, "below uniform")
+        if k==2:
+            gap=edges[0]["logit"]-edges[1]["logit"]
+            require(gap==q["margin"] and math.isclose(p*math.exp(-gap),edges[1]["p"],rel_tol=1e-11),"odds")
+        else:
+            require(q["boundary"]==q["margin"],"branch margin")
+        remaining=1-math.fsum(e["p"]for e in edges)
+        c=edges[-1]["p"]*math.exp(-q["boundary"])
+        require(c-2e-12<=remaining<=(50277-k)*c+2e-12,"softmax tail")
+
+
 def publish(records, rid, binding, limit, variant="prob"):
     require(variant in ("prob", "rank", "positive"), "scoring")
     drafts, scores = {}, {}
@@ -26,7 +53,10 @@ def publish(records, rid, binding, limit, variant="prob"):
         require(root not in drafts and len(root) < limit and "␃" not in root, "invalid root")
         paths, weights = [], []
         need = {(): (0, 1)}
-        for query in record["queries"]:
+        roots=[q for q in record["queries"] if q["branch"]==[]]
+        require(len(roots)==1, "unique root")
+        ranks={e["id"]:e["rank"] for e in roots[0]["edges"]}
+        for query in sorted(record["queries"],key=lambda q: ranks.get(q["branch"][0],3) if q["branch"] else 0):
             parent = tuple(query["branch"])
             pack(parent)
             require(parent in need, "missing or duplicate parent")
@@ -60,6 +90,7 @@ def requests(folder, variant="prob"):
     trees = {name: [] for name in codes}
     for item in read(folder, "trees"):
         require(item["id"] in codes, "unknown tree")
+        model_queries(item)
         trees[item["id"]].append(item)
     answers = {}
     for item in read(folder, "targets"):

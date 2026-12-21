@@ -1,0 +1,12 @@
+reverse coverage [384, 237, 286]
+integer accepted, original semantics True
+adapter accepted, original semantics True
+tiny coverage [384, 237, 286]
+integer rejected top below mean
+adapter rejected below uniform
+boundary coverage [384, 237, 286]
+integer rejected infeasible missing mass
+adapter rejected softmax tail
+max total mass 0.253835478381672
+4 trials 1656 events 96 registrations
+EOS delivered once and checked
