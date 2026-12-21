@@ -1,0 +1,15 @@
+duplicate accepted
+block accepted
+unique accepted
+frequency accepted
+sequence accepted
+selection accepted
+value accepted
+extra IndexError list index out of range
+swap ValueError quartiles
+reverse accepted
+tmp__x1fu69 112 scenarios, independent ticks, IDs, charges and arrivals
+pooled accepted
+    assert r[0]=='full'
+AssertionError
+probe ['work', 'S08-fixed-efficiency-B4#tiered@deadline', 4, 'S08A', 3, [], 8, 15, 15, 0.6737060546875, 0.67333984375, 0.015380859375, 1.422146775705444e-05, 15]
