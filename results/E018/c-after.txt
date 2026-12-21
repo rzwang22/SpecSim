@@ -1,0 +1,12 @@
+PASSED tests/test_e018_c.py::test_inventory
+PASSED tests/test_e018_c.py::test_clock[calls]
+PASSED tests/test_e018_c.py::test_clock[zero]
+PASSED tests/test_e018_c.py::test_clock[missing]
+PASSED tests/test_e018_c.py::test_clock[block]
+PASSED tests/test_e018_c.py::test_clock[order]
+PASSED tests/test_e018_c.py::test_clock[answer]
+PASSED tests/test_e018_c.py::test_clock[copy]
+PASSED tests/test_e018_c.py::test_clock[stage]
+PASSED tests/test_e018_c.py::test_scaling
+PASSED tests/test_e018_c.py::test_round
+PASSED tests/test_e018_c.py::test_ranking

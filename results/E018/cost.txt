@@ -1,0 +1,81 @@
+{'attention': 'eager', 'cache': False, 'device': 'cpu', 'dtype': 'torch.float32', 'interop': 1, 'machine': 'arm64', 'platform': 'macOS-26.4-arm64-arm-64bit', 'python': '3.12.13', 'threads': 1, 'torch': '2.7.1'}
+forward 6570 6600854.0 56622209
+read 6570 275083.0 1446083
+total 6570 6913583.5 57080875
+build 2580 22083.0 74333
+select 2580 66542.0 223834
+block 18001 den 7174084 noise 90229.5 1130251 WAPE work,key [['D1', 0.104371, 0.10639], ['V', 0.017282, 0.017081]]
+loss (0, 'S08') 0 pair MAE 465.375
+group S01 4 P -7325 -10991 122 0 -1
+group S01 4 D -5559 -6501 3813 0 -1
+group S01 4 V -6690 -11357 1785 0 -1
+group S01 4 R -4924 -6867 5476 0 -1
+group S02 4 P -3265 -19026 -7078 0 0
+group S02 4 D -2153 -15396 -4025 1 0
+group S02 4 V -3985 -21514 -9958 0 0
+group S02 4 R -2873 -17884 -6905 1 0
+group S01 8 P -10590 -30017 -6956 0 -1
+group S01 8 D -7712 -21897 -212 1 -1
+group S01 8 V -10675 -32871 -8173 0 -1
+group S01 8 R -7797 -24751 -1429 1 -1
+pair S01 [1710, 1960, 2064, 2314] error 604 loss 0 shared 0 only [29, 31] D,V,I [250, 354, 0]
+pair S02 [-1994, -1927, -2457, -2390] error -396 loss 0 shared 30 only [3, 4] D,V,I [67, -463, 0]
+pair S03 [4711, 4760, 4608, 4657] error -54 loss 0 shared 30 only [2, 3] D,V,I [49, -103, 0]
+pair S04 [4977, 5000, 4939, 4962] error -15 loss 0 shared 30 only [2, 3] D,V,I [23, -38, 0]
+pair S05 [-12018, -10724, -11623, -10329] error 1689 loss 0 shared 5 only [29, 29] D,V,I [1294, 395, 0]
+pair S06 [-1994, -1795, -2070, -1871] error 123 loss 0 shared 30 only [1, 2] D,V,I [199, -76, 0]
+pair S07 [-1994, -1754, -2074, -1834] error 160 loss 0 shared 26 only [5, 6] D,V,I [240, -80, 0]
+pair S08 [-3988, -3232, -4062, -3306] error 682 loss 0 shared 25 only [6, 6] D,V,I [756, -74, 0]
+block 18002 den 7330542 noise 132416.5 11316292 WAPE work,key [['D1', 0.112583, 0.114966], ['V', 0.024005, 0.024306]]
+loss (0, 'S08') 0 pair MAE 525.125
+group S01 4 P -7325 -10991 122 0 -1
+group S01 4 D -5656 -6503 3311 0 -1
+group S01 4 V -6220 -9294 3768 0 -1
+group S01 4 R -4551 -4806 6957 0 -1
+group S02 4 P -3265 -19026 -7078 0 0
+group S02 4 D -1907 -14584 -3125 0 0
+group S02 4 V -3706 -20488 -8842 0 0
+group S02 4 R -2348 -16046 -4889 0 0
+group S01 8 P -10590 -30017 -6956 0 -1
+group S01 8 D -7563 -21087 186 0 -1
+group S01 8 V -9926 -29782 -5074 0 -1
+group S01 8 R -6899 -20852 2068 0 -1
+pair S01 [1710, 1895, 1909, 2094] error 384 loss 0 shared 0 only [29, 31] D,V,I [185, 199, 0]
+pair S02 [-1994, -1763, -2141, -1910] error 84 loss 0 shared 30 only [3, 4] D,V,I [231, -147, 0]
+pair S03 [4711, 4806, 4361, 4456] error -255 loss 0 shared 30 only [2, 3] D,V,I [95, -350, 0]
+pair S04 [4977, 4946, 5220, 5189] error 212 loss 0 shared 30 only [2, 3] D,V,I [-31, 243, 0]
+pair S05 [-12018, -10741, -11337, -10060] error 1958 loss 0 shared 5 only [29, 29] D,V,I [1277, 681, 0]
+pair S06 [-1994, -1756, -2012, -1774] error 220 loss 0 shared 30 only [1, 2] D,V,I [238, -18, 0]
+pair S07 [-1994, -1769, -2157, -1932] error 62 loss 0 shared 26 only [5, 6] D,V,I [225, -163, 0]
+pair S08 [-3988, -3181, -3769, -2962] error 1026 loss 0 shared 25 only [6, 6] D,V,I [807, 219, 0]
+block 18003 den 7119583 noise 70417.0 393542 WAPE work,key [['D1', 0.10374, 0.105215], ['V', 0.016892, 0.017062]]
+loss (0, 'S08') 0 pair MAE 546.75
+group S01 4 P -7325 -10991 122 0 -1
+group S01 4 D -5660 -6589 3637 0 -1
+group S01 4 V -6181 -10658 3269 0 0
+group S01 4 R -4516 -6256 6784 0 -1
+group S02 4 P -3265 -19026 -7078 0 0
+group S02 4 D -1899 -14726 -3099 1 0
+group S02 4 V -3918 -21044 -9690 1 0
+group S02 4 R -2552 -16744 -5711 1 0
+group S01 8 P -10590 -30017 -6956 0 -1
+group S01 8 D -7559 -21315 538 1 -1
+group S01 8 V -10099 -31702 -6421 1 0
+group S01 8 R -7068 -23000 1073 1 -1
+pair S01 [1710, 1913, 2038, 2241] error 531 loss 0 shared 0 only [29, 31] D,V,I [203, 328, 0]
+pair S02 [-1994, -1897, -2517, -2420] error -426 loss 0 shared 30 only [3, 4] D,V,I [97, -523, 0]
+pair S03 [4711, 4832, 4709, 4830] error 119 loss 0 shared 30 only [2, 3] D,V,I [121, -2, 0]
+pair S04 [4977, 4979, 5152, 5154] error 177 loss 0 shared 30 only [2, 3] D,V,I [2, 175, 0]
+pair S05 [-12018, -10759, -11323, -10064] error 1954 loss 0 shared 5 only [29, 29] D,V,I [1259, 695, 0]
+pair S06 [-1994, -1793, -2048, -1847] error 147 loss 0 shared 30 only [1, 2] D,V,I [201, -54, 0]
+pair S07 [-1994, -1724, -2058, -1788] error 206 loss 0 shared 26 only [5, 6] D,V,I [270, -64, 0]
+pair S08 [-3988, -3110, -4052, -3174] error 814 loss 0 shared 25 only [6, 6] D,V,I [878, -64, 0]
+rank S01 [2314, 2094, 2241] L
+rank S02 [-2390, -1910, -2420] IT
+rank S03 [4657, 4456, 4830] L
+rank S04 [4962, 5189, 5154] L
+rank S05 [-10329, -10060, -10064] IT
+rank S06 [-1871, -1774, -1847] IT
+rank S07 [-1834, -1932, -1788] IT
+rank S08 [-3306, -2962, -3174] IT
+rank all [-7797, -6899, -7068] IT
