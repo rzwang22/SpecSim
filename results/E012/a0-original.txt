@@ -1,0 +1,15 @@
+8 trials 16 events 0 registrations
+empty drain ['0'] pairs ['0'] replay 19 [{'study': 'c1', 'flow': 'empty', 'objective': 'base', 'model': 'base', 'm': '2', 'B': '4', 'fill_eff': '0', 'fill_tree': '0', 'deadline_eff': '0', 'deadline_tree': '0', 'fill_root': '0', 'deadline_root': '0', 'valid_n': '1', 'I': '0', 'rescued': '', 'lost': '', 'fill_rescued': '', 'fill_lost': ''}]
+ValueError interaction ('c1', 'empty', 'base', 'base', '2', '4') valid_n expected '0' got '1'
+8 trials 48 events 0 registrations
+zero drain ['0'] pairs ['0'] replay 19 [{'study': 'c1', 'flow': 'zero', 'objective': 'base', 'model': 'base', 'm': '2', 'B': '4', 'fill_eff': '0', 'fill_tree': '0', 'deadline_eff': '0', 'deadline_tree': '0', 'fill_root': '0', 'deadline_root': '0', 'valid_n': '1', 'I': '0', 'rescued': '', 'lost': '', 'fill_rescued': '', 'fill_lost': ''}]
+ValueError interaction ('c1', 'zero', 'base', 'base', '2', '4') valid_n expected '0' got '1'
+8 trials 48 events 0 registrations
+zero_late drain ['64'] pairs ['0'] replay 19 [{'study': 'c1', 'flow': 'zero_late', 'objective': 'base', 'model': 'base', 'm': '2', 'B': '4', 'fill_eff': '0', 'fill_tree': '0', 'deadline_eff': '0', 'deadline_tree': '0', 'fill_root': '0', 'deadline_root': '0', 'valid_n': '1', 'I': '0', 'rescued': '', 'lost': '', 'fill_rescued': '', 'fill_lost': ''}]
+ValueError interaction ('c1', 'zero_late', 'base', 'base', '2', '4') valid_n expected '0' got '1'
+8 trials 400 events 21 registrations
+miss drain ['10', '11', '14'] pairs ['1'] replay 19 [{'study': 'c1', 'flow': 'miss', 'objective': 'base', 'model': 'base', 'm': '2', 'B': '4', 'fill_eff': '0', 'fill_tree': '0', 'deadline_eff': '0', 'deadline_tree': '0', 'fill_root': '0', 'deadline_root': '0', 'valid_n': '1', 'I': '0', 'rescued': '[]', 'lost': '[]', 'fill_rescued': '[]', 'fill_lost': '[]'}]
+Input verified 8 trials 400 events 21 jobs 24 tables 369 records
+8 trials 464 events 28 registrations
+joint drain ['10', '11', '14', '17'] pairs ['1'] replay 19 [{'study': 'c1', 'flow': 'joint', 'objective': 'base', 'model': 'base', 'm': '2', 'B': '4', 'fill_eff': '1', 'fill_tree': '1', 'deadline_eff': '0', 'deadline_tree': '2', 'fill_root': '1', 'deadline_root': '2', 'valid_n': '1', 'I': '2', 'rescued': '["A","B"]', 'lost': '[]', 'fill_rescued': '[]', 'fill_lost': '[]'}]
+Input verified 8 trials 464 events 28 jobs 24 tables 405 records

@@ -1,0 +1,4 @@
+E
+E     + 1
+E     - 0
+E   AssertionError: assert '1' == '0'
