@@ -66,7 +66,7 @@ class Call:
                     rows=self.start["rows"] if "rows" in fields else None, inputs=encode(payload))
 
 
-def physical(events, settings, online=False):
+def physical(events, settings, online=False, *, invoice=None):
     """Match unique work intervals first. Only then interpret member events."""
     resources = settings["resources"]
     check(isinstance(resources, dict) and set(resources) == set("DVXY")
@@ -131,9 +131,12 @@ def physical(events, settings, online=False):
                     check(resource not in devices, "double booking")
                     devices[resource] = key
                     if shaped and stage == "V":
-                        execution = rebuild_execution(costs["V"], e["inputs"])
-                        expect(e, execution=execution, rows=execution["L"],
-                               duration_us=execution["duration_us"])
+                        if invoice is not None:
+                            invoice(e)
+                        else:
+                            execution = rebuild_execution(costs["V"], e["inputs"])
+                            expect(e, execution=execution, rows=execution["L"],
+                                   duration_us=execution["duration_us"])
                     else:
                         expect(e, duration_us=costs[stage])
                 if event == "release":
@@ -151,11 +154,12 @@ def physical(events, settings, online=False):
 
 class Audit:
     online = False
+    invoice = None
     supports_policy = staticmethod(known_policy)
 
     def __init__(self, events):
         settings = events[0]
-        timeline, self.calls = physical(events, settings, self.online)
+        timeline, self.calls = physical(events, settings, self.online, invoice=self.invoice)
         # D callbacks can interleave with V reads and Y returns on other devices.
         # Join their stream at the required send (or abort) and sync boundaries.
         self.drafts = deque(e for e in timeline if e["stage"] == "D")

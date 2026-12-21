@@ -1,0 +1,4 @@
+S07 equal F D=2000 step 16 S07D remaining=2. Rank scores 533,263,113. Local cap consumed before clipping depth 2. Initial replay incorrectly refilled with 113. Production count=2, replay count=3.
+E   ValueError: invalid batch trace: seq 662 unexpected analysis
+FAILED tests/test_e014_d.py::test_no_refill_after_local_clip - ValueError: invalid batch trace: seq 662 unexpected analysis
+1 failed, 59 deselected in 0.15s

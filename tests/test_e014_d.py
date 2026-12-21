@@ -139,3 +139,9 @@ def test_domain(kind):
         rows[0][1], rows[1][1] = rows[1][1], rows[0][1]
     with pytest.raises(ValueError):
         relations(rows, pairs)
+
+
+def test_no_refill_after_local_clip():
+    from specsim.context_replay import reconstruct
+    log, jobs = trial(2000, "equal", "F", "S07", "efficiency")
+    assert reconstruct(log)["summary"] == summary(log, jobs)
