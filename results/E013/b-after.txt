@@ -1,0 +1,12 @@
+PASSED tests/test_e013_b.py::test_anchor[2-5-expected0]
+PASSED tests/test_e013_b.py::test_anchor[1-5-expected1]
+PASSED tests/test_e013_b.py::test_anchor[3-5-expected2]
+PASSED tests/test_e013_b.py::test_anchor[4-5-expected3]
+PASSED tests/test_e013_b.py::test_anchor[2-4-expected4]
+PASSED tests/test_e013_b.py::test_anchor[2-6-expected5]
+PASSED tests/test_e013_b.py::test_frozen
+PASSED tests/test_e013_b.py::test_map
+PASSED tests/test_e013_b.py::test_shape[V]
+PASSED tests/test_e013_b.py::test_shape[D]
+PASSED tests/test_e013_b.py::test_no_branch
+PASSED tests/test_e013_b.py::test_timing
