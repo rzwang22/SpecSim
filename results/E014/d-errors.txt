@@ -1,0 +1,1 @@
+Initial test collection used an indirect Curve import removed by lint. Use specsim.context directly.
