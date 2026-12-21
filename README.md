@@ -1,6 +1,14 @@
 # SpecSim
 
-SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。费用和时限采用合成设置，未做硬件校准。E012 引入 CPU 实测模型候选及目标。
+SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，原始合成场景用整数微秒。E012 引入模型候选与目标，E013 另用归一化刻度重跑，并单列 CPU 实测纳秒。
+
+## E013　真实树验证、CPU 费用与在线收益边界
+
+[任务书](docs/tasks/SpecSim-E013.md) · [事前预期](docs/design/E013.md) · [实验报告](reports/E013.md) · [完整表与个体差集](reports/E013-tables.md) · [计时与分流配置](experiments/E013/plan.json) · [数据索引](results/E013/index.json)
+
+真实模型全树 1,855 行有 1 处 FP32 Top-1 翻转，不能断言全行等价。实际选树 2,232 行无翻转，两条真实闭环流的 96 位输出与同机 AR 相同。用单线程无缓存 CPU 的训练计时比重跑，原 S02、S03 严格全胜消失。
+
+完整 Git 检出后，依次用 `bash experiments/E013/reproduce.sh prepare` 和 `bash experiments/E013/reproduce.sh current`。常规复现不需要权重。另有 `case S02 S03`、`model-check` 和 `bench`，后两项才运行模型。默认零附件。
 
 ## E012　真实模型候选与请求级选树
 
