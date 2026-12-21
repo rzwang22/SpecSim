@@ -1,7 +1,7 @@
 """Minimal pre-fix probes for the audited baseline."""
 
 from experiments.E014.matrix import trial, T, AR, summary
-from experiments.E014.bounds import verify
+from experiments.E014.bounds import verify_full as verify
 from experiments.E013.work import read, DATA
 from specsim.context_replay import reconstruct
 from specsim.service import observe

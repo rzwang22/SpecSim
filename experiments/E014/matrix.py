@@ -101,16 +101,16 @@ def summary(events, calls):
                 out[rid] += token
     if not events[-1]["covered"] or len(calls) != stats["D"] + stats["V"]:
         raise ValueError("registration/gap")
-    lat = {i: s[-1] for i, s in timings.items()}
-    first = {i: s[0] for i, s in timings.items()}
+    lat = {i: s[-1] for i, s in timings.items() if s}
+    first = {i: s[0] for i, s in timings.items() if s}
     n = len(lat)
     return dict(
-        ok=sorted(requests.keys() - late.keys()),
+        ok=sorted(lat.keys() - late.keys()),
         late=late,
         ttft=first,
         latency=lat,
-        mean=sum(lat.values()) / n,
-        p95=sorted(lat.values())[(95 * n + 99) // 100 - 1],
+        mean=sum(lat.values()) / n if n else None,
+        p95=sorted(lat.values())[(95 * n + 99) // 100 - 1] if n else None,
         drain=events[-1]["t_us"],
         **{k: stats[k] for k in ("D", "V", "D_cost", "V_cost", "L", "mS", "pad", "fallback", "hits")},
     )

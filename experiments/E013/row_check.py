@@ -6,7 +6,7 @@ from pathlib import Path
 from .audit import dec, digest, need, lines, truth, ROOT, TRACE, DATA, rows
 
 
-def check(src, dest):
+def check(src, dest, *, diagnostic=False):
     import torch
     from transformers import AutoModelForCausalLM
 
@@ -53,7 +53,7 @@ def check(src, dest):
     with torch.inference_mode():
         for label, tasks in [("full", jobs), ("work", lines(DATA / "work.jsonl.gz"))]:
             logs = lines(src / (label + ".jsonl.gz"))
-            if label == "work":
+            if label == "work" and not diagnostic:
                 rows(logs)
             stream = iter(logs)
             for task in tasks:
@@ -117,8 +117,11 @@ def check(src, dest):
                             frozen,
                         ]
                         if r != record:
-                            dest.with_suffix(".first.json").write_text(json.dumps([r, record]))
-                            raise ValueError(("independent reconstruction", r[:7]))
+                            if not output["differences"]:
+                                dest.with_suffix(".first.json").write_text(json.dumps([r, record]))
+                            if not diagnostic:
+                                raise ValueError(("independent reconstruction", r[:7]))
+                            output["differences"] += 1
                         output[label] += 1
                         output["flips"] += record[7] != record[8]
                         output["alerts"] += error > 0.001 or record[12] > 0.0001
@@ -128,4 +131,4 @@ def check(src, dest):
 
 
 if __name__ == "__main__":
-    check(*map(Path, sys.argv[1:]))
+    check(*map(Path, sys.argv[1:3]), diagnostic=sys.argv[3:] == ["diagnose"])

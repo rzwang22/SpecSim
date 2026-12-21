@@ -1,0 +1,6 @@
+7cd2893cc475d66850965657a113f7ba7d8f9717
+94 baseline index entries verified from frozen source.
+64 certificates, 128 executions, bounds.gz identical before and after.
+840 raw records, 840 event reconstructions, 9 published tables (816 comparisons) byte identical.
+177 E014 tests passed after A0. Legacy control replay: 4 default rejections, 4 explicit permits, 4 natural samples.
+Local model strict CPU pass, 11 archived files identical. The additional probe-context sidecar is not historical.

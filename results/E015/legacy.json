@@ -1,0 +1,98 @@
+{
+  "0": {
+    "action": [
+      [
+        "S01A",
+        "󰃽"
+      ],
+      [
+        "S01B",
+        "󰃽"
+      ]
+    ],
+    "case": "S01-fixed-tree_rate-B4#equal@deadline",
+    "input_sha": "176400e66a324d4e91c7a9a7540a8c8aab1e020b5f3f7bd561f3999340e7a617",
+    "members": [
+      "S01A",
+      "S01B"
+    ],
+    "roots": [
+      "",
+      ""
+    ],
+    "stage": "tree",
+    "step": 1
+  },
+  "1": {
+    "action": [
+      [
+        "S01A",
+        "󰃷"
+      ],
+      [
+        "S01A",
+        "󰃽"
+      ]
+    ],
+    "case": "S01-fixed-tree_rate-B4#equal@deadline",
+    "input_sha": "176400e66a324d4e91c7a9a7540a8c8aab1e020b5f3f7bd561f3999340e7a617",
+    "members": [
+      "S01A",
+      "S01B"
+    ],
+    "roots": [
+      "",
+      ""
+    ],
+    "stage": "tree",
+    "step": 1
+  },
+  "4": {
+    "action": [
+      [
+        "S02B",
+        "󰀍󰄝󰃽󰧆"
+      ],
+      [
+        "S02B",
+        "󰀍󰄝󰃽󱊽"
+      ]
+    ],
+    "case": "S02-fixed-deadline_tree-B4#tiered@deadline",
+    "input_sha": "de412fe999387a4d5209868b51030b56324f40069d884c5484bdf1bb1044ba77",
+    "members": [
+      "S02A",
+      "S02B"
+    ],
+    "roots": [
+      "󰉠󰀍󰋑󰀍󰌲",
+      "󰀍󰄝󰃽"
+    ],
+    "stage": "tree",
+    "step": 4
+  },
+  "7": {
+    "action": [
+      [
+        "S03B",
+        "󰃽󰐟󰄑󰃽󰬦󰅇"
+      ],
+      [
+        "S03B",
+        "󰃽󰐟󰄑󰃽󰬦󰅇󰃽"
+      ]
+    ],
+    "case": "S03-fixed-deadline_tree-B4#tiered@deadline",
+    "input_sha": "38eb783859fa6dc8c98cd9cdd83f424cae7b3045680d9f381a50c021ef9de3cb",
+    "members": [
+      "S03A",
+      "S03B"
+    ],
+    "roots": [
+      "󰃽󰳌󰅇󰃽󰳌󰄑󰃽󰏙",
+      "󰃽󰐟󰄑󰃽󰬦"
+    ],
+    "stage": "tree",
+    "step": 5
+  }
+}

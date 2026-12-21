@@ -143,28 +143,45 @@ def test_compare():
     with pytest.raises(ValueError):
         compare([row], [alt], strict=True)
 
-@pytest.mark.parametrize("kind","ok duplicate alias wrongphase wrongrid wrongroot missing twice digest malformed".split())
+
+@pytest.mark.parametrize(
+    "kind", "ok duplicate alias wrongphase wrongrid wrongroot missing twice digest malformed".split()
+)
 def test_permit(kind):
     from specsim.intervention import Permits
-    row=dict(step=1,stage='tree',members=['a'],roots=['v'],action=[['a','vx']])
-    plan=dict(case='trial',input_sha='0'*64,actions=[row])
-    if kind=='duplicate':plan['actions'].append(row)
-    if kind=='alias':row['step']=True
-    if kind=='wrongphase':row['stage']='V'
-    if kind=='wrongrid':row['members']=['b']
-    if kind=='wrongroot':row['roots']=['x']
-    if kind=='digest':plan['input_sha']='1'*64
-    if kind=='malformed':row['action']=None
+
+    row = dict(step=1, stage="tree", members=["a"], roots=["v"], action=[["a", "vx"]])
+    plan = dict(case="trial", input_sha="0" * 64, actions=[row])
+    if kind == "duplicate":
+        plan["actions"].append(row)
+    if kind == "alias":
+        row["step"] = True
+    if kind == "wrongphase":
+        row["stage"] = "V"
+    if kind == "wrongrid":
+        row["members"] = ["b"]
+    if kind == "wrongroot":
+        row["roots"] = ["x"]
+    if kind == "digest":
+        plan["input_sha"] = "1" * 64
+    if kind == "malformed":
+        row["action"] = None
+
     def go():
-        permits=Permits(plan,'trial','0'*64,['a'],2)
-        if kind!='missing':
-            assert permits.take(1,'tree',['a'],['v'])==row
-            if kind=='twice':permits.take(1,'tree',['a'],['v'])
+        permits = Permits(plan, "trial", "0" * 64, ["a"], 2)
+        if kind != "missing":
+            assert permits.take(1, "tree", ["a"], ["v"]) == row
+            if kind == "twice":
+                permits.take(1, "tree", ["a"], ["v"])
         permits.close()
-    if kind=='ok':go()
+
+    if kind == "ok":
+        go()
     else:
-        with pytest.raises(ValueError):go()
+        with pytest.raises(ValueError):
+            go()
+
 
 def test_dynamic_unspent():
-    with pytest.raises(ValueError,match="unconsumed"):
-        trial(4902,'equal','Y','S01','tree_rate',force={45:[]})
+    with pytest.raises(ValueError, match="unconsumed"):
+        trial(4902, "equal", "Y", "S01", "tree_rate", force={45: []})

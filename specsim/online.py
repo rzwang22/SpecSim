@@ -41,6 +41,7 @@ class Online(BatchController):
             picks, analysis = select_vectors(self.policy, view, self.context.quote, h,
                                              force=self.interventions.get(self.step))
             result = dict(freeze(view, picks), analysis=analysis)
+            self.interventions.pop(self.step, None)
         if self.selection_ns is not None:
             self.selection_ns.append(perf_counter_ns() - start)
         return result
@@ -222,7 +223,10 @@ def simulate(
                 or rate.kind != "fixed" or (not timed and not ctl.ar and ctl.policy != "efficiency")):
             raise ValueError("expected context-aware single batch with a fixed admission proxy")
         ctl.context = context
-        ctl.interventions = dict(interventions or {})
+        from .intervention import legacy
+        ctl.interventions = legacy(interventions,ids,ctl.ar)
+        if ctl.interventions and max(ctl.interventions)>sum(s["limit"] for s in items):
+            raise ValueError("action beyond the longest possible trajectory")
         if not ctl.ar and not timed:
             timed, name = True, ctl.policy
     elif interventions is not None:
@@ -254,4 +258,8 @@ def simulate(
         reverse=reverse,
         notifications=schedule,
     )
-    return engine.run()
+    log = engine.run()
+    if context is not None:
+        from .intervention import exhausted
+        exhausted(ctl.interventions)
+    return log

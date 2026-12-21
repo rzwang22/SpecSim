@@ -262,6 +262,20 @@ def verify(records):
                 raise ValueError("forced receipt")
 
 
+def verify_full(records):
+    records=list(records)
+    keys={(f"S{i:02}",d,g) for i in range(1,9) for d in (4902,4876,4888,4920) for g in ("equal","tiered")}
+    try:
+        if len(records)!=len(keys) or {(x["flow"],x["d"],x["goal"]) for x in records}!=keys:
+            raise ValueError("incomplete certificates")
+        for r in records:
+            if set(r["receipts"])!={"fast","slo"} or set(r)!=set(solve(r["flow"],r["d"],r["goal"]))|{"receipts"}:
+                raise ValueError("missing receipt")
+        verify(records)
+    except (KeyError, TypeError, IndexError, StopIteration) as e:
+        raise ValueError("broken certificate") from e
+
+
 def main(path):
     from specsim.online import simulate
 
@@ -297,7 +311,7 @@ def main(path):
             )
             out.extend(trials)
     save(path, out)
-    verify(read(path))
+    verify_full(read(path))
 
 
 if __name__ == "__main__":

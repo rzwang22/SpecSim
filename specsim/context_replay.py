@@ -71,7 +71,8 @@ def menu(policy, items, ids, roots, params, budget):
 
 
 class ContextAudit(ForestAudit):
-    def __init__(self, stream):
+    def __init__(self, stream, permit=None):
+        self.permit = permit
         header = stream[0].copy()
         expect(header, protocol="online-5")
         cells = header.pop("context").copy()
@@ -220,6 +221,17 @@ class ContextAudit(ForestAudit):
             reason=reason,
             gap=gap,
         )
+        if self.permit and self.number == self.permit["step"]:
+            plan = self.permit
+            check(
+                plan["case"] == e["case_id"]
+                and list(group) == plan["members"]
+                and [roots[i] for i in group] == plan["roots"],
+                "authorization",
+            )
+            (first,) = [x for x in rows if x["ids"] == plan["action"]]
+            proof.update(winner=first, reason="forced", gap=0)
+            self.permit = None
         expect(e, analysis=proof)
         check(
             [[p["request_id"], p["path"]] for p in e["picks"]] == first["ids"]
@@ -243,27 +255,28 @@ class ContextAudit(ForestAudit):
         return e, selected
 
 
-def reconstruct(log):
+def _replay(log, permit=None):
     try:
-        a = ContextAudit(log)
+        a = ContextAudit(log, permit)
         works, steps, requests, stats = a.run()
+        check(a.permit is None, "unconsumed authorization")
         regs = [dict(t_us=r["start_us"], stage=r["stage"], work_id=r["work_id"]) for r in works]
         terms = observe(log)
-        late = {
-            r["request_id"]: r["first_late_j"]
-            for r in terms["slo_requests"]
-            if r["first_late_j"] is not None
-        }
-        lat = {r["request_id"]: r["stop_us"] - r["arrival_us"] for r in requests}
-        first = {r["request_id"]: r["first_commit_us"] - r["arrival_us"] for r in requests}
+        from .outcomes import outcomes
+
+        obs = outcomes(log)
+        people = obs["people"]
+        late = {i: p["first_late"] for i, p in people.items() if p["first_late"] is not None}
+        lat = {i: p["response"] for i, p in people.items() if p["response"] is not None}
+        first = {i: p["ttft"] for i, p in people.items() if p["ttft"] is not None}
         n = len(lat)
         summary = dict(
             ok=sorted(lat.keys() - late.keys()),
             late=late,
             ttft=first,
             latency=lat,
-            mean=sum(lat.values()) / n,
-            p95=sorted(lat.values())[(95 * n - 1) // 100],
+            mean=sum(lat.values()) / n if n else None,
+            p95=sorted(lat.values())[(95 * n - 1) // 100] if n else None,
             drain=stats["drain_us"],
             hits=stats["accepted"],
             D=stats["D_calls"],
@@ -274,6 +287,11 @@ def reconstruct(log):
         )
         return dict(
             summary=summary,
+            **(
+                {"diagnostic": obs}
+                if not stats["covered"] or len(lat) != len(requests) or not n
+                else {}
+            ),
             registrations=regs,
             works=works,
             steps=steps,
@@ -285,3 +303,7 @@ def reconstruct(log):
         )
     except (KeyError, TypeError, IndexError, StopIteration, AttributeError) as e:
         raise ValueError(("incomplete online-5 evidence", str(e))) from e
+
+
+def reconstruct(log):
+    return _replay(log)
