@@ -154,13 +154,21 @@ def analyze(items, data):
                 r = get(policy, rule)
                 if r:
                     row[rule + "_" + label] = r["passed"]
-        row["valid_n"] = int(
-            all(row[k] is not None for k in ("fill_eff", "fill_tree", "deadline_eff", "deadline_tree"))
-        )
+        # A numeric zero is also emitted for a trial without eligible requests.
+        # Require the actual two output-checked contrasts, including their denominators.
+        effects = {}
+        for rule in ("fill", "deadline"):
+            tree, ref = get("deadline_tree", rule), get("efficiency", rule)
+            if all(r and r["complete"] and r["eligible"] > 0 and r["drain_us"] > 0
+                   for r in (tree, ref)):
+                pair = links[tree["case_id"], ref["case_id"]]
+                if pair["valid_n"]:
+                    effects[rule] = pair
+        row["valid_n"] = int(len(effects) == 2)
         if row["valid_n"]:
             row["I"] = row["deadline_tree"] - row["deadline_eff"] - row["fill_tree"] + row["fill_eff"]
             for rule, prefix in [("fill", "fill_"), ("deadline", "")]:
-                pair = links[get("deadline_tree", rule)["case_id"], get("efficiency", rule)["case_id"]]
+                pair = effects[rule]
                 for k in ("rescued", "lost"):
                     row[prefix + k] = pair[k]
         out["interaction"].append(row)
