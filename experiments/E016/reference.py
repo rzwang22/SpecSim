@@ -207,7 +207,9 @@ def audit_proof(c):
     return header
 
 
-def derive(key, case=None, authorized=None, flip=None):
+def derive(key, case=None, authorized=None, flip=None, *, switch=None):
+    arr = ARR if switch is None else switch.arrivals
+    resources = RES if switch is None else switch.resources
     if flip is not None:
         check(
             type(flip) is int and flip > 0 and authorized is None and key[-1] == "U",
@@ -230,7 +232,7 @@ def derive(key, case=None, authorized=None, flip=None):
     plans = [] if flip else list(authorized or [])
     registrations = []
     expected = []
-    physical = {k: dict(count=0, busy=0, width=0, pad=0, positions=0) for k in RES}
+    physical = {k: dict(count=0, busy=0, width=0, pad=0, positions=0) for k in resources}
     delivered = {i: [] for i in names}
     ordinal = dict.fromkeys(names, 1)
     prefix = dict.fromkeys(names, "")
@@ -254,7 +256,7 @@ def derive(key, case=None, authorized=None, flip=None):
                 batch_id="A" if job else None,
                 stage=stage if job else None,
                 work_id=wid if job else None,
-                resource=RES[stage] if job else None,
+                resource=resources[stage] if job else None,
                 deps=dep if job else [],
                 **attrs,
             )
@@ -262,13 +264,13 @@ def derive(key, case=None, authorized=None, flip=None):
 
     def arrivals(until):
         nonlocal cursor
-        while cursor < 4 and ARR[cursor] <= until:
+        while cursor < 4 and arr[cursor] <= until:
             i = names[cursor]
             a, b = budgets[cursor]
             emit(
                 "arrival",
                 i,
-                at=ARR[cursor],
+                at=arr[cursor],
                 rank=cursor,
                 prompt=TEXT[i],
                 prompt_tokens=SIZE[i],
@@ -281,7 +283,7 @@ def derive(key, case=None, authorized=None, flip=None):
                 first_budget_us=a,
                 period_us=b,
             )
-            emit("enqueue", i, at=ARR[cursor])
+            emit("enqueue", i, at=arr[cursor])
             queue.append(i)
             cursor += 1
 
@@ -320,8 +322,8 @@ def derive(key, case=None, authorized=None, flip=None):
 
     emit(
         "scenario",
-        protocol="staged-1",
-        resources=RES,
+        resources=resources,
+        **(dict(protocol="staged-1") if switch is None else switch.header()),
         fees=d,
         context=context,
         rule=rule,
@@ -337,6 +339,9 @@ def derive(key, case=None, authorized=None, flip=None):
             emit("admit", slots[s], slot=s, batch="A", balance=slots.count(None) - 2)
         group = [i for i in slots if i]
         if not group:
+            if cursor < 4:
+                now = arr[cursor]
+                continue
             break
         j += 1
         emit(
@@ -360,7 +365,10 @@ def derive(key, case=None, authorized=None, flip=None):
             )
             for i in group
         ]
-        sd = decision("begin", "A" if rule == "A" else "D", frozen=roots) == "D"
+        if switch is None:
+            sd = decision("begin", "A" if rule == "A" else "D", frozen=roots) == "D"
+        else:
+            sd = switch.begin(case, rule, j, slots.copy(), roots, plans, emit, job)
         active = tuple(sorted((i, len(prefix[i])) for i in group))
         src = {i: {} for i in group}
 
@@ -398,45 +406,49 @@ def derive(key, case=None, authorized=None, flip=None):
         if sd:
             q = quote(d, "D1", [x["H"] for x in roots], all(x["remaining"] == 1 for x in roots))
             layer("D1", [dict(x, parent=x["root"], parent_id=None, producer=None) for x in roots], q)
-            qs = [
-                dict(x, parent=p, parent_id=wid + "/" + p, producer=wid)
-                for x in roots
-                if x["remaining"] > 1
-                for p in sorted(src[x["request_id"]])
-                if not p.endswith("␃")
-            ]
-            extra = quote(d, "D2", [x["H"] + 1 for x in qs]) if qs else None
-            paid = q["ticks"]
-            w = pick(active, "L", family, paid)
-            upper = actual = improve = None
-            natural = False
-            reason = "ineligible"
-            if qs:
-                cap = pick(active, "cap", family, paid + extra["ticks"])
-                upper = [cap["N"], cap["T"]]
-                natural = rule == "F" or rule == "U" and cap["N"] * w["T"] > w["N"] * cap["T"]
-                reason = "fixed" if rule != "U" else "opportunity" if natural else "bounded"
-            act = decision("extend", natural, shallow=w, extra=extra, upper=upper, reason=reason)
-            if act:
-                layer("D2", qs, extra)
-            # This offline branch cannot affect the already fixed decision.
-            if qs:
-                actual = pick(active, "F", family, paid + extra["ticks"])
-                check(upper[0] * actual["T"] >= upper[1] * actual["N"], "cap")
-                improve = actual["N"] * w["T"] > actual["T"] * w["N"]
-            if rule == "U":
-                cf.append([case, j, act, improve, actual])
-            if act:
-                w = actual
-                paid += extra["ticks"]
-                better += improve
-            emit(
-                "select",
-                paid=paid,
-                winner=w,
-                rho2=[w["N"], w["T"]] if act else None,
-                missing=None if act else "stopped" if qs else "ineligible",
-            )
+            if switch is not None:
+                w = pick(active, "L", family, q["ticks"])
+                emit("select", paid=q["ticks"], winner=w)
+            else:
+                qs = [
+                    dict(x, parent=p, parent_id=wid + "/" + p, producer=wid)
+                    for x in roots
+                    if x["remaining"] > 1
+                    for p in sorted(src[x["request_id"]])
+                    if not p.endswith("␃")
+                ]
+                extra = quote(d, "D2", [x["H"] + 1 for x in qs]) if qs else None
+                paid = q["ticks"]
+                w = pick(active, "L", family, paid)
+                upper = actual = improve = None
+                natural = False
+                reason = "ineligible"
+                if qs:
+                    cap = pick(active, "cap", family, paid + extra["ticks"])
+                    upper = [cap["N"], cap["T"]]
+                    natural = rule == "F" or rule == "U" and cap["N"] * w["T"] > w["N"] * cap["T"]
+                    reason = "fixed" if rule != "U" else "opportunity" if natural else "bounded"
+                act = decision("extend", natural, shallow=w, extra=extra, upper=upper, reason=reason)
+                if act:
+                    layer("D2", qs, extra)
+                # This offline branch cannot affect the already fixed decision.
+                if qs:
+                    actual = pick(active, "F", family, paid + extra["ticks"])
+                    check(upper[0] * actual["T"] >= upper[1] * actual["N"], "cap")
+                    improve = actual["N"] * w["T"] > actual["T"] * w["N"]
+                if rule == "U":
+                    cf.append([case, j, act, improve, actual])
+                if act:
+                    w = actual
+                    paid += extra["ticks"]
+                    better += improve
+                emit(
+                    "select",
+                    paid=paid,
+                    winner=w,
+                    rho2=[w["N"], w["T"]] if act else None,
+                    missing=None if act else "stopped" if qs else "ineligible",
+                )
             ids = w["ids"]
         inputs = []
         sources = []
@@ -529,10 +541,12 @@ def derive(key, case=None, authorized=None, flip=None):
                 emit("stop", i, prefix=end, reason="limit")
                 emit("recycle", i, batch="A", slot=s, balance=slots.count(None) - 2)
     emit("end", covered=True)
+    if switch is not None:
+        switch.finish(expected, plans)
     if flip is not None:
         check(len(plans) == 1, "unconsumed reversal")
     people = {}
-    for i, t, s, (a, b) in zip(names, delivered.values(), ARR, budgets):
+    for i, t, s, (a, b) in zip(names, delivered.values(), arr, budgets):
         late = [max(0, z - s - a - b * k) for k, z in enumerate(t)]
         first = next((k + 1 for k, v in enumerate(late) if v), None)
         people[i] = dict(
@@ -556,7 +570,7 @@ def derive(key, case=None, authorized=None, flip=None):
             physical=now,
             rounds=j,
             physical_jobs=physical,
-            expanded=physical["D2"]["count"],
+            expanded=physical["D2"]["count"] if switch is None else 0,
             selected=chosen,
             accepted=accepted,
             deep=chosen[1],
@@ -571,6 +585,11 @@ def derive(key, case=None, authorized=None, flip=None):
 def verify(key, raw, case=None, authorized=None, flip=None):
     case = case or "-".join(key)
     result, cf, model = derive(key, case, authorized, flip)
+    compare(case, raw, model)
+    return result, cf
+
+
+def compare(case, raw, model):
     plans, expected, registrations = model["plan"], model["events"], model["registrations"]
     same(raw["plan"], plans or None, "authorization")
     same(raw["registrations"], registrations, (case, "jobs"))
@@ -597,7 +616,6 @@ def verify(key, raw, case=None, authorized=None, flip=None):
             check(row is not None, (case, "pending"))
             b = dict(row, seq=b["seq"])
         same(a, b, (case, b["seq"], b["step"], b["event"]))
-    return result, cf
 
 
 def audit(out):

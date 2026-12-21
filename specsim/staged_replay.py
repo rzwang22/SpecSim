@@ -84,7 +84,7 @@ class Reader:
         self.at += 1
         return e
 
-    def header(self):
+    def tariffs(self):
         h = self.head
         self.rule = h["rule"]
         self.grid = h["context"]["charge"]
@@ -96,8 +96,7 @@ class Reader:
             "context",
         )
         require(
-            self.rule in ("U", "A", "L", "F")
-            and len(self.grid) == 8
+            len(self.grid) == 8
             and all(integer(t) and s in ("bin", "global", "member", "fixed") for t, s in self.grid),
             "rate",
         )
@@ -118,6 +117,11 @@ class Reader:
             )
         c = dict(bins=[8, 16, 24], unit="ticks", charge=self.grid, quote=self.grid)
         c["sha256"] = sha256(encode(c)).hexdigest()
+        return c
+
+    def header(self):
+        c = self.tariffs()
+        require(self.rule in ("U", "A", "L", "F"), "rule")
         self.take(
             "scenario",
             m=2,
