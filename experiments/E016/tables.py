@@ -5,7 +5,6 @@ import sys, json
 from statistics import mean
 from collections import Counter
 from itertools import product
-from experiments.E012.codec import unpack
 from experiments.E013.work import read, save
 from .matrix import PLAN, FLOWS
 

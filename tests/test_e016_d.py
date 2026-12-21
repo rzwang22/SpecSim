@@ -193,3 +193,73 @@ def test_no_overwrite(tmp_path):
     with pytest.raises(FileExistsError):
         build(tmp_path)
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("path", ["", "a", "ab", "abc", "␃", "D1", "D2", "zero", "empty"])
+def test_replay_partial(path):
+    from specsim.staged_replay import replay
+    from experiments.E016.matrix import stats
+
+    a = setup_case()
+    if path == "D1":
+        a["source"].first.clear()
+    elif path == "D2":
+        a["source"].second.clear()
+    elif path == "zero":
+        a["requests"][0].update(limit=0, arrival_us=64)
+    elif path == "empty":
+        a["requests"].clear()
+    else:
+        a["requests"][0]["private_target"] = path
+    e = go(a)
+    assert replay(e) == stats(e)
+
+
+@pytest.mark.parametrize("name", ["A", "L", "F", "U"])
+@pytest.mark.parametrize("tick", [0, 1994, 4902, 9891, 9900])
+def test_arrival_replay(name, tick):
+    from specsim.staged_replay import replay
+    from experiments.E016.matrix import stats
+
+    a = setup_case(rule=name)
+    a["requests"].extend(dict(a["requests"][0], id=i, arrival_us=tick, limit=1) for i in "qr")
+    for i in "qr":
+        a["source"].first[i, ""] = []
+    e = go(a)
+    assert replay(e) == stats(e)
+
+
+def test_repeated_path_with_distinct_producers():
+    a = setup_case()
+    a["source"].first["p", ""] = [("a", 0)]
+    a["source"].second["p", "", "a"] = [("b", 0)]
+    a["source"].first["p", "a"] = [("b", 300)]
+    a["source"].second["p", "a", "ab"] = [("c", 100)]
+    log = go(a)
+    assert [e["producer"] for e in find(log, "pending") if e["path"] == "ab"] == ["1.A.D2", "2.A.D1"]
+    assert [e["producer"] for e in find(log, "accept")] == ["2.A.D1"]
+
+
+def test_identical_k():
+    from specsim.staged_rule import upper
+    from experiments.E015.inputs import rate
+
+    # Same budget, either parent-child pair crosses 16 or 24. Do not collapse the two prices.
+    q = rate()
+    assert q.bill((16, 24), (3, 1)).ticks == 6137
+    assert q.bill((16, 24), (1, 3)).ticks == 5095
+    assert upper((16, 24), ((3, (950,)), (3, (890,))), 4902, q) == [3840, 9997]
+
+
+def test_missing_output(monkeypatch, tmp_path):
+    from experiments.E016 import release
+
+    def fail(out):
+        out.mkdir()
+        (out / "data").touch()
+        raise ValueError("simulated interrupted export")
+
+    monkeypatch.setattr(release, "run", fail)
+    with pytest.raises(ValueError):
+        release.build(tmp_path / "dest")
+    assert not list(tmp_path.iterdir())

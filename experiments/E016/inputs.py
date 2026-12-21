@@ -1,7 +1,7 @@
 """Offline domain validation and lossless split. No future capability in policy inputs."""
 
 from functools import cache
-from experiments.E015.inputs import inputs, TIER, FLOWS
+from experiments.E015.inputs import inputs, TIER, FLOWS as FLOWS
 from specsim.staged import Layers
 
 

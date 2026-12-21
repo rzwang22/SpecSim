@@ -31,6 +31,7 @@ def sweep(prices):
         while active := tuple((flow + s, k) for s, k in zip("ABCD", c) if k < 12)[:2]:
             top = 0
             den = 1
+            tie = ()
             for n, v, key, moves in actions(active):
                 if n * den > top * (d + v) or n * den == top * (d + v) and key < tie:
                     top, den, tie, delta = n, d + v, key, moves
