@@ -1,0 +1,5 @@
+E   Please convert to a list or tuple.
+E   See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators
+E   Test: tests/test_e014_a.py::test_oracle, argvalues type: enumerate
+E   pytest.PytestRemovedIn10Warning: Passing a non-Collection iterable to parametrize is deprecated.
+E   ModuleNotFoundError: No module named 'experiments.E014.bounds'
