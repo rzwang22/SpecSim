@@ -1,0 +1,3 @@
+Run 2 reached controls after full and selected V. Original single-batch comparison assertion old == new and max_abs<=1e-3 failed. Retain and report each test result separately while keeping the same gate.
+Live driver dry run: ValueError v.id: unknown control. Filter metadata id before constructing the fixed tariff.
+Controls: three topology permutation rows exceeded absolute tolerance without flipping. Default eager attention casts softmax to FP32 even after model.double(). Separate diagnostic promotes softmax too. No changes to official FP32 execution.
