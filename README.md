@@ -1,6 +1,14 @@
 # SpecSim
 
-SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。数据均为 CPU 上的合成输入，未做硬件校准。
+SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，时间单位为整数微秒。费用和时限采用合成设置，未做硬件校准。E012 引入 CPU 实测模型候选及目标。
+
+## E012　真实模型候选与请求级选树
+
+[任务书](docs/tasks/SpecSim-E012.md) · [事前预期与实现](docs/design/E012.md) · [实验报告](reports/E012.md) · [逐条件与逐人证据](reports/E012-tables.md) · [冻结配置](experiments/E012/plan.json) · [数据索引](results/E012/index.json)
+
+32 条固定提示、8 条流。CPU 上的 Pythia-14M 生成两层候选，Pythia-70M 提供有效词表约束下的 greedy 目标。主口径下，deadline_tree 比 Efficiency 多救回 3 人次，较同规则 AR 少达标 11 人次。时延均为合成虚拟时间。
+
+完整 Git 检出后，首次用 `bash experiments/E012/reproduce.sh prepare` 缓存轻量依赖。用 `bash experiments/E012/reproduce.sh current` 离线复跑双环境，或用 `bash experiments/E012/reproduce.sh case` 检查 S03 的行转移。仅在需要从固定权重重新采集时单独运行 `bash experiments/E012/reproduce.sh collect`。默认零附件。
 
 ## E011　接纳与起草后选树
 

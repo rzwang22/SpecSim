@@ -1,0 +1,40 @@
+{
+  "positive": {
+    "accepted": 1624,
+    "ar": 447,
+    "auxiliary_ar": 32,
+    "bonus": 1600,
+    "correction": 937,
+    "logical": 5642,
+    "physical": 5642,
+    "rounds": 1571,
+    "tokens": 4608,
+    "trials": 96,
+    "unique_accessed": 301
+  },
+  "prob": {
+    "accepted": 6927,
+    "ar": 22158,
+    "bonus": 5434,
+    "correction": 2345,
+    "logical": 41424,
+    "physical": 41520,
+    "rounds": 17356,
+    "tokens": 36864,
+    "trials": 768,
+    "unique_accessed": 384
+  },
+  "rank": {
+    "accepted": 1624,
+    "ar": 447,
+    "auxiliary_ar": 32,
+    "bonus": 1600,
+    "correction": 937,
+    "logical": 5642,
+    "physical": 5642,
+    "rounds": 1571,
+    "tokens": 4608,
+    "trials": 96,
+    "unique_accessed": 301
+  }
+}
