@@ -1,0 +1,4 @@
+E   FileNotFoundError: [Errno 2] No such file or directory: 'results/E012/trace/targets.jsonl.gz'
+E   FileNotFoundError: [Errno 2] No such file or directory: 'results/E012/trace/trees.jsonl.gz'
+E   ModuleNotFoundError: No module named 'experiments.E012.compare'
+E   ModuleNotFoundError: No module named 'experiments.E012.matrix'
