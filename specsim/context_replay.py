@@ -39,12 +39,14 @@ def menu(policy, items, ids, roots, params, budget):
     if policy == "efficiency":
         available = sorted(items, key=lambda a: (-a[3], params[a[0]]["rank"], a[1]))
         chosen = ()
+        taken = dict.fromkeys(ids, 0)
         for z in available:
             rid, path, depth, q = z
             if not room:
                 break
-            if sum(y[0] == rid for y in chosen) + 1 >= params[rid]["budget"]:
+            if taken[rid] + 1 >= params[rid]["budget"]:
                 continue
+            taken[rid] += 1
             room -= 1
             if len(path) == params[rid]["limit"]:
                 continue

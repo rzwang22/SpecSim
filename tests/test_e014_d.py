@@ -143,5 +143,17 @@ def test_domain(kind):
 
 def test_no_refill_after_local_clip():
     from specsim.context_replay import reconstruct
+
     log, jobs = trial(2000, "equal", "F", "S07", "efficiency")
     assert reconstruct(log)["summary"] == summary(log, jobs)
+
+
+def test_shortcut_tie_is_not_strict_loss():
+    import json
+    from experiments.E014.reference import scan
+
+    pub = Path("results/E014/tables")
+    tie = next(x for x in read(pub / "cuts.gz") if x["case"].startswith("S04-fixed-efficiency-") and x["step"] == 14)
+    assert tie["pruned"]["r"] == [1,3] and tie["best"]["r"] == [2,2]
+    assert tie["flags"] == [False,False,False]
+    scan(pub,json.loads((pub/"checks.json").read_bytes()))

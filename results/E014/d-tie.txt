@@ -1,0 +1,4 @@
+E   ValueError: ('S04-fixed-efficiency-B4#tiered@deadline', 14)
+FAILED tests/test_e014_d.py::test_shortcut_tie_is_not_strict_loss - ValueError: ('S04-fixed-efficiency-B4#tiered@deadline', 14)
+1 failed, 60 deselected in 0.17s
+The offline shortcut scans vector representatives in ascending r. Both have N=2371 and T=11039. A canonical exact winner and a shortcut witness may differ.
