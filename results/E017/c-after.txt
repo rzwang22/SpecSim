@@ -1,0 +1,17 @@
+PASSED tests/test_e017_c.py::test_scope
+PASSED tests/test_e017_c.py::test_preview[A-127002.75-32464.75-67715-91138.75-16-8-0]
+PASSED tests/test_e017_c.py::test_preview[L-117948-31500.625-71481-81250.34375-16-9-0]
+PASSED tests/test_e017_c.py::test_preview[I-117372-30562.59375-63770-81219.90625-16-8-8]
+PASSED tests/test_e017_c.py::test_preview[T-117200.25-31500.625-71481-81001.09375-16-9-3]
+PASSED tests/test_e017_c.py::test_preview[IT-116624.25-30562.59375-63770-81032.96875-16-8-11]
+PASSED tests/test_e017_c.py::test_preview[C-117462.875-29579.875-66393-81724.875-16-8-28]
+PASSED tests/test_e017_c.py::test_preview[CT-116964.375-29579.875-66393-81537.9375-16-8-30]
+PASSED tests/test_e017_c.py::test_integer[652]
+PASSED tests/test_e017_c.py::test_integer[653]
+PASSED tests/test_e017_c.py::test_integer[654]
+PASSED tests/test_e017_c.py::test_integer[962]
+PASSED tests/test_e017_c.py::test_integer[963]
+PASSED tests/test_e017_c.py::test_cross[S05-4902-A-2-expected0]
+PASSED tests/test_e017_c.py::test_cross[S02-shape-B-9-expected1]
+PASSED tests/test_e017_c.py::test_one_reversal
+PASSED tests/test_e017_c.py::test_bench_sample
