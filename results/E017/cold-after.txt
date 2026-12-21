@@ -1,0 +1,4 @@
+PASSED tests/test_e017_cold.py::test_new[C-AAL]
+PASSED tests/test_e017_cold.py::test_new[CT-AAA]
+PASSED tests/test_e017_cold.py::test_waiting[C]
+PASSED tests/test_e017_cold.py::test_waiting[CT]

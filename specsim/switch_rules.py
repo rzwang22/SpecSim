@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-RULES = ("A", "L", "I", "T", "IT")
+RULES = ("A", "L", "I", "T", "IT", "C", "CT")
 
 
 @dataclass(frozen=True, slots=True)
