@@ -2,6 +2,14 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，原始合成场景用整数微秒。E012 引入模型候选与目标，E013 另用归一化刻度重跑，并单列 CPU 实测纳秒。
 
+## E017　首轮、全员末位和补位时切换 AR
+
+[任务书](docs/tasks/SpecSim-E017.md) · [事前设计](docs/design/E017.md) · [中文报告](reports/E017.md) · [逐人结果](results/E017/people.md) · [配置](experiments/E017/plan.json) · [精简数据索引](results/E017/index.json)
+
+原到达、主价、零切换费下 IT 对 L 平均排空与 TTFT 均降低，但 6 人 TTFT 变慢，分层时限新增 S05A 违约。低价与分散到达的反例、CPU 计时和切换交点见报告。
+
+完整检出后运行 `bash experiments/E017/reproduce.sh prepare`，再以 `case` 快验或 `current` 双环境重建。红测恢复用 `bash experiments/E017/red.sh`。仅可选的 `bench` 需要本地模型。默认零附件。
+
 ## E016　分阶段起草与提前结束
 
 [任务书](docs/tasks/SpecSim-E016.md) · [事前设计](docs/design/E016.md) · [中文报告](reports/E016.md) · [自动统计](results/E016/tables/tables.md) · [冻结配置](experiments/E016/plan.json) · [数据索引](results/E016/index.json)

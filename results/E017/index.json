@@ -1,0 +1,148 @@
+{
+  "base": "897877f1bcf41e85145eff08d9d1da2ddc82558d",
+  "branch": "exp/e017",
+  "commands": [
+    "bash experiments/E017/reproduce.sh prepare",
+    "bash experiments/E017/reproduce.sh case",
+    "bash experiments/E017/reproduce.sh current",
+    "bash experiments/E017/red.sh"
+  ],
+  "counts": {
+    "D1": 32709,
+    "V": 43486,
+    "W": 2155,
+    "block": 168,
+    "cross": 8,
+    "edge": 80,
+    "events": 1271947,
+    "interactions": 624,
+    "jitter": 672,
+    "logical_switches": 3629,
+    "main": 1344,
+    "pairs": 3857,
+    "registrations": 78350,
+    "reversals": 73
+  },
+  "evidence": {
+    "a-after.txt": "06486ee31cb7a2375f1cb56cdf77ede448153b9477b3ef781ceb0f03c6a590b9",
+    "a-before.txt": "0707d427a15f564a420a30739d8703f762ba4e4718ce8b55dc218fc4dc535b60",
+    "a-errors.txt": "e07e333d241e543af0877c092112d8337c512c54cba7ed4c02fc01d4d66de210",
+    "a0-after.txt": "0d448a877bfd25800d6b03b337c927742f62457e7fbb283de073bc4b42cd97d1",
+    "a0-before.txt": "2da14dfc711c9d531b0402d4a05e1e757681972bba75961bbc28bbdd9c2c56ec",
+    "a0-errors.txt": "b96e00337ac3184afce2d4ad8ae49f152d3bf1630a67b28423fc3600046b1fd0",
+    "b-after.txt": "f814919c66e35854b0d46ae9f77fc7c092e55774b04da0af1a689b8efc566a2b",
+    "b-before.txt": "493dfea29a69c5889401ef5448c64b28838709405a2bce0db75c0f4817b76705",
+    "b-errors.txt": "36eb7e6d78b906108f6bdcfb56f7c6e1721d8fbcaface71cb7181793da9d7595",
+    "baseline.txt": "65504f963e3478a88f134fb8ee55c134644f223df6424be19e4be873a13251ff",
+    "c-after.txt": "868d7fb0f2acf38113fd28b2767503f05c9a59c77e5cf787a446958846d2b950",
+    "c-before.txt": "49f811122805416ef9f52afb9f480c1f2a96b7c0b1bcb054b13b4961d95a5875",
+    "c-errors.txt": "d888a2b0ad5b4f87e8f82c335f7102dcca45d53b828113aa85bfaabb533453ff",
+    "cold-after.txt": "a291c4042581f30dc2cccc92e61fb887cfd943ee7e2205d1e9f35e6d994754e7",
+    "cold-before.txt": "7a753748ab2198071a06790febd5c3083ed012ad31abd049f6c017ee3f2aa0ad",
+    "cold-errors.txt": "71786782a72e6ed6217e158974233f88d43bea1c46812ef6ca8e8da92d2b3438",
+    "compat.txt": "627667b6e5ce9c83c38f382f08f1e0cb7635c630ea3fca7be101292ceaa5074f",
+    "cpu.gz": "999ba3441b8f8d33dc19371681e60f4b1a1f0ce643ad776d0a87c95bb0a33079",
+    "cpu.txt": "782086f8b7ce3dd1a3105026d89b43f90a19e0129b344d73b08a0e233431ffda",
+    "d-after.txt": "c280c590f50c56f04321757d2e771afeda302117200fa7c4a69f4a9d94140bbd",
+    "d-before.txt": "bc7c868e9f1cf6e9c1e1c0b41dcf3e4ffdb2507c4a38b25057a3020da2a052af",
+    "d-errors.txt": "5f6f5946382feba69a0bd9578e2f9020f01bc5c9e307c41a4b470639c885b679",
+    "dual.txt": "f04e8f45cc58d2c4eea96597210a557e1b64b3badee1c51be7583a72fa20ad2d",
+    "hand.txt": "b110baa6dd2a51d053727da785df0e7aed97b4094f3ac2b07cc55059726954f8",
+    "isolation.txt": "0d881de2a3ed11542a6737874964f513853c873adeb4c643328659351409cda3",
+    "new.txt": "51a3b0d60ca5fcd3c7e2636fec24347ebbe280daeff0bedf15d6c66c743d684f",
+    "old.txt": "5df50cf20cbf7fc72073c6d21d0708fe02d9409d905d3493e7127fdc88d34cea",
+    "people.md": "746b12379356e554fa930c5c88b892aae23c61b5c8b865218eceb402c271123a",
+    "red.txt": "9641a057d542ca0bfe2ed6cad4e6bb73c0cdae8a75a8882abdf8ba319a12a5f8",
+    "stress.txt": "5ece59dd2c09aca4be206d97a815e042ccdc85230ec0ab5ed51d6f54fce2c0ab",
+    "summary.txt": "bd89a5610a1a620eda429098fc5e1ff8379ded3ca582e3430018783f2a015cb5"
+  },
+  "examples": [
+    "raw/gap-4902-500-S08-equal-IT.gz",
+    "raw/orig-4902-0-S03-equal-IT.gz",
+    "raw/orig-4902-0-S03-equal-L.gz",
+    "raw/orig-4902-0-S05-equal-IT-reverse1.gz",
+    "raw/orig-4902-0-S05-equal-IT-reverse17.gz",
+    "raw/orig-4902-0-S05-equal-IT.gz",
+    "raw/orig-4902-0-S05-equal-L.gz",
+    "raw/orig-4902-500-S02-equal-CT.gz",
+    "raw/orig-shape-0-S02-equal-IT.gz",
+    "raw/orig-shape-0-S02-equal-L.gz",
+    "raw/spread-4902-0-S07-equal-IT.gz",
+    "raw/spread-4902-500-S07-equal-IT.gz"
+  ],
+  "experiment": "E017",
+  "inputs": {
+    "docs/tasks/SpecSim-E017.md": "45eb0186e83a20d2180b2df50a6b0d6b70e6b9833b1bd25e29ec63d07622125b",
+    "experiments/E017/plan.json": "7ac5c784ab619ae94fce3a21a3cb4cc0d835d5c6f5e7fcc64d2e7f0ad51d494f",
+    "requirements.lock": "675e21ceac55e50c02b9bce1cf79df1f27d56a4e66f1fbfcb9c0636ebb85e12b",
+    "results/E016/index.json": "fcea9fcf743990b38c4028b33e622450a442aecd3298126a61cfa26c54ca58a1",
+    "results/E016/inputs.sha256": "9b12c5402e8ee58c9d5375b33fb6e2e5f545a60959d824a41509708fe6c8a40d"
+  },
+  "optional": "bash experiments/E017/reproduce.sh bench",
+  "schema": {
+    "cases.gz": [
+      "case",
+      "per-run and per-person metrics"
+    ],
+    "cpu.gz": "Independent measured CPU evidence only. environment, cases, predictions, differences, then [block,pair,key,stage,ns counters].",
+    "cross.gz": [
+      "flow",
+      "intercept",
+      "slope",
+      "zero as rational"
+    ],
+    "encoding": "UTF-8 gzip JSON Lines. E017 ticks. CPU times in ns separately.",
+    "forks.gz": [
+      "left",
+      "right",
+      "first differing step or null",
+      "single reversal case or null"
+    ],
+    "interaction.gz": [
+      "I or C case",
+      "drain interaction",
+      "TTFT interactions by ID"
+    ],
+    "key": [
+      "arrival scheme",
+      "price",
+      "tau",
+      "flow",
+      "deadlines",
+      "policy"
+    ],
+    "manifest.gz": [
+      "case",
+      "category",
+      "key",
+      "events",
+      "registrations",
+      "sha256(raw/<case>.gz)",
+      "digest(stats)",
+      "digest(registrations)",
+      "digest([context,fees])"
+    ],
+    "pairs.gz": [
+      "left",
+      "right",
+      "delta drain",
+      "delta switches",
+      "delta idle",
+      "by ID [delta wait, service, TTFT, response, max late, pass]"
+    ],
+    "raw": "events, registrations, plan in one record per run. Only examples are tracked. Rebuild all via current."
+  },
+  "source": "2b00684971ea40320e47d83c28887b65324818fb",
+  "stable": {
+    "collection": "962d0cf226822a4718ee2a3288116a7469e46c37be2d1496d4c803f905f2e4b6",
+    "files": 2343,
+    "tables": {
+      "cases.gz": "ce3bc20c4b462d07628807c3bc1b09c3a57f6e1dac73a0ea1d357e17c0d13956",
+      "cross.gz": "83489bf5e76376dcdfa518c546bb0335bed0e84d789df0beb836301c4ce3a3c2",
+      "forks.gz": "87551c3cb0e950baa6d90a4bfe3c695e00da674a0824f930b68df079dfdf193c",
+      "interaction.gz": "21994d5776b5cc48dded601e080614b267a669218da954b21b9e9fb369a55fd3",
+      "manifest.gz": "a01659b71bdfb2b46efe5c713e9a42f17b0946f3336f6290b94172836f7f6c6b",
+      "pairs.gz": "1cceb7800676abf9cd3f36b3d51709f744ce4f171d12e6618b1cc38f25938f95"
+    }
+  }
+}

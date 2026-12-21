@@ -1,0 +1,29 @@
+4902 IT 1993 S02C equal ttft 55567 55568 1 46360
+4902 IT 1994 S02C equal ttft 55568 55568 1 46361
+4902 IT 1995 S02C equal ttft 55569 55568 1 46362
+4902 IT 2425 S02B equal state pass pass None 0
+4902 IT 2426 S02B equal state pass pass None 0
+4902 IT 2427 S02B equal state late pass 9 1
+4902 CT 439 S02B equal state pass pass None 0
+4902 CT 440 S02B equal state late pass 11 2
+4902 CT 500 S02B equal state late pass 11 182
+2000 IT 813 S01C equal ttft 48172 48173 1 34172
+2000 IT 814 S01C equal ttft 48173 48173 1 34173
+2000 IT 815 S01C equal ttft 48174 48173 1 34174
+2000 IT 231 S05A tiered state pass pass None 0
+2000 IT 232 S05A tiered state pass pass None 0
+2000 IT 233 S05A tiered state late pass 2 1
+rename c6913da18b465008 23c3caec33273f3e
+rename input reject (('cases', 0), "['orig-4902-0-S03-equal-IT', {'actions': 'ALLLLL
+rename events reject ('orig-4902-0-S03-equal-IT', 'identity or projection')
+wait 3612090c12a94caf 3cb39fab304c9b94
+wait input reject (('cases', 0), "['orig-4902-0-S03-equal-IT', {'actions': 'ALLLLL
+wait events reject ('orig-4902-0-S03-equal-IT', 'identity or projection')
+duplicate 9070cab18a6fe498 d04583998fac47ee
+duplicate input reject ('cases', 'coverage')
+duplicate events reject ('duplicate', 'orig-4902-0-S03-equal-IT')
+delete 4f53cda18c2baa0c 4f53cda18c2baa0c
+delete input reject ('cases', 'coverage')
+delete events reject ('orig-4902-0-S03-equal-IT', 'identity or projection')
+negative 3857 3856 dc87759bd05afe7f
+negative input reject ('pairs', 'coverage')
