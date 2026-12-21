@@ -66,16 +66,18 @@ class Staged(Online):
         self.prompt_sizes, self.service, self.missed = {}, {}, set()
         self.emit(
             "scenario",
-            protocol="staged-1",
+            **self.header(),
             resources=self.resources,
             fees=self.fees,
             context=self.context.record(),
-            rule=self.rule,
             m=self.m,
             batch_budget=4,
         )
 
-    def launch(self, deps, prepared):
+    def header(self):
+        return dict(protocol="staged-1", rule=self.rule)
+
+    def freeze(self, prepared):
         if prepared:
             raise ValueError("cross-round candidates")
         self.roots = []
@@ -91,6 +93,9 @@ class Staged(Online):
                     remaining=r.limit - len(root),
                 )
             )
+
+    def launch(self, deps, prepared):
+        self.freeze(prepared)
         natural = "A" if self.rule == "A" else "D"
         action, grant = self.permits.use(self.step, "begin", self.roots, natural)
         self.ar = action == "A"
@@ -167,7 +172,9 @@ class Staged(Online):
             {r["request_id"]: r["H"] for r in self.roots},
             self.paid,
         )
-        win = best(view, h, self.context.quote)
+        self.selected(w, view, h, best(view, h, self.context.quote))
+
+    def selected(self, w, view, h, win):
         if w.stage == "D1":
             self.branches = []
             for x in self.roots:
@@ -216,6 +223,9 @@ class Staged(Online):
             rho2=[win["N"], win["T"]] if full else None,
             missing=None if full else ("stopped" if self.branches else "ineligible"),
         )
+        self.bind_v(w, win)
+
+    def bind_v(self, w, win):
         for i in w.members:
             m = self.members[i]
             m.bind([m.pool.live[p].node_id for r, p in win["ids"] if r == i])
@@ -281,38 +291,68 @@ def prices(curve, fees):
 def execute(
     requests, source, curve, fees, rule="L", case="example", deadlines=None, reverse=False, plan=None
 ):
+    if rule not in ("A", "L", "F", "U"):
+        raise ValueError("staged domain")
+    return drive(
+        requests,
+        source,
+        curve,
+        fees,
+        rule,
+        case,
+        deadlines,
+        reverse,
+        plan,
+        Staged,
+        dict(D1="draft", D2="draft", V="verify"),
+        Permits(case, plan),
+        0,
+    )
+
+
+def drive(
+    requests,
+    source,
+    curve,
+    fees,
+    rule,
+    case,
+    deadlines,
+    reverse,
+    plan,
+    controller,
+    resources,
+    permits,
+    tau,
+):
     curve, fees = prices(curve, fees)
     items = tuple(requests)
     ids = [label(r["id"], "id") for r in items]
-    if (
-        rule not in ("A", "L", "F", "U")
-        or len(ids) != len(set(ids))
-        or any(
-            type(r["arrival_us"]) is not int
-            or r["arrival_us"] < 0
-            or (r.get("budget"), r.get("depth"), r.get("capacity")) != (3, 2, 4)
-            or "scores" in r
-            or "drafts" in r
-            for r in items
-        )
+    if len(ids) != len(set(ids)) or any(
+        type(r["arrival_us"]) is not int
+        or r["arrival_us"] < 0
+        or (r.get("budget"), r.get("depth"), r.get("capacity")) != (3, 2, 4)
+        or "scores" in r
+        or "drafts" in r
+        for r in items
     ):
         raise ValueError("staged domain")
     if deadlines is None:
         deadlines = {i: dict(first_budget_us=14000, period_us=6000) for i in ids}
     validate(ids, deadlines)
     regs = []
-    ctl = Staged(
+    ctl = controller(
         {},
         "single",
         2,
         dict(X=0, Y=0),
-        dict(D1="draft", D2="draft", V="verify"),
+        resources,
         regs,
         4,
         select_vectors,
         tariff(dict(kind="fixed")),
     )
-    ctl.permits = Permits(case, plan)
+    ctl.permits, ctl.tau = permits, tau
     ctl.context = Contract(curve, curve)
     ctl.rule, ctl.fees, ctl.source = rule, fees, source
     schedule = [
