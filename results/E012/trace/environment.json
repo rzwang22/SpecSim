@@ -1,0 +1,18 @@
+{
+  "causal_calls": 32,
+  "cpu": "Apple M4",
+  "digests": {
+    "targets.jsonl.gz": "8a3f1ca4a3b789de3126edef3e23123c1998b1a7b33ea10afd20fcfc6032dfcf",
+    "trees.jsonl.gz": "dadc3bbced4bad3af525a7253f24b45c3265b9977ff3874ebb3c40dc88ca3b01"
+  },
+  "draft_calls": 1087,
+  "machine": "arm64",
+  "os": "macOS-26.4-arm64-arm-64bit",
+  "python": "3.12.13",
+  "safetensors": "0.5.3",
+  "target_calls": 384,
+  "tokenizers": "0.21.4",
+  "torch": "2.7.1",
+  "transformers": "4.53.3",
+  "wall_ns": 14438260458
+}

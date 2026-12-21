@@ -1,0 +1,8 @@
+Acquisition code 35759f96344f62a9ad9689233563036fe71baea8
+32 prompts / 8 streams / 384 roots / 1471 nodes
+31 zero scores in 29 roots. Ran additional positive-only diagnostic.
+768 main trials + 96 rank SD + 96 positive SD
+64 audit-only AR duplicates, identical events. Excluded from all additional SD denominators.
+Deadline vs Efficiency (32): 3 improved / 29 tied / 0 worse.
+All three admissions vs Efficiency (96 including deadline): 7 / 89 / 0.
+Rank vs probability (96 SD): 12 / 78 / 6.

@@ -1,0 +1,15 @@
+PASSED tests/test_e012_c.py::test_preflight
+PASSED tests/test_e012_c.py::test_full
+PASSED tests/test_e012_c.py::test_matrix[prob]
+PASSED tests/test_e012_c.py::test_matrix[rank]
+PASSED tests/test_e012_c.py::test_matrix[positive]
+PASSED tests/test_e012_c.py::test_outputs[1]
+PASSED tests/test_e012_c.py::test_outputs[2]
+PASSED tests/test_e012_c.py::test_outputs[3]
+PASSED tests/test_e012_c.py::test_outputs[4]
+PASSED tests/test_e012_c.py::test_outputs[5]
+PASSED tests/test_e012_c.py::test_outputs[6]
+PASSED tests/test_e012_c.py::test_outputs[7]
+PASSED tests/test_e012_c.py::test_outputs[8]
+PASSED tests/test_e012_c.py::test_rank_transform
+PASSED tests/test_e012_c.py::test_shift
