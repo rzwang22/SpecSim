@@ -41,3 +41,8 @@ def test_no_branch():
 def test_timing():
     from experiments.E013.bench import quartiles
     assert quartiles([2,5,3,4])[:3]==[2.75,3.5,4.25]
+
+
+def test_probes_do_not_need_drafts():
+    from experiments.E013.bench import mechanisms,shape
+    assert [shape('V',r['members'])['L']for _,r in mechanisms()]==[3,3,2,2,2,2]

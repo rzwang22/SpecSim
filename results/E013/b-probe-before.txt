@@ -1,0 +1,9 @@
+    assert [shape('V',r['members'])['L']for _,r in mechanisms()]==[3,3,2,2,2,2]
+            ^^^^^^^^^^^^^^^^^^^^^^^
+experiments/E013/bench.py:20: in shape
+    ext = [sum(len(p) == 1 and p[0] != 0 and len(m["prefix"]) < 11 for p, q in m["pool"]) for m in batch]
+                                                                               ^^^^^^^^^
+E   KeyError: 'pool'
+================================================================================================= short test summary info =================================
+FAILED tests/test_e013_b.py::test_probes_do_not_need_drafts - KeyError: 'pool'
+1 failed, 12 deselected in 0.03s
