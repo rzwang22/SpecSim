@@ -107,7 +107,10 @@ class OnlineAudit(Audit):
                 expect(e, work_id=None, stage=None, resource=None, batch_id=None, deps=[])
         super().__init__(events)
         header = events[0]
-        expect(header, protocol=self.protocol, resources=dict(D="draft", V="verify", X="link", Y="link"))
+        devices = dict(D="draft", V="verify", X="link", Y="link")
+        if self.routed:
+            devices["W"] = "switch"
+        expect(header, protocol=self.protocol, resources=devices)
         check(
             isinstance(self.costs["V"], dict) and self.mode == ("single" if self.dynamic else "ar_single"),
             "online mode",

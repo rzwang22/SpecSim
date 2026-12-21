@@ -1,0 +1,6 @@
+train 4096 {'jobs': 114848, 'events': 2221056, 'D': 111994512, 'V': 441128128, 'W': 0}
+online 1104 {'jobs': 35260, 'events': 615312, 'D': 28267956, 'V': 119793909, 'W': 2450775}
+flip 2 {'jobs': 56, 'events': 989, 'D': 33000, 'V': 235713, 'W': 0}
+offline 386 {'jobs': 10398, 'events': 210009, 'D': 9722904, 'V': 35814834, 'W': 294773}
+input audit 5588
+replay 5588 388 08682b2825c08b1507f5bd30fae297ed0a5c48ed6fb5b4fe8c3bacdd1c2e5d9f

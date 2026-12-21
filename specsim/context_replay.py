@@ -230,6 +230,8 @@ class ContextAudit(ForestAudit):
                 "authorization",
             )
             (first,) = [x for x in rows if x["ids"] == plan["action"]]
+            if self.routed:
+                proof["natural"] = dict(proof)
             proof.update(winner=first, reason="forced", gap=0)
             self.permit = None
         expect(e, analysis=proof)

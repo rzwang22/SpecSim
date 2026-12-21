@@ -146,6 +146,7 @@ def test_edges(kind):
         if kind in ("tree", "miss", "receipt", "double", "zero")
         else None
     )
+    a["deadlines"] = {r["id"]: a["deadlines"][r["id"]] for r in a["requests"]}
     l, j = execute(**a, plan=plan)
     ref = replay(l, plan)
     assert ref["registrations"] == j

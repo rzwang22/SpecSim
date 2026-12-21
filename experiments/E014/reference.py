@@ -330,14 +330,16 @@ def admission(t, d, current, waiting, rank, prefix, due):
     return min(offers, key=lambda x: x["score"])["a"], offers
 
 
-def verify(key, log, jobs, *, variants=None):
+def verify(key, log, jobs, *, variants=None, routing=None):
     """Advance only from independently computed outputs. Consume events as evidence."""
-    b, declared, goal, arm, flow, policy = domain()[key]
+    b, declared, goal, arm, flow, policy = domain()[key] if routing is None else routing.params
     ar = policy in POLICIES[:3]
     d = 0 if ar else declared
     rule = {AR: "deadline", "fill": "fill", "cap1": "cap"}.get(policy, "deadline")
     who = "ar_single" if ar else policy + "-B4"
     cid = f"{flow}-fixed-{who}#{goal}@" + ("cap1" if policy == "cap1" else rule)
+    if routing is not None:
+        rule,cid="fill",routing.case
     fixed = [[5000, "fixed"]] * 8
     rates = dict(
         quote=estimate(b) if arm == "Y" else fixed,
@@ -363,11 +365,14 @@ def verify(key, log, jobs, *, variants=None):
         m=2,
         mode=AR if ar else "single",
         admission=dict(rule=rule, cap=1 if policy == "cap1" else None),
-        protocol="online-5",
+        protocol="online-5" if routing is None else "online-6",
         context=rates,
         admission_proxy=dict(D=d, V=5000),
-        costs=dict(D=declared, X=0, Y=0, V=dict(kind="fixed", unit="us", version=1, us=5000)),
+        costs=dict(D=declared, X=0, Y=0, V=dict(kind="fixed", unit="us", version=1, us=5000),
+                   **({} if routing is None else {"W":routing.tau})),
     )
+    if routing is not None:
+        routing.begin(first,expect)
     if not ar:
         expect(first, batch_budget=4, policy=policy)
     text, size, targets, pool = original()
@@ -404,9 +409,11 @@ def verify(key, log, jobs, *, variants=None):
         )
         check(match is not None, (key, j, name, rid, stage))
         e = z.pop(match)
+        if routing is not None:routing.evidence(e,prefix,turns if j else {})
         check(e["seq"] > after, (key, j, name, "barrier"))
         return expect(e, **fields)
 
+    turns = Counter()
     take(0, "scenario")
     ready = {}
     for i, j in rank.items():
@@ -431,7 +438,6 @@ def verify(key, log, jobs, *, variants=None):
     slots = [None, None]
     calls = []
     counters = Counter()
-    turns = Counter()
     prior = Counter()
     j = t = 0
     barrier = 1
@@ -469,6 +475,7 @@ def verify(key, log, jobs, *, variants=None):
             deferred=front[a:],
         )
         for i in front[:a]:
+            if routing is not None:routing.wait[i]=t-arrival[i]
             slot = slots.index(None)
             slots[slot] = i
             barrier = take(j - 1, "admit", i, after=barrier, slot=slot, t_us=t)
@@ -486,6 +493,8 @@ def verify(key, log, jobs, *, variants=None):
             counters[stage + "_cost"] += duration
             for name in ["create", "ready", "start", "complete", "release"]:
                 attrs = dict(duration_us=duration, inputs=inputs, **extra) if name == "start" else {}
+                if stage=="W" and name=="start":
+                    attrs.pop("inputs")
                 after = take(
                     j,
                     name,
@@ -495,12 +504,19 @@ def verify(key, log, jobs, *, variants=None):
                     members=group,
                     deps=deps,
                     t_us=begin + (duration if name in ("complete", "release") else 0),
-                    resource="draft" if stage == "D" else "verify",
+                    resource={"D":"draft","V":"verify","W":"switch"}[stage],
                     batch_id="A",
                     **attrs,
                 )
             return after
 
+        if routing is not None:
+            ar,barrier,fee=routing.choose(take,j,t,group,prefix,size,barrier)
+            d=0 if ar else declared
+            if fee:
+                barrier=work("W",t,fee,barrier,None,destination=routing.modes[-1])
+                deps=[f"{j}.A.W"]
+                t+=fee
         paths = {i: [] for i in group}
         draft = None
         v_id = f"{j}.A.V"
@@ -565,6 +581,10 @@ def verify(key, log, jobs, *, variants=None):
             barrier = take(j, "prepared", after=barrier, t_us=t + d, work_id=draft)
             args = (policy, group, prefix, rank, pool, t, d, rates["quote"], size, late, due)
             proof = solve(*args)
+            if routing is not None and routing.force:
+                opts=solve(*args,all_rows=True)
+                (actual,)=[r for r in opts if r["ids"]==routing.force["action"]]
+                proof=dict(proof,natural=proof,winner=actual,reason="forced",gap=0)
             if variants is not None and j in variants:
                 x, y = [solve(*args[:7], grid, *args[8:]) for grid in (fixed, estimate(b))]
                 for bits in product(range(2), repeat=3):
@@ -602,7 +622,10 @@ def verify(key, log, jobs, *, variants=None):
                 rows=len(group) + len(picks),
                 idle=4 - len(group) - len(picks),
             )
-            barrier = take(j, "sent", after=barrier, t_us=t + d, producer=draft)
+            if routing is not None:
+                barrier=routing.sent(take,j,t+d,barrier,group,draft,paths)
+            else:
+                barrier = take(j, "sent", after=barrier, t_us=t + d, producer=draft)
             deps.append(draft)
         vinputs = [
             dict(
@@ -618,6 +641,8 @@ def verify(key, log, jobs, *, variants=None):
             )
             for i in group
         ]
+        if routing is not None:
+            routing.path.append([[i,prefix[i],paths[i]] for i in group])
         bill_v = bill(
             rates["charge"], [size[i] + len(prefix[i]) for i in group], [r["rows"] for r in vinputs]
         )
@@ -673,6 +698,9 @@ def verify(key, log, jobs, *, variants=None):
                         item and item["t_us"] == t and item["seq"] > pos and item["work_id"] == v_id,
                         (j, i, p),
                     )
+                    if routing is not None:
+                        routing.retire(item,draft,prefix[i],prefix[i]+tokens,turns[i])
+                        barrier=max(barrier,item["seq"])
                     z.remove(item)
             for k in range(len(tokens)):
                 if t > due(i, k):
@@ -687,6 +715,8 @@ def verify(key, log, jobs, *, variants=None):
     take(j, "end", after=barrier, t_us=t, covered=True)
     check(not any(index.values()), (key, "extra", next((k for k, v in index.items() if v), None)))
     same(jobs, calls, (key, "jobs"))
+    if routing is not None:
+        return routing.finish(stamp,late,counters,t)
     lat = {i: v[-1] for i, v in stamp.items()}
     return dict(
         ok=sorted(rank.keys() - late.keys()),

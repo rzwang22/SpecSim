@@ -18,6 +18,7 @@ STEP_FIELDS = ("case_id", "step", "target", "draft", "slots", "balance", "waitin
                "y_done_us", "d_ready_us", "sync_us", "sync_wait_us", "draft_wait_us", "increments")
 PHASES = ("create", "ready", "start", "complete", "release")
 START_FIELDS = {"D": {"inputs"}, "V": {"inputs", "rows"}, "X": {"source"}, "Y": {"source"}}
+START_FIELDS["W"] = {"destination"}
 RESERVED = set().union(*START_FIELDS.values())
 
 
@@ -60,19 +61,20 @@ class Call:
         row = {k: self.start[k] for k in ("case_id", "work_id", "step", "stage", "batch_id",
                                           "resource", "duration_us")}
         fields = START_FIELDS[row["stage"]]
-        payload = self.start["source" if "source" in fields else "inputs"]
+        payload = self.start["destination" if "destination" in fields else "source" if "source" in fields else "inputs"]
         return dict(**row, members=encode(self.start["members"]), deps=encode(self.start["deps"]),
                     ready_us=self.ready["t_us"], start_us=self.start["t_us"], release_us=self.end,
                     rows=self.start["rows"] if "rows" in fields else None, inputs=encode(payload))
 
 
-def physical(events, settings, online=False, *, invoice=None):
+def physical(events, settings, online=False, *, invoice=None, routed=False):
     """Match unique work intervals first. Only then interpret member events."""
+    stages = set("DVXYW" if routed else "DVXY")
     resources = settings["resources"]
-    check(isinstance(resources, dict) and set(resources) == set("DVXY")
+    check(isinstance(resources, dict) and set(resources) == stages
           and all(isinstance(v, str) and v.strip() for v in resources.values()), "device map")
     costs = settings["costs"]
-    check(set(costs) == set("DVXY") and all(type(costs[k]) is int and costs[k] >= 0
+    check(set(costs) == stages and all(type(costs[k]) is int and costs[k] >= 0
           for k in "DXY") and costs["D"] > 0, "cost model")
     shaped = isinstance(costs["V"], dict)
     if shaped:
@@ -85,7 +87,11 @@ def physical(events, settings, online=False, *, invoice=None):
     for seq, e in enumerate(events, 1):
         expect(e, seq=seq, case_id=settings["case_id"])
         if "batch_budget" in settings or settings["mode"] == "ar_single":
-            check_fields(e, "batch_budget" in settings, online, online and settings.get("protocol") == "online-2")
+            if routed and (e["event"] in ("route", "receipt") or e["stage"] == "W"):
+                from .route_replay import fields
+                fields(e)
+            else:
+                check_fields(e, "batch_budget" in settings, online, online and settings.get("protocol") == "online-2")
         check(type(e["t_us"]) is int and e["t_us"] >= now, "clock")
         now = e["t_us"]
         key, stage, event = e["work_id"], e["stage"], e["event"]
@@ -155,11 +161,12 @@ def physical(events, settings, online=False, *, invoice=None):
 class Audit:
     online = False
     invoice = None
+    routed = False
     supports_policy = staticmethod(known_policy)
 
     def __init__(self, events):
         settings = events[0]
-        timeline, self.calls = physical(events, settings, self.online, invoice=self.invoice)
+        timeline, self.calls = physical(events, settings, self.online, invoice=self.invoice, routed=self.routed)
         # D callbacks can interleave with V reads and Y returns on other devices.
         # Join their stream at the required send (or abort) and sync boundaries.
         self.drafts = deque(e for e in timeline if e["stage"] == "D")
@@ -436,7 +443,6 @@ class Audit:
         side = self.target
         other = "B" if side == "A" else "A"
         group = self.group(side)
-        ar = self.mode in ("ar", "ar_single")
         parallel = self.mode == "dual" and bool(self.group(other))
         prepared = group[0] in self.prepared
         source = self.prepared[group[0]][0] if prepared else None
@@ -444,6 +450,9 @@ class Audit:
         decision = self.take("step", now, target=side, draft=other if parallel else None,
                              slots=self.slots, waiting=list(self.waiting), balance=self.balance(),
                              prepared=prepared, producer=source, fallback=fallback)
+        if self.routed:
+            now, decision = self.route(now, decision, group)
+        ar = self.mode in ("ar", "ar_single")
         row = dict.fromkeys(STEP_FIELDS)
         row.update(case_id=self.case, step=self.number, target=side, draft=other if parallel else None,
                    slots=encode(self.slots), balance=self.balance(), waiting=encode(list(self.waiting)),
