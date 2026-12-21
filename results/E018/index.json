@@ -1,5 +1,25 @@
 {
   "baseline": "e4c101e7083d3b9b628c81cbe4a88873988646dc",
+  "checks": {
+    "cpu_key_count": 337,
+    "cpu_samples": 6570,
+    "examples": 12,
+    "failed": 0,
+    "hand": 3,
+    "historical": 3182,
+    "oracle_combinations": 30416,
+    "pairs": 500,
+    "passed": 3366,
+    "skipped": 0
+  },
+  "commands": [
+    "bash experiments/E018/reproduce.sh prepare",
+    "bash experiments/E018/reproduce.sh case",
+    "bash experiments/E018/reproduce.sh current",
+    "bash experiments/E018/reproduce.sh bench",
+    "bash experiments/E018/red.sh"
+  ],
+  "data_commit": "96168e13048aed818464ff6f7fd79dc37c445f6f",
   "domain": {
     "anchor": 384,
     "arrival": 128,
@@ -8,6 +28,21 @@
     "measured": 144,
     "mix": 192,
     "split": 40
+  },
+  "environment": {
+    "clock_seeds": [
+      18001,
+      18002,
+      18003
+    ],
+    "cpu_torch": "2.7.1",
+    "hash_seeds": [
+      51503,
+      92761
+    ],
+    "pytest": "9.2.0",
+    "python": "3.12.13",
+    "simpy": "4.1.2"
   },
   "events": 534190,
   "examples": [
@@ -30,6 +65,13 @@
     "../../experiments/E018/plan.json": "fad362b198160660a041029f6c3c2a528b20e41e8ac9d15b9174529e9aa980f2",
     "cpu.gz": "98eabbef046f987178929f4e63947ea3d1106057936d8e4ca29ac1b92be8273d",
     "work.gz": "c7c2393d0daa250e4deca76bb384d31b9da2c10d967ff3f5fb0fb13e7b854fc8"
+  },
+  "paths": {
+    "design": "docs/design/E018.md",
+    "dual": "results/E018/dual.txt",
+    "evidence": "results/E018/README.md",
+    "red": "results/E018/red.txt",
+    "report": "reports/E018.md"
   },
   "pre_measurement": "52a9332f085c4bb74c7ab803f979d614544771ed",
   "registrations": 31647,
