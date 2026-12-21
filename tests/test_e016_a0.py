@@ -65,3 +65,10 @@ def test_omit():
     )
     assert len([e for e in v["events"] if e["event"] == "receipt"]) == 1
     assert next(e for e in v["events"] if e["event"] == "select")["picks"] == []
+
+@pytest.mark.parametrize("i", [0, 1])
+@pytest.mark.parametrize("n",range(17))
+def test_diagnostic(n,i):
+    x=inject(mutation=n)
+    with pytest.raises(ValueError) as exc:audit(x,i)
+    assert all(s in str(exc.value) for s in (x["events"][0]["case_id"], "step","seq"))
