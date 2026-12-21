@@ -1,0 +1,12 @@
+FFFFFFFF.......                                                                                                                                                                                                      [100%]
+tests/test_e014_a.py:11: in test_oracle
+    verify([r])
+experiments/E014/bounds.py:260: in verify
+    h = force(rec, name)
+        ^^^^^^^^^^^^^^^^
+experiments/E014/bounds.py:231: in force
+    if e["t_us"] != row["end"] or unpack(e["tokens"]) != tokens or len(tokens) != n:
+                                  ^^^^^^^^^^^^^^^^^^^
+experiments/E012/codec.py:30: in unpack
+    raise ValueError("token string")
+E   ValueError: token string
