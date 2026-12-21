@@ -1,0 +1,10 @@
+{
+  "version": 1, "unit":"ticks", "D":[4902,2000], "V_proxy":5000, "m":2, "B":4, "cap":3,
+  "flows":["S01","S02","S03","S04","S05","S06","S07","S08"],
+  "arrival":[0,0,6000,11000],
+  "terms":{"equal":[[14000,6000],[14000,6000],[14000,6000],[14000,6000]],"tiered":[[7000,4000],[15000,9000],[12000,5000],[22000,8000]]},
+  "arms":{"F":["fixed","fixed"],"X":["fixed","shape"],"Y":["shape","shape"]},
+  "policies":["ar_single","fill","cap1","root_only","efficiency","tree_rate","tree_guard","deadline_tree"],
+  "training":["S01","S04","S05","S06"],"hold":["S02","S03","S07","S08"],"bins":[8,16,24],
+  "blocks":[13013,23013,33013], "sensitivity":["X","Y","AR"]
+}
