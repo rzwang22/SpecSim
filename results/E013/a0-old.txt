@@ -1,0 +1,12 @@
+reverse coverage [384, 49, 286]
+integer accepted, original semantics True
+adapter accepted, original semantics True
+tiny coverage [384, 237, 286]
+integer accepted, original semantics False
+adapter accepted, original semantics False
+boundary coverage [384, 237, 286]
+integer accepted, original semantics True
+adapter accepted, original semantics True
+max total mass 0.253835478381672
+4 trials 1656 events 96 registrations
+EOS rejected at assert len(times) == plan["limit"]
