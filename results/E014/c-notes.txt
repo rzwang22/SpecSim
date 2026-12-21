@@ -1,0 +1,1 @@
+Initial frozen scan: TypeError summing state keys instead of flags. Use states.values().
