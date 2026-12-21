@@ -1,0 +1,3 @@
+pre 728 scenarios, independent ticks, IDs, charges and arrivals
+priced 448 scenarios, independent ticks, IDs, charges and arrivals
+Independent checks verified. Recorded FP32 exceptions retained.
