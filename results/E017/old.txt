@@ -1,0 +1,45 @@
+arrival 0 4811 accept
+arrival 1 9928 accept
+late callback accept
+siblings 212 213 39250 accept reject (('4902-S01-equal-F', 212, 4, 'retire'), "{'case_id': '4902-S01-equal-F'
+bad total 4712 reject split
+S01C 86399 87498 86312 87585
+0 publication False
+replay 491 292602 16881
+0 events accept
+input 491 292602 16 1674 3
+0 input accept
+14 publication False
+replay 491 292591 16880
+14 events accept
+input 491 292591 16 1674 3
+14 input accept
+pairs publication False
+replay 491 292585 16880
+pairs events accept
+input 491 292585 16 1674 3
+pairs input accept
+scan publication False
+replay 491 292585 16880
+scan events accept
+input 491 292585 16 1674 3
+scan input accept
+fit publication False
+replay 491 292585 16880
+fit events accept
+input 491 292585 16 1674 3
+fit input accept
+diagnostic publication False
+replay 491 292585 16880
+diagnostic events accept
+input 491 292585 16 1674 3
+diagnostic input accept
+pairs+scan+fit+diagnostic publication False
+replay 491 292585 16880
+pairs+scan+fit+diagnostic events accept
+input 491 292585 16 1674 3
+pairs+scan+fit+diagnostic input accept
+cases publication False
+replay 491 292585 16880
+cases events accept
+cases input reject ('duplicate', '4902-S01-equal-A')

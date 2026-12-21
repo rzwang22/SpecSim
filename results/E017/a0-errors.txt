@@ -1,0 +1,10 @@
+E
+E     Differing items:
+E     Omitting 2 identical items, use -vv to show
+E     Use -v to get more diff
+E     {'events': [{'case_id': 'example', 'seq': 1, 't_us': 0, 'event': 'scenario', ...}, {'case_id': 'example', 'seq': 2, 't...seq': 5, 't_us': 0, 'event':
+E   AssertionError: assert {'events': [{... 'plan': None} == {'events': [{... 'plan': None}
+E   Failed: DID NOT RAISE ValueError
+E   Failed: late check
+E   ModuleNotFoundError: No module named 'experiments.E016.derived'
+E   ValueError: (('4902-S01-equal-F', 212, 4, 'retire'), "{'case_id': '4902-S01-equal-F', 'seq': 212, 't_us': 39250, 'event': 'retire', 'work_id': '4.A.V',
