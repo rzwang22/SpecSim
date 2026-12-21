@@ -53,7 +53,7 @@ red() (
     rev=$2
     git merge-base --is-ancestor "$rev" "$frozen"
     mkdir "$dir/red-$tag"
-    git archive "$rev" specsim tests experiments results/E012 | tar -xf - -C "$dir/red-$tag"
+    git archive "$rev" specsim tests experiments results/E012 docs/tasks/SpecSim-E012.md | tar -xf - -C "$dir/red-$tag"
     cd "$dir/red-$tag"
     rc=0
     PYTHONPATH="$lib" python -S -m pytest -q -W error -rA --tb=no "tests/test_e012_$tag.py" > "$dir/$tag.log" || rc=$?
