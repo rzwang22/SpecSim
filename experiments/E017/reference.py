@@ -111,6 +111,10 @@ def expected(key, step):
     a, p, t, f, g, r = key
     sched = Schedule(key, step)
     x, _, model = derive((p, f, g, r), identity(key, step), switch=sched)
+    return summarize(x, model, sched, a)
+
+
+def summarize(x, model, sched, a):
     dev = x["physical_jobs"]
     times = {e["request_id"]: e["t_us"] for e in model["events"] if e["event"] == "admit"}
     for (i, v), time in zip(x["people"].items(), ARR[a], strict=True):

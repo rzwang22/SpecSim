@@ -60,7 +60,7 @@ class Metered(Switch):
         info = super().start(w)
         if w.stage == "W":
             return info
-        bindings = [self.bindings[i] for i in w.members] if self.bindings else []
+        bindings = [deepcopy(self.bindings[i]) for i in w.members] if self.bindings else []
         batch = info["queries" if w.stage == "D1" else "inputs"]
         desc = physical(w.stage, bindings, batch)
         key = digest(desc) if desc else None

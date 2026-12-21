@@ -163,7 +163,9 @@ def tables(cases, out):
 
 
 def build(out, extra=()):
-    out.mkdir()
+    if out.exists() and any(out.iterdir()):
+        raise FileExistsError(out)
+    out.mkdir(exist_ok=True)
     raw = out / "raw"
     raw.mkdir()
     cases = {}

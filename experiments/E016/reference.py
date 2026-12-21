@@ -218,9 +218,11 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
     family, f, term, rule = key
     case = case or "-".join(key)
     grid, d = rates(family, rule)
+    d = getattr(switch, 'tariff', d)
     context = dict(bins=[8, 16, 24], charge=grid, quote=grid, unit="ticks")
     context["sha256"] = digest(context)
     names = [f + s for s in "ABCD"]
+    source = getattr(switch, 'source', {i: i for i in names})
     budgets = (
         [(14000, 6000)] * 4
         if term == "equal"
@@ -272,8 +274,8 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
                 i,
                 at=arr[cursor],
                 rank=cursor,
-                prompt=TEXT[i],
-                prompt_tokens=SIZE[i],
+                prompt=TEXT[source[i]],
+                prompt_tokens=SIZE[source[i]],
                 limit=12,
                 max_depth=2,
                 budget=3,
@@ -296,6 +298,8 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
         emit("create", job=True)
         arrivals(now)
         emit("ready", job=True)
+        if hasattr(switch, "invoice"):
+            t = switch.invoice(k, t, details, group)
         emit("start", job=True, duration_us=t, **details)
         now += t
         arrivals(now - 1)
@@ -360,7 +364,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
                 request_id=i,
                 root=prefix[i],
                 round_id=ordinal[i],
-                H=SIZE[i] + len(prefix[i]),
+                H=SIZE[source[i]] + len(prefix[i]),
                 remaining=12 - len(prefix[i]),
             )
             for i in group
@@ -378,7 +382,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
             for x in qs:
                 i = x["request_id"]
                 p = x["parent"]
-                nodes = [[a, v] for a, v in POOL[i, prefix[i]].items() if a[:-1] == p]
+                nodes = [[a, v] for a, v in POOL[source[i], prefix[i]].items() if a[:-1] == p]
                 emit("read", i, p, True, query=x, nodes=nodes)
                 for a, v in nodes:
                     src[i][a] = wid
@@ -396,7 +400,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
                         producer=wid,
                         node_id=wid + "/" + p,
                         parent_id=None if k == "D1" else src[i][p[:-1]] + "/" + p[:-1],
-                        score=POOL[i, prefix[i]][p],
+                        score=POOL[source[i], prefix[i]][p],
                         reason="draft_complete",
                         round_id=ordinal[i],
                     )
@@ -406,7 +410,9 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
         if sd:
             q = quote(d, "D1", [x["H"] for x in roots], all(x["remaining"] == 1 for x in roots))
             layer("D1", [dict(x, parent=x["root"], parent_id=None, producer=None) for x in roots], q)
-            if switch is not None:
+            if hasattr(switch, "choose"):
+                w = switch.choose(active, emit)
+            elif switch is not None:
                 w = pick(active, "L", family, q["ticks"])
                 emit("select", paid=q["ticks"], winner=w)
             else:
@@ -479,7 +485,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
             p = prefix[i]
             matches = []
             while True:
-                token = Y[i][len(p)]
+                token = Y[source[i]][len(p)]
                 emit("target_read", i, prefix[i], True, offset=len(p), token=token)
                 if p + token not in x["paths"]:
                     break
@@ -535,7 +541,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
                 )
             prefix[i] = end
             ordinal[i] += 1
-            if end == Y[i]:
+            if end == Y[source[i]]:
                 s = slots.index(i)
                 slots[s] = None
                 emit("stop", i, prefix=end, reason="limit")

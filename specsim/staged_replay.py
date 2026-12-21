@@ -350,7 +350,7 @@ class Reader:
             fallback=via in ("global", "member"),
         )
 
-    def optimum(self, paid, relaxed=False):
+    def optimum(self, paid, relaxed=False, *, exclude=None):
         order = sorted(self.group, key=lambda i: self.people[i]["rank"])
         nodes = {}
         for i in order:
@@ -362,11 +362,13 @@ class Reader:
                 nodes[i, p] = q
                 if relaxed and x["remaining"] > 2:
                     nodes[i, p + "*"] = q
-        top = None
+        top = win = None
         entries = sorted(nodes, key=lambda u: (order.index(u[0]), len(u[1]), u[1]))
         for size in range(3):
             for paths in combinations(entries, size):
                 if any(p[:-1] != self.frozen[i]["root"] and (i, p[:-1]) not in paths for i, p in paths):
+                    continue
+                if exclude is not None and [list(z) for z in paths] == exclude:
                     continue
                 v = self.v(order, paths)
                 n = 1000 * len(order) + sum(nodes[z] for z in paths)

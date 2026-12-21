@@ -5,8 +5,8 @@ from collections import Counter, defaultdict
 from statistics import mean, median
 from fractions import Fraction
 from pathlib import Path
-from experiments.E013.work import read, save
-from .bench import work, prices, DATA
+from experiments.E013.work import read
+from .bench import work, prices
 from .matrix import P, trial, key, label, vector, sub, factor
 from .legacy import check, same
 

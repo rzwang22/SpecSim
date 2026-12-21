@@ -3,7 +3,6 @@ from copy import deepcopy
 from experiments.E018.matrix import trial, key, hand, label
 from experiments.E018.bench import work, prices, DATA
 from experiments.E018.snapshot import expand
-from experiments.E013.work import read
 
 
 @pytest.mark.parametrize(
@@ -212,3 +211,109 @@ def test_failure(tmp_path):
     dest.mkdir()
     with pytest.raises(FileExistsError):
         publish(dest, fail)
+
+
+def test_same_shape_is_not_a_key():
+    from collections import defaultdict
+    from specsim.priced import Uncovered
+
+    w = work()
+    groups = defaultdict(set)
+    for k, (_, s, rows) in w["keys"].items():
+        groups[s, len(rows), max(len(x) + len(p) for x, p in rows)].add(k)
+    assert max(map(len, groups.values())) > 1
+    table = {sorted(vals)[0]: 1 for vals in groups.values()}
+    with pytest.raises(Uncovered):
+        trial(key("S01", "IT", 1994, 1994, 0, mode="18001_R"), table)
+
+
+def test_conflict():
+    from specsim.priced_replay import replay
+
+    t = prices(expand(DATA / "cpu.gz"))[18001]["ticks"]
+    ledger = {}
+    for arm in ("L", "IT"):
+        raw, _ = trial(key("S02", arm, 1994, 1994, 0, mode="18001_R"), t)
+        replay(raw["events"], ledger)
+    wrong = {k: v + 1 for k, v in t.items()}
+    raw, _ = trial(key("S02", "L", 1994, 1994, 0, mode="18001_R"), wrong)
+    with pytest.raises(ValueError):
+        replay(raw["events"], ledger)
+
+
+def test_cross_input_and_tie():
+    from experiments.E018.options import options
+    from experiments.E018.reference import verify
+
+    assert options({"a": ("", 7, {"a": 100, "c": 100, "b": 100})}, 1994)[0]["ids"] == [
+        ["a", "a"],
+        ["a", "b"],
+    ]
+    k = key("S01", "L", 1994, 1994, 0)
+    raw, x = trial(k)
+    log = raw["events"]
+    i = next(i for i, e in enumerate(log) if e["event"] == "pending")
+    log[i], log[i + 1] = dict(log[i + 1], seq=i + 1), dict(log[i], seq=i + 2)
+    assert verify(k, raw) == x
+
+
+def test_loss_of_block():
+    from experiments.E018.ledger import direction
+
+    with pytest.raises(ValueError):
+        direction([-1, -2])
+    assert direction([-1, -2, 1]) == "不确定"
+
+
+def test_lost_repetition():
+    from experiments.E018.cost import signed
+
+    a = dict(key="X")
+    n, z = signed([a, a, a], [a], {"X": ("V", 8)})
+    assert n == 1 and z == [["X", 2, "V", 8]]
+
+
+def test_corrupt_answer_rehashed():
+    from experiments.E018.audit import clock
+    from experiments.E018.legacy import digest
+
+    d = expand(DATA / "cpu.gz")
+    p = prices(d)
+    w = work()
+    rec = next(x for x in d["records"] if x["name"] == w["copies"]["S01-D1"])
+    fake = deepcopy(d["answers"][rec["answer"]])
+    fake["winner"]["N"] += 1
+    d["answers"][digest(fake)] = fake
+    rec["answer"] = digest(fake)
+    with pytest.raises(ValueError):
+        clock(w, d, p)
+
+
+def test_reschedule_keeps_quote():
+    t = prices(expand(DATA / "cpu.gz"))[18001]["ticks"]
+    k = key("S02", "L", 718, 718, 0, mode="18001_R")
+    w = work()
+
+    # 718 path not necessarily covered by the main-price manifest
+    def select(raw):
+        return [x["winner"] for x in raw["events"] if x["event"] == "select"]
+
+    p = trial(k[:-1] + ("P",))[0]
+    for e in p["events"]:
+        if e["event"] == "start":
+            t[e["physical_key"]] = 99999
+    a = trial(k, t)[0]
+    assert select(a) == select(p)
+    assert a["events"][-1]["t_us"] != p["events"][-1]["t_us"]
+    assert work() == w
+
+
+def test_repeated_late_arrival():
+    from specsim.priced_replay import replay
+    from experiments.E018.inputs import config
+    from specsim.priced import execute
+
+    kw = config("S01", "L", 1994, 1994, 0)
+    kw["requests"][2]["arrival_us"] = 1994
+    x = execute(**kw)
+    assert replay(x["events"])["people"]["S01C"]["arrival"] == 1994
