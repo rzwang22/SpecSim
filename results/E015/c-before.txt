@@ -1,0 +1,12 @@
+FAILED tests/test_e015_c.py::test_choose
+FAILED tests/test_e015_c.py::test_deploy[2000-118-0-0-split0-474585]
+FAILED tests/test_e015_c.py::test_deploy[3000-68-0-18-split1-534482]
+FAILED tests/test_e015_c.py::test_deploy[3000-68-67-15-split2-516422]
+FAILED tests/test_e015_c.py::test_deploy[3000-68-68-15-split3-516437]
+FAILED tests/test_e015_c.py::test_deploy[4902-0-0-0-split4-516434]
+FAILED tests/test_e015_c.py::test_groups
+FAILED tests/test_e015_c.py::test_ratio[3-0-None]
+FAILED tests/test_e015_c.py::test_ratio[-4-7--4/7]
+FAILED tests/test_e015_c.py::test_ratio[0-7-0]
+E   ModuleNotFoundError: No module named 'experiments.E015.matrix'
+E   ModuleNotFoundError: No module named 'experiments.E015.training'
