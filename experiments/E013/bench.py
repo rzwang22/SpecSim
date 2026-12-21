@@ -17,7 +17,6 @@ P = DATA / "work.jsonl.gz"
 def shape(stage, batch):
     lengths = [len(m["x"]) for m in batch]
     depths = [[len(p) for p in m["paths"]] for m in batch]
-    ext = [sum(len(p) == 1 and p[0] != 0 and len(m["prefix"]) < 11 for p, q in m["pool"]) for m in batch]
     v = stage == "V"
     m = len(batch)
     actual = [h + len(d) for h, d in zip(lengths, depths)] if v else lengths
@@ -26,6 +25,7 @@ def shape(stage, batch):
     if v:
         detail.update(depths=depths, L=m + sum(map(len, depths)))
     else:
+        ext = [sum(len(p) == 1 and p[0] != 0 and len(m["prefix"]) < 11 for p, q in m["pool"]) for m in batch]
         seq = [h + 1 for h, n in zip(lengths, ext) for _ in range(n)]
         detail.update(
             expand=ext,
