@@ -172,6 +172,9 @@ def run(out):
 
 
 def report(out):
+    from experiments.E018.legacy import validate
+
+    validate(out)
     env, cases, ans, errors, *rows = read(out)
     print({k: v for k, v in env.items() if k != "refs"})
     print("samples", len(cases), "timed", len(rows), "errors", len(errors), errors[:1])

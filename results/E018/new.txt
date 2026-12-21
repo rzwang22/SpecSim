@@ -1,0 +1,21 @@
+specsim.staged default 20699 True accepted
+specsim.staged goal reject staged domain
+specsim.staged phase_cap reject staged domain
+specsim.staged method reject staged domain
+specsim.staged service reject staged domain
+specsim.staged duplicate reject duplicate or invalid token
+specsim.staged masked reject duplicate or invalid token
+specsim.staged gap 1994 False accepted
+specsim.switching default 20699 True accepted
+specsim.switching goal reject staged domain
+specsim.switching phase_cap reject staged domain
+specsim.switching method reject staged domain
+specsim.switching service reject staged domain
+specsim.switching duplicate reject duplicate or invalid token
+specsim.switching masked reject duplicate or invalid token
+specsim.switching gap 1994 False accepted
+clean [('micro', 'accepted'), ('ledger', 'accepted'), ('report', 'accepted')]
+answer [('micro', "(('S01/L/1/V', 'S01A', 'read'), '[0]', '[253, 5347]')"), ('ledger', "(('S01/L/1/V', 'S01A', 'read'), '[0]', '[253, 5347]')"), ('report', "(('S01/L/1/V', 'S01A', 'read'), '[0]', '[253, 5347]')")]
+calls [('micro', "((17001, 0, 'S05/L/18', 'D1'), 'calls')"), ('ledger', "((17001, 0, 'S05/L/18', 'D1'), 'calls')"), ('report', "((17001, 0, 'S05/L/18', 'D1'), 'calls')")]
+index [('micro', "((17001, 1, 'train/V/00b40a95a5bcfaae', 'V'), 'identity')"), ('ledger', "((17001, 1, 'train/V/00b40a95a5bcfaae', 'V'), 'identity')"), ('report', "((17001, 1, 'train/V/00b40a95a5bcfaae', 'V'), 'identity')")]
+order [('micro', 'accepted'), ('ledger', 'accepted'), ('report', 'accepted')]

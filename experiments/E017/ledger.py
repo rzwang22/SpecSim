@@ -103,6 +103,9 @@ def show(folder):
 
 
 def cpu(folder):
+    from experiments.E018.legacy import validate
+
+    validate(folder / "cpu.gz")
     env, cases, _, errors, *rows = read(folder / "cpu.gz")
     print("\n## CPU 诊断\n")
     print(

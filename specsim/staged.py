@@ -137,7 +137,18 @@ class Staged(Online):
         for q in self.inputs.pop(w.id):
             i, root, p = q["request_id"], q["root"], q["parent"]
             edges = self.source.read(w.stage, i, root, p, self.engine.env.now)
-            nodes = None if edges is None else [[p + t, s] for t, s in edges]
+            nodes = None
+            if edges is not None:
+                nodes = []
+                seen = set()
+                for edge in edges:
+                    if type(edge) not in (tuple, list) or len(edge) != 2:
+                        raise ValueError("edge schema")
+                    token, score = edge
+                    if type(token) is not str or len(token) != 1 or token in seen:
+                        raise ValueError("duplicate or invalid token")
+                    seen.add(token)
+                    nodes.append([p + token, score])
             self.emit("read", w, request_id=i, branch_id=p, query=q, nodes=nodes)
             if nodes is None:
                 self.gaps[i] = "draft_uncovered"
@@ -332,6 +343,10 @@ def drive(
         type(r["arrival_us"]) is not int
         or r["arrival_us"] < 0
         or (r.get("budget"), r.get("depth"), r.get("capacity")) != (3, 2, 4)
+        or any(type(r[k]) is not int for k in ("budget", "depth", "capacity"))
+        or any(type(r.get(k, 0)) is not int or r.get(k, 0) != 0 for k in ("goal", "phase_cap"))
+        or r.get("method") != "tree"
+        or "service" in r
         or "scores" in r
         or "drafts" in r
         for r in items

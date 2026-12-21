@@ -96,3 +96,25 @@ def test_reorder():
     from experiments.E018.legacy import audit
 
     assert audit(altered("clean")) == audit(altered("order"))
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+@pytest.mark.parametrize("edge", [[("q", 501)], [("q", 1), ("r", 1)], [(True, 0)]])
+def test_child_gap(reverse, edge):
+    kw = setup("F", 0, False, 0)
+    kw.pop("tau")
+    kw["requests"][1].update(limit=2, private_target="de")
+    if reverse:
+        kw["requests"].reverse()
+    first = {("p", ""): [("a", 500)], ("q", ""): [("a", 500)]}
+    kw["source"] = staged.Layers(first, {("p", "", "a"): edge})
+    with pytest.raises(ValueError):
+        staged.execute(**kw)
+
+
+@pytest.mark.parametrize("field", ["goal", "phase_cap"])
+def test_zero_equal_default(pair, field):
+    a = setup("L", 0, False, None)
+    b = setup("L", 0, False, None)
+    a["requests"][0][field] = 0
+    assert pair[0](a) == pair[0](b)

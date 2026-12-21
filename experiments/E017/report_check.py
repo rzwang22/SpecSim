@@ -14,6 +14,9 @@ def lines(name):
 
 
 def run():
+    from experiments.E018.legacy import validate
+
+    validate(DATA / "cpu.gz")
     document = (ROOT / "reports/E017.md").read_text().replace("−", "-")
     cases = dict(lines("cases.gz"))
     count = 0
