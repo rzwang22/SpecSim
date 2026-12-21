@@ -1,0 +1,19 @@
+PASSED tests/test_e012_a.py::test_frozen
+FAILED tests/test_e012_a.py::test_all
+FAILED tests/test_e012_a.py::test_illegal[True]
+FAILED tests/test_e012_a.py::test_illegal[False]
+FAILED tests/test_e012_a.py::test_illegal[-1]
+FAILED tests/test_e012_a.py::test_illegal[50277]
+FAILED tests/test_e012_a.py::test_illegal[50303]
+FAILED tests/test_e012_a.py::test_illegal[2.0]
+FAILED tests/test_e012_a.py::test_illegal[1]
+FAILED tests/test_e012_a.py::test_illegal[None]
+FAILED tests/test_e012_a.py::test_reverse[ ]
+FAILED tests/test_e012_a.py::test_reverse[\n]
+FAILED tests/test_e012_a.py::test_reverse[\u2603]
+FAILED tests/test_e012_a.py::test_reverse[\x00]
+FAILED tests/test_e012_a.py::test_reverse[\ufffd]
+FAILED tests/test_e012_a.py::test_reverse[\U000f0000]
+FAILED tests/test_e012_a.py::test_reverse[\U000fc465]
+FAILED tests/test_e012_a.py::test_mask
+FAILED tests/test_e012_a.py::test_identity
