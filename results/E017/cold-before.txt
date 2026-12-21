@@ -1,0 +1,4 @@
+FAILED tests/test_e017_cold.py::test_new[C-AAL]
+FAILED tests/test_e017_cold.py::test_new[CT-AAA]
+FAILED tests/test_e017_cold.py::test_waiting[C]
+FAILED tests/test_e017_cold.py::test_waiting[CT]
