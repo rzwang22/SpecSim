@@ -11,6 +11,7 @@ from .state import Request
 class Online(BatchController):
     admission = None
     context = None
+    routing = None
 
     def invoice(self, work, rows):
         if self.context is None:
@@ -55,9 +56,11 @@ class Online(BatchController):
             config["admission_proxy"] = dict(D=0 if self.ar else self.costs["D"], V=self.rate.base)
         if self.admission:
             config["admission"] = self.admission.identity
+        if self.routing:
+            config["routing"] = self.routing.header()
         self.emit(
             "scenario",
-            protocol=self.protocol if self.context is None else "online-5",
+            protocol="online-6" if self.routing else self.protocol if self.context is None else "online-5",
             mode=self.mode,
             m=self.m,
             costs=self.costs,
@@ -88,7 +91,8 @@ class Online(BatchController):
     def notify(self, messages, closed):
         for rank, spec in messages:
             # The Rank is an ordinal, never a timestamp or the physical slot.
-            member = Member(spec, None if self.ar else rank, drafting=not self.ar)
+            pure = self.mode == "ar_single"
+            member = Member(spec, None if pure else rank, drafting=not pure)
             rid = member.rid
             if self.context is not None:
                 h = spec.get("prompt_tokens")
@@ -126,7 +130,7 @@ class Online(BatchController):
                     )
                 decision = self.admission.decide(
                     self.engine.env.now, list(self.slots["A"]), list(self.waiting),
-                    self.step + 1, self.ar, self.costs, participants,
+                    self.step + 1, self.mode == "ar_single", self.costs, participants,
                 )
                 self.emit("decision", **decision)
                 count = decision["a"]
@@ -163,6 +167,7 @@ def simulate(
     selection_ns=None,
     context=None,
     interventions=None,
+    routing=None,
 ):
     """Only the event source materializes the plan. No jobs or requests in the initial engine."""
     items = tuple(requests)
@@ -206,7 +211,13 @@ def simulate(
             selector = Priced(partial(select, name))
         elif selector not in ("trim", "efficiency"):
             raise ValueError("unknown online-4 selector")
-    ctl = Online(
+    controller = Online
+    if routing is not None:
+        from .routing import Routed
+        if context is None or not timed or name != "tree_rate" or admission != "fill" or interventions is not None:
+            raise ValueError("incompatible routing")
+        controller = Routed
+    ctl = controller(
         {},
         mode,
         m,
@@ -231,6 +242,10 @@ def simulate(
             timed, name = True, ctl.policy
     elif interventions is not None:
         raise ValueError("interventions require vector pricing")
+    if routing is not None:
+        ctl.routing = routing
+        ctl.resources["W"] = "switch"
+        ctl.costs["W"] = routing.tau
     ctl.timed_tree = timed
     ctl.selection_ns = selection_ns
     if timed:
@@ -262,4 +277,6 @@ def simulate(
     if context is not None:
         from .intervention import exhausted
         exhausted(ctl.interventions)
+    if routing is not None:
+        routing.permits.close()
     return log

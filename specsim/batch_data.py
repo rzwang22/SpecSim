@@ -95,7 +95,7 @@ class Member:
         if ar:
             if state.pending or ready:
                 raise ValueError("AR cannot consume drafts")
-            ready = Prepared(None, state.prefix, self.ordinal, ())
+            ready = Prepared(None, state.prefix, self.ordinal, (), ())
         if not ready or ready.root != state.prefix or ready.ordinal != self.ordinal:
             raise ValueError("missing or stale draft")
         ids = ready.ids if self.arrival is None else ready.selected

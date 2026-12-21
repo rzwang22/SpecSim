@@ -125,6 +125,9 @@ class BatchController:
                   waiting=list(self.waiting), balance=self.balance(), prepared=prepared,
                   producer=self.ready.get(self.target),
                   fallback=self.mode == "dual" and not self.parallel and not prepared)
+        self.launch(deps, prepared)
+
+    def launch(self, deps, prepared):
         if self.ar:
             self.submit("V", self.target, deps)
         elif prepared:
