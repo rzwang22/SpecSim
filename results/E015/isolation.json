@@ -1,0 +1,12 @@
+[
+  {
+    "change": "inflate",
+    "rows": 4096,
+    "sha": "0bf598947a85ede70ed3f1be13da711ad10aaf36e4e23b3eec8ff1d172e9a2c0"
+  },
+  {
+    "change": "replace",
+    "rows": 4096,
+    "sha": "0bf598947a85ede70ed3f1be13da711ad10aaf36e4e23b3eec8ff1d172e9a2c0"
+  }
+]
