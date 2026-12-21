@@ -1,9 +1,10 @@
+from experiments.E013.work import read
 from specsim.context import Curve
 from copy import deepcopy
 from functools import cache
 from pathlib import Path
 import pytest
-from experiments.E014.matrix import trial, rate, label, read, summary
+from experiments.E014.matrix import trial, rate, label, summary
 
 P = (4902, "equal", "Y", "S01", "tree_rate", 0)
 

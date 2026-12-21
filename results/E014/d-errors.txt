@@ -1,1 +1,3 @@
 Initial test collection used an indirect Curve import removed by lint. Use specsim.context directly.
+Second collection had same issue with read. Fixed to its source, then ran actual red tests.
+E   ModuleNotFoundError: No module named 'experiments.E014.reference'
