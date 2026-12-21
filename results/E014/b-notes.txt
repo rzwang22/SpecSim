@@ -1,0 +1,1 @@
+First integration run 62 passed, 1 failed. Removing just one draft kept the original scores and correctly raised ValueError: score paths do not match published nodes. Preserve this case, independently remove both maps for a real coverage gap. Copy fixtures before intervention.

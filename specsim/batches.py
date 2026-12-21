@@ -193,10 +193,13 @@ class BatchController:
         rows = tuple(i["rows"] for i in frozen)
         record = dict(inputs=frozen, rows=sum(rows))
         if self.rate is not None:
-            quote = describe(self.rate, rows)
+            quote = self.invoice(work, rows)
             self.quotes[work.id] = quote
             record["execution"] = quote.record()
         return record
+
+    def invoice(self, work, rows):
+        return describe(self.rate, rows)
 
     def latency(self, work):
         """Engine asks once per dispatch, after start() has frozen the inputs."""

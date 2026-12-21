@@ -10,6 +10,13 @@ from .state import Request
 
 class Online(BatchController):
     admission = None
+    context = None
+
+    def invoice(self, work, rows):
+        if self.context is None:
+            return super().invoice(work, rows)
+        lengths = tuple(self.prompt_sizes[i] + len(self.engine.requests[i].prefix) for i in work.members)
+        return self.context.charge.bill(lengths, rows)
 
     def choose(self, view):
         if self.protocol != "online-4":
@@ -25,7 +32,15 @@ class Online(BatchController):
                 members.append(MemberTime(r, u["rank"], u["s"], u["first_budget_us"], u["period_us"],
                                           len(o.root), r not in self.missed))
             view = Forest(view.budget, view.offers, self.begin, self.engine.env.now, tuple(members))
-        result = super().choose(view)
+        if self.context is None:
+            result = super().choose(view)
+        else:
+            from .forest import select_vectors
+            from .budget import freeze
+            h = tuple(self.prompt_sizes[o.request_id] + len(o.root) for o in view.offers)
+            picks, analysis = select_vectors(self.policy, view, self.context.quote, h,
+                                             force=self.interventions.get(self.step))
+            result = dict(freeze(view, picks), analysis=analysis)
         if self.selection_ns is not None:
             self.selection_ns.append(perf_counter_ns() - start)
         return result
@@ -33,11 +48,15 @@ class Online(BatchController):
     def initialize(self, engine):
         self.engine, self.emit = engine, engine.emit
         config = {} if self.ar else dict(batch_budget=self.batch_budget, policy=self.policy)
+        if self.context is not None:
+            self.prompt_sizes = {}
+            config["context"] = self.context.record()
+            config["admission_proxy"] = dict(D=0 if self.ar else self.costs["D"], V=self.rate.base)
         if self.admission:
             config["admission"] = self.admission.identity
         self.emit(
             "scenario",
-            protocol=self.protocol,
+            protocol=self.protocol if self.context is None else "online-5",
             mode=self.mode,
             m=self.m,
             costs=self.costs,
@@ -70,6 +89,12 @@ class Online(BatchController):
             # The Rank is an ordinal, never a timestamp or the physical slot.
             member = Member(spec, None if self.ar else rank, drafting=not self.ar)
             rid = member.rid
+            if self.context is not None:
+                h = spec.get("prompt_tokens")
+                if type(h) is not int or h < 1:
+                    raise ValueError("expected positive public prompt length")
+                self.prompt_sizes[rid] = h
+                member.pool.settings["prompt_tokens"] = h
             self.members[rid] = member
             self.engine.requests[rid] = Request(rid)
             public = spec.get("service", {}) if self.protocol in ("online-3", "online-4") else {}
@@ -135,6 +160,8 @@ def simulate(
     deadlines=None,
     forest=False,
     selection_ns=None,
+    context=None,
+    interventions=None,
 ):
     """Only the event source materializes the plan. No jobs or requests in the initial engine."""
     items = tuple(requests)
@@ -189,6 +216,17 @@ def simulate(
         selector,
         rate,
     )
+    if context is not None:
+        from .context import Contract
+        if (not isinstance(context, Contract) or not forest or m > 2 or x or y
+                or rate.kind != "fixed" or (not timed and not ctl.ar and ctl.policy != "efficiency")):
+            raise ValueError("expected context-aware single batch with a fixed admission proxy")
+        ctl.context = context
+        ctl.interventions = dict(interventions or {})
+        if not ctl.ar and not timed:
+            timed, name = True, ctl.policy
+    elif interventions is not None:
+        raise ValueError("interventions require vector pricing")
     ctl.timed_tree = timed
     ctl.selection_ns = selection_ns
     if timed:

@@ -171,3 +171,152 @@ def select(name, view, prices, *, stats=None, reverse_quotes=False):
                     best, chosen = row, feasible
     choices.sort(key=lambda row: row["k"])
     return [Pick(item, 2) for item in chosen], dict(base, choices=choices, chosen=best["k"])
+
+
+def distributions(view, name):
+    """Generate closed local trees first. No joint collapse by total row count."""
+    from itertools import combinations, product
+    from .selection import highest
+
+    room = view.budget - len(view.offers)
+    if room < 0:
+        raise ValueError("root budget")
+    if name == "root_only":
+        yield ()
+        return
+    if name == "efficiency":
+        kept = ()
+        yield kept
+        by_id = {o.request_id: o for o in view.offers}
+        for p in highest(view):
+            n = p.option.node
+            o = by_id[n.request_id]
+            if len(n.path) - len(o.root) < o.remaining:
+                kept += (p.option,)
+                yield kept
+        return
+    if name not in RULES:
+        raise ValueError("tree rule")
+    menus = []
+    for o in view.offers:
+        valid = sorted(
+            (
+                a
+                for a in o.options
+                if a.score > 0
+                and len(a.node.path) - len(o.root) < o.remaining
+                and "␃" not in a.node.path[len(o.root) :]
+            ),
+            key=lambda a: (len(a.node.path), a.node.path),
+        )
+        local = []
+        for k in range(min(room, o.cap - 1, len(valid)) + 1):
+            for subset in combinations(valid, k):
+                paths = {o.root} | {x.node.path for x in subset}
+                if all(x.node.path[:-1] in paths for x in subset):
+                    local.append(subset)
+        menus.append(local)
+    for parts in product(*menus):
+        if sum(map(len, parts)) <= room:
+            yield sum(parts, ())
+
+
+def select_vectors(name, view, curve, h, *, reverse_quotes=False, force=None, base_override=None):
+    """Small forests with arbitrary member-vector prices. Public state only."""
+    from functools import cmp_to_key
+
+    n = len(view.members)
+    if not n or len(h) != n or view.t_D <= view.t0:
+        raise ValueError("draft boundary")
+    c0 = view.t_D + curve.bill(h, (1,) * n).ticks
+    g = view.t_D - view.t0 + curve.minimum
+    if base_override is not None:
+        c0, g = base_override
+    people = {m.request_id: m for m in view.members}
+    order = tuple(people)
+    if tuple(o.request_id for o in view.offers) != order:
+        raise ValueError("member order")
+
+    def evaluate(chosen):
+        counts = dict.fromkeys(order, 1)
+        ids = []
+        key = []
+        score = 0
+        for a in chosen:
+            rid, p = a.node.request_id, a.node.path
+            counts[rid] += 1
+            m = people[rid]
+            ids.append([rid, p])
+            key.append([m.rank, len(p) - m.c, p])
+            if a.node.token != "␃":
+                score += a.score
+        r = tuple(counts.values())
+        q = curve.bill(h, r)
+        c = view.t_D + q.ticks
+        protected = [m.request_id for m in view.members if m.h and c <= m.due(1)]
+        urgent = [
+            j
+            for j, (rid, p) in enumerate(ids)
+            if rid in protected and people[rid].due(len(p) - people[rid].c + 1) < c0 + g
+        ]
+        return dict(
+            ids=ids,
+            key=key,
+            r=list(r),
+            k=len(chosen),
+            C=c,
+            T=c - view.t0,
+            N=n * 1000 + score,
+            M=sum(m.h for m in view.members) - len(protected),
+            W=sum(chosen[j].score for j in urgent),
+            protected=protected,
+            urgent=urgent,
+            V=q.ticks,
+            S=q.S,
+            source=q.source,
+        )
+
+    def difference(a, b):
+        if name in ("tree_guard", "deadline_tree") and a["M"] != b["M"]:
+            return "M", b["M"] - a["M"]
+        if name == "deadline_tree" and a["W"] != b["W"]:
+            return "W", a["W"] - b["W"]
+        delta = a["N"] * b["T"] - b["N"] * a["T"]
+        if delta:
+            return "ratio", delta
+        for k in ("T", "k"):
+            if a[k] != b[k]:
+                return k, b[k] - a[k]
+        return "canonical", int(a["key"] < b["key"]) - int(a["key"] > b["key"])
+
+    sets = list(distributions(view, name))
+    if reverse_quotes:
+        sets.reverse()
+    options = [(evaluate(s), s) for s in sets]
+    options.sort(key=cmp_to_key(lambda a, b: -difference(a[0], b[0])[1]))
+    reps = {}
+    for row, _ in options:
+        reps.setdefault(tuple(row["r"]), row)
+    win, items = options[0]
+    reason, gap = difference(win, options[1][0]) if len(options) > 1 else ("only", 0)
+    if force is not None:
+        ok = [p for p in options if p[0]["ids"] == force]
+        if len(ok) != 1:
+            raise ValueError("illegal forced choice")
+        win, items = ok[0]
+        reason, gap = "forced", 0
+    return [Pick(a, 2) for a in items], dict(
+        order=list(order),
+        H=list(h),
+        C0=c0,
+        g=g,
+        H0=c0 + g,
+        t0=view.t0,
+        t_D=view.t_D,
+        count=len(options),
+        representatives=[reps[x] for x in sorted(reps)],
+        winner=win,
+        runner=options[1][0] if len(options) > 1 else None,
+        reason=reason,
+        gap=gap,
+    )

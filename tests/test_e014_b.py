@@ -18,7 +18,9 @@ def jobs():
 
 
 def run(c, rule="tree_rate", arr=None, first=14000, transform=None):
-    batch = jobs()
+    from copy import deepcopy
+
+    batch = deepcopy(jobs())
     if transform:
         transform(batch)
     if arr:
@@ -128,7 +130,9 @@ def test_fixed(policy):
 
 def test_gap():
     c, _, _ = system()
-    log, calls = run(c, transform=lambda b: b[0]["drafts"].pop(""))
+    with pytest.raises(ValueError, match="score paths"):
+        run(c, transform=lambda b: b[0]["drafts"].pop(""))
+    log, calls = run(c, transform=lambda b: [b[0][k].pop("") for k in ("drafts", "scores")])
     assert log[-1]["covered"] is False and all(x["stage"] == "D" for x in calls)
 
 
