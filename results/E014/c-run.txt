@@ -1,0 +1,18 @@
+421248d98b3403a5427587f29dbd6866b08a8846
+cells 840 events 521300 jobs 28260 selection_calls 9234 selection_ns 666754647
+4902 equal F [16, 16, 8, 0, 5, 5, 5, 6]
+4902 equal X [16, 16, 8, 0, 5, 5, 5, 5]
+4902 equal Y [16, 16, 8, 0, 5, 4, 4, 6]
+4902 tiered F [8, 8, 0, 0, 7, 7, 7, 7]
+4902 tiered X [8, 8, 0, 0, 7, 7, 7, 7]
+4902 tiered Y [8, 8, 0, 0, 7, 7, 7, 8]
+2000 equal F [16, 16, 8, 0, 15, 15, 15, 15]
+2000 equal X [16, 16, 8, 0, 15, 15, 15, 15]
+2000 equal Y [16, 16, 8, 0, 15, 15, 15, 15]
+2000 tiered F [8, 8, 0, 8, 9, 9, 9, 11]
+2000 tiered X [8, 8, 0, 8, 8, 8, 8, 9]
+2000 tiered Y [8, 8, 0, 8, 8, 8, 8, 8]
+F historical overlap 4902 112
+F historical overlap 2000 56
+First-action differences 26 of 32 example logs 6
+101x holdout independent 840 training +1 [9613, 9614]
