@@ -1,0 +1,17 @@
+PASSED tests/test_e018_b.py::test_scope
+PASSED tests/test_e018_b.py::test_anchor[718-0-expected0]
+PASSED tests/test_e018_b.py::test_anchor[719-0-expected1]
+PASSED tests/test_e018_b.py::test_anchor[814-0-expected2]
+PASSED tests/test_e018_b.py::test_anchor[1469-0-expected3]
+PASSED tests/test_e018_b.py::test_anchor[1715-0-expected4]
+PASSED tests/test_e018_b.py::test_anchor[1716-0-expected5]
+PASSED tests/test_e018_b.py::test_anchor[1994-0-expected6]
+PASSED tests/test_e018_b.py::test_anchor[1994-198-expected7]
+PASSED tests/test_e018_b.py::test_anchor[1994-199-expected8]
+PASSED tests/test_e018_b.py::test_anchor[1994-500-expected9]
+PASSED tests/test_e018_b.py::test_mix[0]
+PASSED tests/test_e018_b.py::test_mix[1]
+PASSED tests/test_e018_b.py::test_mix[2]
+PASSED tests/test_e018_b.py::test_mix[3]
+PASSED tests/test_e018_b.py::test_three
+PASSED tests/test_e018_b.py::test_factor
