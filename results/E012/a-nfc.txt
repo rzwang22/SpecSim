@@ -1,0 +1,4 @@
+ValueError: prompt bytes changed
+Only extra boundary probe #36 changed, no formal prompt changed.
+draft  normalizer NFC  65 cc 81 -> [860] -> c3 a9
+target normalizer NFC  65 cc 81 -> [860] -> c3 a9
