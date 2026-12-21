@@ -2,6 +2,14 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，原始合成场景用整数微秒。E012 引入模型候选与目标，E013 另用归一化刻度重跑，并单列 CPU 实测纳秒。
 
+## E016　分阶段起草与提前结束
+
+[任务书](docs/tasks/SpecSim-E016.md) · [事前设计](docs/design/E016.md) · [中文报告](reports/E016.md) · [自动统计](results/E016/tables/tables.md) · [冻结配置](experiments/E016/plan.json) · [数据索引](results/E016/index.json)
+
+主价下固定首层比 AR 平均少 9054.75 刻度。动态扩展再省 987.5，全部来自训练流 S05D。保留流增量为零，低价下动态策略反而更慢。CPU 配对计时独立于冻结轨迹。
+
+完整检出执行 `bash experiments/E016/reproduce.sh prepare`，随后 `bash experiments/E016/reproduce.sh current`。快速复核用 `case`，可选本机计时用 `bench`。常规复跑离线且不读取权重。
+
 ## E015　起草前整批选择 AR 或 SD
 
 [任务书](docs/tasks/SpecSim-E015.md) · [手算与设计](docs/design/E015.md) · [研究报告](reports/E015.md) · [自动表](reports/E015-tables.md) · [冻结配置](experiments/E015/plan.json) · [复现索引](results/E015/index.json)
