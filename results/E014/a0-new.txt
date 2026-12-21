@@ -1,0 +1,15 @@
+duplicate ValueError ('summary', 'duplicate', ['hold/D/02dbb4215183c740'], 'missing', ['hold/D/022c47eca34e2d7e'], 'extra', [])
+block ValueError ('hold/D/022c47eca34e2d7e', 'duplicate', [], 'missing', ['13013'], 'extra', [])
+unique ValueError ('unique', 'duplicate', ['hold/D/022c47eca34e2d7e'], 'missing', [], 'extra', [])
+frequency ValueError ('frequency', 'duplicate', ['hold/D/022c47eca34e2d7e'], 'missing', [], 'extra', [])
+sequence ValueError ('sequence', 'duplicate', [], 'missing', ['S02-ar_single'], 'extra', [])
+selection ValueError ('selection', 'duplicate', [], 'missing', ['deadline_tree'], 'extra', [])
+value ValueError ('selection', 'tree_guard')
+extra ValueError ('summary', 'duplicate', [], 'missing', ['hold/D/022c47eca34e2d7e'], 'extra', ['train/V/invalid'])
+swap ValueError ('quartiles', 'hold/D/022c47eca34e2d7e')
+reverse accepted
+pooled ValueError ('scenarios', 'duplicate', [('pooled', 'S01', 'equal', 'fill')], 'missing', [('pooled', 'S01', 'equal', 'ar_single')], 'extra', [])
+pre 728 scenarios, independent ticks, IDs, charges and arrivals
+priced 448 scenarios, independent ticks, IDs, charges and arrivals
+Independent checks verified. Recorded FP32 exceptions retained.
+125 E013 index entries at frozen Git revision verified. All 110 E013 tests passed. Six probes identical across two executions. Independent CPU forward report matches E013 d-row.json.

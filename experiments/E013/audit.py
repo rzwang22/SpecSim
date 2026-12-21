@@ -21,13 +21,21 @@ def need(ok, msg):
         raise ValueError(msg)
 
 
+def distinct(pairs):
+    out = {}
+    for k, v in pairs:
+        need(k not in out, ("duplicate JSON field", k))
+        out[k] = v
+    return out
+
+
 def dec(p):
-    return json.loads(p.read_bytes())
+    return json.loads(p.read_bytes(), object_pairs_hook=distinct)
 
 
 def lines(p):
     with gzip.open(p, "rt") as f:
-        return list(map(json.loads, f))
+        return [json.loads(row, object_pairs_hook=distinct) for row in f]
 
 
 def digest(p):
@@ -120,13 +128,16 @@ def validate(meta, keys, links, raw):
                     "D2 presence",
                 )
                 need(
-                    (0 < f1 <= d1 - r1) and (0 < f2 <= d2 - r2 if h2 else d2 == f2 == r2 == 0), "D stages"
+                    (0 < f1 <= d1 - r1) and (0 < f2 <= d2 - r2 if h2 else d2 == f2 == r2 == 0),
+                    "D stages",
                 )
                 need(total >= d1 + d2 and post == total - d1 - d2 + r1 + r2, "D time")
             else:
                 total, f, r, c, h = x
                 need(c == 1 and s["head"] == h and h >= s["L"] and 0 < f <= total - r, "V charge")
-    need(meta == dec(DATA / "timing/meta.json") and digest(DATA / "timing/meta.json") == META, "receipt")
+    need(
+        meta == dec(DATA / "timing/meta.json") and digest(DATA / "timing/meta.json") == META, "receipt"
+    )
     for s, records in zip(SEEDS, raw):
         need(records == lines(DATA / f"timing/{s}.gz"), "changed observations")
     need(lookup == dict(lines(DATA / "timing/keys.gz")), "controls")
@@ -139,10 +150,59 @@ def at(a, q):
     return float(xs[i] + (pos - i) * (xs[math.ceil(pos)] - xs[i]))
 
 
+def domain(name, actual, wanted):
+    count = Counter(iter(actual))
+    expected = set(wanted)
+    duplicate = sorted(k for k, n in count.items() if n != 1)
+    missing = sorted(expected - count.keys())
+    extra = sorted(count.keys() - expected)
+    need(
+        not (missing or extra or duplicate),
+        (name, "duplicate", duplicate[:1], "missing", missing[:1], "extra", extra[:1]),
+    )
+
+
+def scenario_domain(results, books, priced):
+    intended = ("equal", "tiered") if priced else ("tiered",)
+    roles = ("ar_single", "fill", "cap1", "root_only", "efficiency", "tree_guard", "deadline_tree")
+    wanted = {
+        (g, f"S{j:02}", t, p) for g in books for j in range(1, 9) for t in intended for p in roles
+    }
+    domain("scenarios", ((r["grid"], r["flow"], r["goal"], r["policy"]) for r in results), wanted)
+
+
+def auxiliary(report, timing, refs):
+    sequence = {f + "-" + p for f in PLAN["sequence"] for p in ("ar_single", "deadline_tree")}
+    domain("sequence", report["sequence"], sequence)
+    for seed in SEEDS:
+        src = dec(timing / f"seq-{seed}.json")
+        need(
+            Counter(k for k, v in src) == Counter({k: PLAN["repeats"] for k in sequence})
+            and all(type(v) is int and v > 0 for k, v in src),
+            ("sequence blocks", seed),
+        )
+    jobs = Counter(cid for cid, step, stage, key in refs if stage == "D")
+    calls = defaultdict(list)
+    counts = Counter()
+    for seed, cid, ns in lines(timing / "selection.gz"):
+        need(
+            cid in jobs
+            and seed in SEEDS
+            and len(ns) == jobs[cid]
+            and all(type(n) is int and n > 0 for n in ns),
+            ("selection input", cid),
+        )
+        counts[seed, cid] += 1
+        calls[cid.split("-")[2]].extend(ns)
+    need(counts == Counter({(s, c): PLAN["repeats"] for s in SEEDS for c in jobs}), "selection blocks")
+    domain("selection", report["selection"], calls)
+    for policy, x in calls.items():
+        expected = dict(n=len(x), quartiles=[at(x, q) for q in (25, 50, 75, 95)])
+        need(expected == report["selection"][policy], ("selection", policy))
+
+
 def independent(timing, results):
     meta, keys, refs, raw = capture(timing)
-    for f, h in meta["sha256"].items():
-        need(digest(timing / f) == h, f)
     validate(meta, keys, refs, raw)
     groups = defaultdict(list)
     count = Counter(r[-1] for r in refs)
@@ -154,12 +214,24 @@ def independent(timing, results):
             groups[k, "pooled"].append(values)
     mids = {(k, b): list(map(median, zip(*a))) for (k, b), a in groups.items()}
     summary = lines(results / "summary.gz")
-    need(len(summary) == len(keys), "quantile count")
+    domain("summary", (r[0] for r in summary), spec)
+    periods = {"pooled", *map(str, SEEDS)}
+    for k, _, means in summary:
+        domain(k, means, periods)
     for k, q, means in summary:
-        need(q == [at([x[0] for x in groups[k, "pooled"]], p) for p in [25, 50, 75, 95]], "quartiles")
+        need(
+            q == [at([x[0] for x in groups[k, "pooled"]], p) for p in [25, 50, 75, 95]],
+            ("quartiles", k),
+        )
         for period, v in means.items():
-            need(v == dict(zip(meta["columns"][k.split("/")[1]], mids[k, period], strict=True)), "block")
+            need(
+                v == dict(zip(meta["columns"][k.split("/")[1]], mids[k, period], strict=True)),
+                ("block", k, period),
+            )
     report = dec(results / "metrics.json")
+    domain("metrics", report, ["prices", "frequency", "unique", "sequence", "selection"])
+    domain("price blocks", report["prices"], periods)
+    auxiliary(report, timing, refs)
     prices = {}
     for period in ["pooled", *map(str, SEEDS)]:
         d = []
@@ -230,7 +302,12 @@ def independent(timing, results):
                 real = mids[k, "pooled"][0]
                 for name, (guess, fail) in est.items():
                     groups_err[name + st].extend([(abs(real - guess), real, fail, k)] * multiple(k))
-        need(dict(lines(results / (label + ".gz"))) == estimates, "predictions")
+        values = lines(results / (label + ".gz"))
+        domain(label, (x[0] for x in values), estimates)
+        for k, v in values:
+            need(v == estimates[k], ("prediction", label, k))
+        domain(label, report[label], ["totals", "parameters", "metrics"])
+        domain("errors", report[label]["metrics"], groups_err)
         for metric, a in groups_err.items():
             r = report[label]["metrics"][metric]
             n = len(a)
@@ -274,6 +351,8 @@ def independent(timing, results):
             ),
             "paired measured cost",
         )
+    for f, h in meta["sha256"].items():
+        need(digest(timing / f) == h, f)
     return prices
 
 
@@ -330,7 +409,9 @@ def rows(positions):
                     break
             else:
                 why = "accepted"
-            need((list(path), accepted, why) == (m["delivered"], m["accepted"], m["reason"]), "delivery")
+            need(
+                (list(path), accepted, why) == (m["delivered"], m["accepted"], m["reason"]), "delivery"
+            )
             need(y + list(path) == target[: len(y) + len(path)], "greedy path")
         need(count == t["L"], "effective rows")
     need(next(a, None) is None, "excess predictions")
@@ -341,6 +422,7 @@ def online(root, books, ticks=None):
 
     targets = truth()
     results = lines(root / "scenarios.jsonl.gz")
+    scenario_domain(results, books, ticks is not None)
     for name, book in books.items():
         raw = root / name / "raw"
         d, v, scale = book["d"], book["v"], book["scale"]
@@ -353,8 +435,6 @@ def online(root, books, ticks=None):
                 "anchor control",
             )
         need(digest(raw.parent / "input.json") == book["input_sha256"], "input")
-        for p, h in book["sha256"].items():
-            need(digest(raw / p) == h, p)
         ledger = iter([json.loads(z) for z in (raw / "registrations.jsonl").read_bytes().splitlines()])
         outcome = {}
         with (raw / "events.jsonl").open() as f:
@@ -380,7 +460,9 @@ def online(root, books, ticks=None):
                         calls[e["stage"]] += 1
                         need(
                             next(ledger)
-                            == dict(case_id=cid, work_id=e["work_id"], seq=n, stage=e["stage"], t_us=now),
+                            == dict(
+                                case_id=cid, work_id=e["work_id"], seq=n, stage=e["stage"], t_us=now
+                            ),
                             "registration",
                         )
                     elif e["event"] == "release":
@@ -396,7 +478,9 @@ def online(root, books, ticks=None):
                         accepted += 1
                 need(not active and len(stamps) == 4, "drain")
                 clause = (
-                    [(14, 6)] * 4 if goal == "equal" else [(book["first"], 4), (15, 9), (12, 5), (22, 8)]
+                    [(14, 6)] * 4
+                    if goal == "equal"
+                    else [(book["first"], 4), (15, 9), (12, 5), (22, 8)]
                 )
                 late = {}
                 response = []
@@ -441,6 +525,8 @@ def online(root, books, ticks=None):
                 rec["vs"] == deltas and rec["win"] == all(len(x) > len(y) for x, y in deltas.values()),
                 "strict",
             )
+        for p, h in book["sha256"].items():
+            need(digest(raw / p) == h, p)
     print(root.name, len(results), "scenarios, independent ticks, IDs, charges and arrivals")
 
 

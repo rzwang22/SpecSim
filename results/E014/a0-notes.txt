@@ -1,0 +1,1 @@
+First fix 1 failed, 26 passed. Counter(mapping) copied field values as counts. Iterate the keys instead.

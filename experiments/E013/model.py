@@ -273,6 +273,8 @@ def audit(dest):
             y = mat[i, idx, :50277]
             probe.append(dict(padded_causal=summary(same), padded_error=float((same - y).abs().max())))
         net.double()
+        from .precision import identity
+        dump(dest / "probe-context.json", [identity(sources[n][0]) for n in interesting])
         checks = []
         for n in interesting:
             batch, i, idx, path = sources[n]
