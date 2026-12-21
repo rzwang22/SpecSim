@@ -1,0 +1,13 @@
+{
+ "arrivals":{"orig":[0,0,6000,11000],"burst":[0,0,0,0],"spread":[0,6000,55000,90000],"gap":[0,0,61000,130000]},
+ "rules":["A","L","I","T","IT","C","CT"],
+ "terms":["equal","tiered"],
+ "prices":["4902","2000","shape"],
+ "hold":["S02","S03","S07","S08"],
+ "blocks":["13013","23013","33013"],
+ "tau":[0,125,500,1250],
+ "edge":[652,653,654,962,963],
+ "jitter":[0,500],
+ "pairs":["L/A","I/L","T/L","IT/L","IT/I","IT/T","C/I","CT/IT","CT/C","C/L","CT/L","IT/A"],
+ "bench":{"flows":["S01","S05","S02","S03"],"rules":["A","L","IT"],"rounds":["first","refill","last"],"warm":2,"blocks":[17001,17002,17003],"pairs":5}
+}
