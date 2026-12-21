@@ -2,6 +2,14 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，原始合成场景用整数微秒。E012 引入模型候选与目标，E013 另用归一化刻度重跑，并单列 CPU 实测纳秒。
 
+## E014　形状报价、实际扣费与选树
+
+[任务书](docs/tasks/SpecSim-E014.md) · [预期和设计](docs/design/E014.md) · [中文报告](reports/E014.md) · [逐流及个体对照](reports/E014-tables.md) · [配置](experiments/E014/plan.json) · [证据索引](results/E014/index.json)
+
+主 D 下，对相同形状收费的两臂开放形状报价后，deadline_tree 在两类时限各多达标 1 人，平均排空均变慢。低 D 分层反而新增 S03A 违约。时间为 CPU 训练计时归一化的仿真刻度。
+
+完整检出后运行 `bash experiments/E014/reproduce.sh prepare` 和 `bash experiments/E014/reproduce.sh current`。快速样例用 `case`。常规复现无模型下载，仅 `model-check` 单独核验真实模型。默认零附件。
+
 ## E013　真实树验证、CPU 费用与在线收益边界
 
 [任务书](docs/tasks/SpecSim-E013.md) · [事前预期](docs/design/E013.md) · [实验报告](reports/E013.md) · [完整表与个体差集](reports/E013-tables.md) · [计时与分流配置](experiments/E013/plan.json) · [数据索引](results/E013/index.json)
