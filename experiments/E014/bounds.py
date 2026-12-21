@@ -4,7 +4,7 @@ from functools import cache
 from itertools import product
 from fractions import Fraction
 from hashlib import sha256
-import sys, json
+import sys
 from pathlib import Path
 from experiments.E012.adapter import requests
 from experiments.E012.codec import pack, unpack, canonical

@@ -75,7 +75,6 @@ def test_invalid(h, r):
 
 def test_table():
     from experiments.E014.fit import build
-    from fractions import Fraction
 
     for bad in ([], [(1, 3, False)], [(1, 0, 1)], [(1, 8, -1)], [(1, 8, 0)], [(True, 2, 1)]):
         with pytest.raises(ValueError):

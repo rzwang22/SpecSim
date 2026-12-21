@@ -3,7 +3,6 @@
 from collections import defaultdict
 from fractions import Fraction
 from statistics import median
-from functools import cache
 from experiments.E013.work import DATA, read
 from specsim.context import Curve
 

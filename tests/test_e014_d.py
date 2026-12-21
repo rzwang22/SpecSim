@@ -153,7 +153,11 @@ def test_shortcut_tie_is_not_strict_loss():
     from experiments.E014.reference import scan
 
     pub = Path("results/E014/tables")
-    tie = next(x for x in read(pub / "cuts.gz") if x["case"].startswith("S04-fixed-efficiency-") and x["step"] == 14)
-    assert tie["pruned"]["r"] == [1,3] and tie["best"]["r"] == [2,2]
-    assert tie["flags"] == [False,False,False]
-    scan(pub,json.loads((pub/"checks.json").read_bytes()))
+    tie = next(
+        x
+        for x in read(pub / "cuts.gz")
+        if x["case"].startswith("S04-fixed-efficiency-") and x["step"] == 14
+    )
+    assert tie["pruned"]["r"] == [1, 3] and tie["best"]["r"] == [2, 2]
+    assert tie["flags"] == [False, False, False]
+    scan(pub, json.loads((pub / "checks.json").read_bytes()))

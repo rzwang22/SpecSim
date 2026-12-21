@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import sys, shutil, json, gzip
+import sys, shutil, json
 from experiments.E013 import audit as a
 from experiments.E013.work import save
 

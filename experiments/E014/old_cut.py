@@ -1,6 +1,5 @@
 """Measure the lost allocation, leaving the legacy selector and price interface unchanged."""
 
-from experiments.E013.work import DATA, read
 from experiments.E012.codec import unpack
 from specsim.online import simulate
 from .bounds import inputs

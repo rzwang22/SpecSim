@@ -801,8 +801,13 @@ def scan(pub, checks):
         groups = defaultdict(list)
         for a in actions:
             groups[a["k"]].append(a)
-        short = [max(g, key=lambda x: (x["N"], ratio(x))) for g in groups.values()]
-        best = max(short, key=ratio)
+        # The approximate baseline visits vectors in ascending order.
+        # Full enumeration already broke within-vector ties by canonical key.
+        short = [
+            max(sorted(g, key=lambda a: a["r"]), key=lambda x: (x["N"], ratio(x)))
+            for g in groups.values()
+        ]
+        best = max(sorted(short, key=lambda a: a["r"]), key=ratio)
         flags = [
             any(len(set(x["V"] for x in g)) > 1 for g in groups.values()),
             any(ratio(chosen) < ratio(groups[chosen["k"]][0]) for chosen in short),
@@ -817,7 +822,7 @@ def scan(pub, checks):
                 flags=flags,
                 state=state,
                 best=actions[0],
-                pruned=cuts[k]["pruned"],
+                pruned=best,
             ),
             k,
         )
