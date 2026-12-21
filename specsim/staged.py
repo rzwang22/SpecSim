@@ -11,6 +11,7 @@ from .proposals import paths_result
 from .service import validate
 from .shape import tariff
 from .verification import EOS
+from .staged_rule import decide, Permits
 
 
 @dataclass
@@ -28,11 +29,17 @@ def price(fees, stage, queries):
     h = [q["H"] + int(stage == "D2") for q in queries]
     width = max(h)
     band = sum(width > k for k in (8, 16, 24))
-    ticks = fees["a" if stage == "D1" else "b"]
+    if "a" in fees:
+        ticks = fees["a" if stage == "D1" else "b"]
+        if stage == "D1" and "total" in fees and all(q["remaining"] == 1 for q in queries):
+            ticks = fees["total"]
+        origin = "fixed"
+    else:
+        ticks, origin = fees[f"{stage}/{len(h)}/{band}"]
     if type(ticks) is not int or ticks < 1:
         raise ValueError("draft cost")
     return dict(
-        n=len(h), width=width, pad=len(h) * width - sum(h), band=band, ticks=ticks, source="fixed"
+        n=len(h), width=width, pad=len(h) * width - sum(h), band=band, ticks=ticks, source=origin
     )
 
 
@@ -84,8 +91,12 @@ class Staged(Online):
                     remaining=r.limit - len(root),
                 )
             )
-        self.ar = self.rule == "A"
-        self.emit("begin", frozen=self.roots, action="A" if self.ar else "D")
+        natural = "A" if self.rule == "A" else "D"
+        action, grant = self.permits.use(self.step, "begin", self.roots, natural)
+        self.ar = action == "A"
+        self.emit("begin", frozen=self.roots, natural=natural, action=action)
+        if grant:
+            self.emit("receipt", grant=grant)
         self.paid = 0
         self.submit("V" if self.ar else "D1", "A", deps)
 
@@ -166,12 +177,45 @@ class Staged(Online):
                             dict(x, parent=node.path, parent_id=node.node_id, producer=node.producer)
                         )
             extra = price(self.fees, "D2", self.branches) if self.branches else None
-            extend = bool(extra and self.rule == "F")
-            self.emit("extension", shallow=win, extra=extra, action=extend)
+            parents = tuple(
+                (o.remaining, tuple(a.score for a in o.options if a.score and a.node.token != EOS))
+                for o in view.offers
+            )
+            cap, natural, reason = decide(
+                self.rule,
+                h,
+                parents,
+                self.context.quote,
+                self.paid,
+                extra and extra["ticks"],
+                win["N"],
+                win["T"],
+            )
+            extend, grant = self.permits.use(self.step, "extend", self.roots, natural)
+            if extend and not extra:
+                raise ValueError("ineligible grant")
+            self.emit(
+                "extension",
+                shallow=win,
+                extra=extra,
+                upper=cap,
+                natural=natural,
+                reason=reason,
+                action=extend,
+            )
+            if grant:
+                self.emit("receipt", grant=grant)
             if extend:
                 self.submit("D2", "A", (w.id,))
                 return
-        self.emit("select", winner=win, paid=self.paid)
+        full = w.stage == "D2"
+        self.emit(
+            "select",
+            winner=win,
+            paid=self.paid,
+            rho2=[win["N"], win["T"]] if full else None,
+            missing=None if full else ("stopped" if self.branches else "ineligible"),
+        )
         for i in w.members:
             m = self.members[i]
             m.bind([m.pool.live[p].node_id for r, p in win["ids"] if r == i])
@@ -202,11 +246,13 @@ class Staged(Online):
             self.release_draft(w)
 
 
-def execute(requests, source, curve, fees, rule="L", case="example", deadlines=None, reverse=False):
+def execute(
+    requests, source, curve, fees, rule="L", case="example", deadlines=None, reverse=False, plan=None
+):
     items = tuple(requests)
     ids = [label(r["id"], "id") for r in items]
     if (
-        rule not in ("A", "L", "F")
+        rule not in ("A", "L", "F", "U")
         or len(ids) != len(set(ids))
         or any(
             type(r["arrival_us"]) is not int
@@ -233,6 +279,7 @@ def execute(requests, source, curve, fees, rule="L", case="example", deadlines=N
         select_vectors,
         tariff(dict(kind="fixed")),
     )
+    ctl.permits = Permits(case, plan)
     ctl.context = Contract(curve, curve)
     ctl.rule, ctl.fees, ctl.source = rule, fees, source
     schedule = [
@@ -249,4 +296,6 @@ def execute(requests, source, curve, fees, rule="L", case="example", deadlines=N
         reverse=reverse,
         notifications=schedule,
     ).run()
-    return dict(events=log, registrations=regs, plan=None)
+    if ctl.permits.left:
+        raise ValueError("unused grant")
+    return dict(events=log, registrations=regs, plan=plan)
