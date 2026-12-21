@@ -1,0 +1,74 @@
+{
+  "after": {
+    "mode": [
+      "lowpowermode         0"
+    ],
+    "power": "Now drawing from 'AC Power'"
+  },
+  "before": {
+    "mode": [
+      "lowpowermode         0"
+    ],
+    "power": "Now drawing from 'AC Power'"
+  },
+  "columns": {
+    "D": [
+      "total",
+      "post",
+      "d1_total",
+      "d1_forward",
+      "d1_read",
+      "d1_calls",
+      "d1_head",
+      "d2_total",
+      "d2_forward",
+      "d2_read",
+      "d2_calls",
+      "d2_head"
+    ],
+    "V": [
+      "total",
+      "forward",
+      "read",
+      "calls",
+      "head"
+    ]
+  },
+  "cpu": "Apple M4",
+  "dtype": "torch.float32",
+  "hooks": {
+    "D": 9664,
+    "V": 7408
+  },
+  "interop": 1,
+  "mode": "cpu/eager/no_kv/full_head",
+  "os": "macOS-26.4-arm64-arm-64bit",
+  "plan": "490b4987a96275d3cd1fdeabe1e53473ad597541bd012eaea6e9aeff9fbcbb70",
+  "python": "3.12.13",
+  "revision": "e78479d7cc0a6c5c0759ff3dc0fe76451ee87154",
+  "safetensors": "0.5.3",
+  "sha256": {
+    "13013.gz": "052cc0065c0fd4ead0d963fd63c06cc293dd5ced80e7b5245adc08b99faebd68",
+    "23013.gz": "c58db4c10f5c9868c4ea2265d18350f62151318557c36262154fe0b4716ea45a",
+    "33013.gz": "dc2c9e78b4114f55e1f68b4cb318343c4ea75e895c0f40e1a101269ce7a0352a",
+    "keys.gz": "fc4814c2236b5e8fbed8fc7cafd59bd53a2d3f74fef316e85a3abc353ebd54c8",
+    "links.gz": "2c24279f6775fb685ee31bbca04f141419d2bbbd8533cfae12fbb09bb6ccc57a",
+    "selection.gz": "3ec2d58da20417ddbb2d65ff676f6fb06d4506b88a885517d0fc985c89bd2571",
+    "seq-13013.json": "e998ff5c57b324eedd4d1639991f438e0e104e0c412b509bc6dbedbefee259ca",
+    "seq-23013.json": "938fd5b7904637919c44bfdaf6fe29980a1c7effe7b62f668609e6496cf7d3ac",
+    "seq-33013.json": "4ef909c9a45c6cd372902be0fa7961e4b694d5e7b9aa6f6d698fe23cba8b007c"
+  },
+  "source": {
+    "adjustable": false,
+    "implementation": "mach_absolute_time()",
+    "monotonic": true,
+    "resolution": 4.166666666666667e-08
+  },
+  "threads": 1,
+  "tokenizers": "0.21.4",
+  "torch": "2.7.1",
+  "transformers": "4.53.3",
+  "unit": "ns",
+  "wall_ns": 87832345375,
+  "work": "166ef932787d3d29603772d1692420e4d6909632d64b4d530f8138da9d05e3d8"
+}
