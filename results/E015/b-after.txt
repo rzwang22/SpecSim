@@ -1,0 +1,9 @@
+PASSED tests/test_e015_b.py::test_enumerate
+PASSED tests/test_e015_b.py::test_drop
+PASSED tests/test_e015_b.py::test_anchor[R-S08-37-121596]
+PASSED tests/test_e015_b.py::test_anchor[R-S08-38-121598]
+PASSED tests/test_e015_b.py::test_anchor[J-S02-0-126320]
+PASSED tests/test_e015_b.py::test_scope
+PASSED tests/test_e015_b.py::test_full[items0]
+PASSED tests/test_e015_b.py::test_full[items1]
+PASSED tests/test_e015_b.py::test_full[items2]
