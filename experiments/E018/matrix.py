@@ -49,7 +49,7 @@ def hand():
     for t in [124, 125, 126]:
         kw = setup("IT", t, False, 11847)
         kw.pop("fees")
-        x = execute(**kw, d_quote=P["main"])
+        x = execute(**kw, archive_v1=True, d_quote=P["main"])
         log = x["events"]
         yield (
             next(e["t_us"] for e in log if e["event"] == "sync" and e["step"] == 2),
@@ -88,7 +88,7 @@ def trial(k, lookup=None):
         extra = dict(
             block=int(b), replace={"D": ("D1",), "V": ("V",), "R": ("D1", "V")}[s], lookup=lookup
         )
-    raw = execute(**config(f, r, q, e, t, a, j, case=label(k), **extra))
+    raw = execute(archive_v1=True, **config(f, r, q, e, t, a, j, case=label(k), **extra))
     return raw, stats(raw, aliases(f, j))
 
 

@@ -14,7 +14,7 @@ from experiments.E016.reference import check, same, rows, unique, digest, FLOWS,
 from .reference import expected, verify, name
 from .legacy import calibration, ids, BASE, timing, CODES
 from .snapshot import expand
-from .answers import examine
+from .inspection import inspect
 
 DATA = RESULT / "E018"
 BLOCKS = (18001, 18002, 18003)
@@ -135,6 +135,7 @@ def rebuild():
 def clock(w, data, pr):
     check(set(data) == {"work", "env", "answers", "records"} and set(pr) == set(BLOCKS), "clock fields")
     same(data["work"], digest(w), "pre-registration")
+    same(w, rebuild(), "physical manifest and order")
     records = unique(((x["block"], x["rep"], x["name"]), x) for x in data["records"])
     used = set()
     last = 0
@@ -151,7 +152,7 @@ def clock(w, data, pr):
             stage, batch = ("V", w["cal"][k]) if k in w["cal"] else w["keys"][w["copies"].get(k, k)][1:]
             timing(x["ns"], len(batch) * max(len(x) + len(p) for x, p in batch), stage, tag)
             ns = x["ns"]["total"]
-            last = x["at"] + ns
+            last = x["at"] + ns + x["ns"].get("build", 0) + x["ns"].get("select", 0)
             bank[b][k].append(ns)
     check(not records and used == data["answers"].keys(), "sample set")
     for b in BLOCKS:
@@ -178,7 +179,7 @@ def clock(w, data, pr):
             ),
             b,
         )
-    return examine(w, data)
+    return inspect(w, data)
 
 
 def vector(s):

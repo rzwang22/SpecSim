@@ -134,6 +134,15 @@ def prices(data):
     records = sorted(data["records"], key=lambda a: a["at"])
     t = 0
     used = set()
+    if data["env"] != "synthetic":
+        from experiments.E013.work import CODES, E12
+
+        targets = read(E12 / "trace/targets.jsonl.gz")
+        gold = {
+            tuple(CODES[v["id"]]["ids"] + v["tokens"][:n]): token
+            for v in targets
+            for n, token in enumerate(v["tokens"])
+        }
     schedule = ((b, j, k) for b, j, names in w["order"] for k in names)
     for rec, (b, j, k) in zip(records, schedule, strict=True):
         at = rec["at"]
@@ -144,7 +153,9 @@ def prices(data):
         same(rec, dict(block=b, rep=j, name=k, ns=ns, at=at, answer=h), (k, j, "sample"))
         stage, rows = inputs(w, k)
         timing(ns, len(rows) * max(len(x) + len(p) for x, p in rows), stage, (b, j, k))
-        t = at + ns["total"]
+        if k in w["cal"] and data["env"] != "synthetic":
+            same(data["answers"][h], [[gold[tuple(x)]] for x, p in rows], (b, j, k, "root"))
+        t = at + ns["total"] + (ns["build"] + ns["select"] if stage == "D1" else 0)
         costs[b][k].append(ns["total"])
     check(used == data["answers"].keys(), "unused")
     out = {}

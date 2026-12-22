@@ -1,0 +1,8 @@
+independent calibration 85 2550 scores be537a6eb182efd29ff2d9de95044b2be36cd69ea8fed41dd7b0f825fc4a3e0b
+fixed 944 34ed51286f2e9367a870c1af392d7fb7037c4ba14cba504ea560e768b62dbeeb 12 examples
+event-only 534190 31647 1011
+independent 944 500 160 513
+pairs 500 boxes 20
+runs 944 534190 31647
+verified 958 34ed51286f2e9367a870c1af392d7fb7037c4ba14cba504ea560e768b62dbeeb
+3366 passed in 150.16s (0:02:30)

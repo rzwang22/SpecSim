@@ -79,3 +79,56 @@ def test_context():
     with pytest.raises(ValueError):
         truth([([1], [2]), ([1], [3])])
     assert truth([([1], [2]), ([1], [2])]) == {(1,): 2}
+
+
+@pytest.mark.parametrize("kind", ["replace", "swap", "missing"])
+def test_calibration_identity(kind):
+    from experiments.E019.probe import variant, work, clock, DATA, rows, unique, digest
+
+    w = work()
+    k = next(k for k, v in w["cal"].items() if v[0] != v[1])
+    if kind == "replace":
+        w["cal"][k][0][0][0] += 1
+    elif kind == "swap":
+        w["cal"][k].reverse()
+    else:
+        del w["cal"][k]
+    d = variant("")
+    d["work"] = digest(w)
+    with pytest.raises(ValueError):
+        clock(w, d, unique(rows(DATA / "prices.gz")))
+
+
+@pytest.mark.parametrize("n", [1, 4, 5, 9])
+def test_by_id(n):
+    a = requests(n)
+    a["secondary"] = {
+        i: dict(first_budget_us=(j + 1) * 1234, period_us=3) for j, i in enumerate(a["deadlines"])
+    }
+    a["requests"].reverse()
+    raw = execute(**a)
+    row = replay(raw["events"])
+    for i, x in row["people"].items():
+        assert x["tiered"]["late"] == [
+            max(0, t - x["arrival"] - a["secondary"][i]["first_budget_us"] - j * 3)
+            for j, t in enumerate(x["delivery"])
+        ]
+    raw["events"][0]["terms"]["secondary"].popitem()
+    with pytest.raises(ValueError):
+        replay(raw["events"])
+
+
+def test_old_five():
+    assert replay(execute(**requests(5), archive_v1=True)["events"])["ticks"] == 133326
+
+
+def test_order_rehashed():
+    from experiments.E019.probe import variant, work, clock, DATA, rows, unique, digest
+
+    w = work()
+    w["order"][0][2][:2] = reversed(w["order"][0][2][:2])
+    d = variant("")
+    d["records"][0]["at"], d["records"][1]["at"] = d["records"][1]["at"], d["records"][0]["at"]
+    d["work"] = digest(w)
+    with pytest.raises(ValueError):
+        clock(w, d, unique(rows(DATA / "prices.gz")))

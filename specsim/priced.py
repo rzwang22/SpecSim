@@ -1,4 +1,4 @@
-"""priced-1. A tariff can change how long frozen work occupies the device, never its choice."""
+"""Versioned metered dispatch. A tariff can change how long frozen work occupies the device, never its choice."""
 
 from copy import deepcopy
 from functools import partial
@@ -47,7 +47,11 @@ class Metered(Switch):
         self.bindings = {}
 
     def header(self):
-        return dict(super().header(), protocol="priced-1", terms=self.terms)
+        return dict(
+            super().header(),
+            protocol="priced-2" if "secondary" in self.terms else "priced-1",
+            terms=self.terms,
+        )
 
     def notify(self, messages, closed):
         messages = tuple(messages)
@@ -104,6 +108,8 @@ def execute(
     block=None,
     replace=(),
     lookup=None,
+    secondary=None,
+    archive_v1=False,
 ):
     if d_exec is None:
         d_exec = d_quote
@@ -143,6 +149,14 @@ def execute(
             ):
                 raise ValueError("binding")
     terms = dict(d_quote=d_quote, d_exec=d_exec, block=block, replace=list(replace))
+    if not archive_v1:
+        if secondary is not None:
+            from .service import validate
+
+            validate([r["id"] for r in items], secondary)
+        terms["secondary"] = deepcopy(secondary)
+    elif secondary is not None:
+        raise ValueError("legacy projection")
     ctl = partial(Metered, terms=terms, lookup=deepcopy(lookup))
     # The legacy validator requires an unused second-stage slot. No D2 can be dispatched.
     return drive(

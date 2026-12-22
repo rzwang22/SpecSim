@@ -1,0 +1,18 @@
+4 128462 128462
+5 133326 133326
+8 137884 137884
+minimum gap 14041
+clean price 318dcad9b7522a5a04d565dba3d83633469d6936bd8249014545c07830152af9
+clean audit be537a6eb182efd29ff2d9de95044b2be36cd69ea8fed41dd7b0f825fc4a3e0b
+overlap price reject ('bb9d425433656393aacc52e818f3e76be2b95b0315838f3619f4e21884df3cfe', 0, 'interval/answer')
+overlap audit reject (18001, 0, 'bb9d425433656393aacc52e818f3e76be2b95b0315838f3619f4e21884df3cfe')
+build price reject ('bb9d425433656393aacc52e818f3e76be2b95b0315838f3619f4e21884df3cfe', 0, 'interval/answer')
+build audit reject (18001, 0, 'bb9d425433656393aacc52e818f3e76be2b95b0315838f3619f4e21884df3cfe')
+select price reject ('bb9d425433656393aacc52e818f3e76be2b95b0315838f3619f4e21884df3cfe', 0, 'interval/answer')
+select audit reject (18001, 0, 'bb9d425433656393aacc52e818f3e76be2b95b0315838f3619f4e21884df3cfe')
+every price reject ((18001, 0, 'train/V/f45316f5dc4533ea', 'root'), '[[188], [187]]', '[[187], [187]]')
+every audit reject ((18001, 0, 'train/V/f45316f5dc4533ea', 'calibration roots'), '[[188], [187]]', '[[187], [187]]')
+exact price 318dcad9b7522a5a04d565dba3d83633469d6936bd8249014545c07830152af9
+exact audit be537a6eb182efd29ff2d9de95044b2be36cd69ea8fed41dd7b0f825fc4a3e0b
+reorder price 318dcad9b7522a5a04d565dba3d83633469d6936bd8249014545c07830152af9
+reorder audit be537a6eb182efd29ff2d9de95044b2be36cd69ea8fed41dd7b0f825fc4a3e0b

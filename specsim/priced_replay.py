@@ -13,10 +13,26 @@ def tokens(s):
 class Reader(Consumer):
     def header(self):
         self.terms = t = self.head["terms"]
+        self.version = self.head["protocol"]
+        require(self.version in ("priced-1", "priced-2"), "version")
+        self.secondary = t.get("secondary")
+        if self.secondary is not None:
+            require(
+                type(self.secondary) is dict
+                and all(
+                    type(m) is dict
+                    and set(m) == {"first_budget_us", "period_us"}
+                    and all(integer(v) for v in m.values())
+                    for m in self.secondary.values()
+                ),
+                "deadline field",
+            )
         self.bindings = {}
         self.real = None
         require(
-            set(t) == {"d_quote", "d_exec", "block", "replace"}
+            set(t)
+            == {"d_quote", "d_exec", "block", "replace"}
+            | ({"secondary"} if self.version == "priced-2" else set())
             and integer(t["d_exec"])
             and integer(t["d_quote"])
             and self.head["fees"] == dict(a=t["d_quote"], b=1),
@@ -36,7 +52,7 @@ class Reader(Consumer):
 
     def take(self, kind, *args, **kw):
         if kind == "scenario":
-            kw.update(protocol="priced-1", terms=self.terms)
+            kw.update(protocol=self.version, terms=self.terms)
         return super().take(kind, *args, **kw)
 
     def dispatch(self, k, q, **inputs):
@@ -109,10 +125,25 @@ class Reader(Consumer):
                     slots = e["slots"]
                 if e["event"] == "start" and e["stage"] == "V":
                     x["path"].append([slots, [[a["prefix"], a["paths"]] for a in e["inputs"]]])
+        budgets = self.secondary
+        if self.real and self.version == "priced-1" and len(self.people) == 4:
+            # Only this archived protocol projected a second four-column table.
+            budgets = {
+                i: dict(first_budget_us=a, period_us=b)
+                for i, (a, b) in zip(
+                    self.people,
+                    [(7000, 4000), (15000, 9000), (12000, 5000), (22000, 8000)],
+                    strict=True,
+                )
+            }
+        if budgets is not None:
+            require(
+                self.people.keys() <= budgets.keys()
+                and (self.gaps or self.people.keys() == budgets.keys()),
+                "secondary domain",
+            )
             for i, p in x["people"].items():
-                a, b = [(7000, 4000), (15000, 9000), (12000, 5000), (22000, 8000)][
-                    self.people[i]["rank"]
-                ]
+                a, b = budgets[i]["first_budget_us"], budgets[i]["period_us"]
                 late = [max(0, t - p["arrival"] - a - j * b) for j, t in enumerate(p["delivery"])]
                 p["tiered"] = dict(
                     late=late,
