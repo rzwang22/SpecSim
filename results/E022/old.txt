@@ -1,0 +1,8 @@
+sim actual/reported [(0, 1), (1, 1), (2, 1)]
+cpu actual/reported [(0, 1), (1, 1), (2, 1)]
+early untrusted comparable formal invalid
+made_up untrusted comparable formal invalid
+idle untrusted comparable formal invalid
+clock untrusted comparable formal invalid
+machine untrusted comparable formal invalid
+legacy oracle idle accepted 64
