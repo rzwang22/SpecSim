@@ -1,6 +1,10 @@
 """CPU, eager, uncached. Tensors are created only by explicit real-model calls."""
 
 from time import perf_counter_ns as clock
+from contextvars import ContextVar
+
+# Optional observation of exactly one uncached forward. No policy or price input.
+forward_timer = ContextVar("forward_timer", default=None)
 from pathlib import Path
 import os
 
@@ -86,9 +90,11 @@ def forward(net, layouts):
     for b, r in enumerate(layouts):
         for i, keys in enumerate(r["see"]):
             mask[b, 0, i, keys] = 0
-    tick = clock()
+    meter = forward_timer.get()
+    mark = meter.open() if meter is not None else None
+    tick = mark[0] if mark is not None else clock()
     logits = net(input_ids=ids, attention_mask=mask, position_ids=pos, use_cache=False).logits
-    elapsed = clock() - tick
+    elapsed = (meter.finish(mark) if meter is not None else clock()) - tick
     return logits, elapsed
 
 
