@@ -1,0 +1,12 @@
+PASSED tests/test_e019_c.py::test_coverage
+PASSED tests/test_e019_c.py::test_freeze
+PASSED tests/test_e019_c.py::test_collect
+PASSED tests/test_e019_c.py::test_three[A]
+PASSED tests/test_e019_c.py::test_three[L]
+PASSED tests/test_e019_c.py::test_three[IT]
+PASSED tests/test_e019_c.py::test_damage[total]
+PASSED tests/test_e019_c.py::test_damage[at]
+PASSED tests/test_e019_c.py::test_damage[done]
+PASSED tests/test_e019_c.py::test_damage[answer]
+PASSED tests/test_e019_c.py::test_damage[calls]
+PASSED tests/test_e019_c.py::test_damage[key]
