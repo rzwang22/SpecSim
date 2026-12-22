@@ -14,7 +14,11 @@ class Reader(Consumer):
     def header(self):
         self.terms = t = self.head["terms"]
         self.version = self.head["protocol"]
-        require(self.version in ("priced-1", "priced-2"), "version")
+        require(self.version in ("priced-1", "priced-2", "priced-3"), "version")
+        self.split = self.version == "priced-3"
+        if self.split:
+            s = t["decision"]
+            require(integer(s, 0) or (s == "keyed" and "D1" in t["replace"]), "decision")
         self.secondary = t.get("secondary")
         if self.secondary is not None:
             require(
@@ -32,7 +36,8 @@ class Reader(Consumer):
         require(
             set(t)
             == {"d_quote", "d_exec", "block", "replace"}
-            | ({"secondary"} if self.version == "priced-2" else set())
+            | ({"secondary"} if self.version != "priced-1" else set())
+            | ({"decision"} if self.split else set())
             and integer(t["d_exec"])
             and integer(t["d_quote"])
             and self.head["fees"] == dict(a=t["d_quote"], b=1),
@@ -52,6 +57,9 @@ class Reader(Consumer):
 
     def take(self, kind, *args, **kw):
         if kind == "scenario":
+            if self.split:
+                self.resource["S"] = "control"
+                self.device["S"] = dict.fromkeys(self.device["V"], 0)
             kw.update(protocol=self.version, terms=self.terms)
         return super().take(kind, *args, **kw)
 
@@ -97,7 +105,7 @@ class Reader(Consumer):
                 "conflicting physical cost",
             )
         if k == "D1":
-            self.actual = charge
+            self.actual, self.dk = charge, key
         super().dispatch(
             k, dict(q, ticks=charge), bindings=binds, physical_key=key, charged=charge, **inputs
         )
@@ -109,6 +117,25 @@ class Reader(Consumer):
         if self.gaps:
             return
         d = q["ticks"]
+        if self.split:
+            cost = self.terms["decision"]
+            if cost == "keyed":
+                cost = self.head["cost"]
+                require(
+                    integer(cost, 0)
+                    and self.ledger.setdefault((self.terms["block"], self.dk, "S"), cost) == cost,
+                    "S price",
+                )
+            roots = list(self.frozen.values())
+            self.take("decision", source=self.prev, key=self.dk, cost=cost, frozen=roots)
+            if cost:
+                super().dispatch(
+                    "S",
+                    dict(ticks=cost, width=0, n=0, pad=0),
+                    source=self.prev,
+                    decision_key=self.dk,
+                    frozen=roots,
+                )
         w = self.optimum(d)
         u = self.optimum(d, exclude=w["ids"])
         margin = w["N"] * u["T"] - u["N"] * w["T"] if u else None

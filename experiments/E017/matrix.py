@@ -47,6 +47,8 @@ def measure(log):
         p["delivery"].append(x["delivered_us"])
         p["late"].append(x["late_us"])
     jobs = dict.fromkeys(("W", "V", "D1"), 0)
+    if "S" in log[0]["resources"]:
+        jobs["S"] = 0
     busy = jobs.copy()
     live = None
     end = idle = changes = 0

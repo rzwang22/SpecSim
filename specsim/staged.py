@@ -183,6 +183,9 @@ class Staged(Online):
             {r["request_id"]: r["H"] for r in self.roots},
             self.paid,
         )
+        self.resolve(w, view, h)
+
+    def resolve(self, w, view, h):
         self.selected(w, view, h, best(view, h, self.context.quote))
 
     def selected(self, w, view, h, win):

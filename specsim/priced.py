@@ -41,15 +41,20 @@ def compact(option):
 
 
 class Metered(Switch):
-    def __init__(self, *args, terms, lookup, **kw):
+    def __init__(self, *args, terms, lookup, decision, **kw):
         super().__init__(*args, **kw)
         self.terms, self.lookup = terms, lookup
         self.bindings = {}
+        self.decision = decision
 
     def header(self):
         return dict(
             super().header(),
-            protocol="priced-2" if "secondary" in self.terms else "priced-1",
+            protocol="priced-3"
+            if self.decision is not None
+            else "priced-2"
+            if "secondary" in self.terms
+            else "priced-1",
             terms=self.terms,
         )
 
@@ -61,6 +66,10 @@ class Metered(Switch):
         return super().notify(messages, closed)
 
     def start(self, w):
+        if w.stage == "S":
+            if w.members != tuple(x["request_id"] for x in self.roots):
+                raise ValueError("decision membership")
+            return dict(source=self.ready["A"], decision_key=self.key, frozen=deepcopy(self.roots))
         info = super().start(w)
         if w.stage == "W":
             return info
@@ -75,12 +84,37 @@ class Metered(Switch):
             value = self.lookup[key]
         self.actual = value
         if w.stage == "D1":
-            self.actual_d = value
+            self.actual_d, self.key = value, key
         return dict(info, bindings=bindings, physical_key=key, charged=value)
 
     def latency(self, w):
+        if w.stage == "S":
+            return self.cost
         quoted = super().latency(w)
         return quoted if w.stage == "W" else self.actual
+
+    def resolve(self, w, view, h):
+        if self.decision is not None:
+            cost = self.decision
+            if type(cost) is dict:
+                if self.key not in cost:
+                    raise Uncovered(("S", self.key))
+                cost = cost[self.key]
+            self.emit("decision", source=w.id, key=self.key, cost=cost, frozen=deepcopy(self.roots))
+            if cost:
+                self.cost = cost
+                self.snapshot = view, h
+                self.submit("S", "A", (w.id,))
+                return
+        super().resolve(w, view, h)
+
+    def complete(self, batch):
+        if batch[0].stage == "S":
+            view, h = self.snapshot
+            del self.snapshot
+            super().resolve(batch[0], view, h)
+        else:
+            super().complete(batch)
 
     def selected(self, w, view, h, win):
         # The legacy controller created this public view using only the D1 quote.
@@ -110,6 +144,7 @@ def execute(
     lookup=None,
     secondary=None,
     archive_v1=False,
+    decision=None,
 ):
     if d_exec is None:
         d_exec = d_quote
@@ -157,7 +192,18 @@ def execute(
         terms["secondary"] = deepcopy(secondary)
     elif secondary is not None:
         raise ValueError("legacy projection")
-    ctl = partial(Metered, terms=terms, lookup=deepcopy(lookup))
+    resources = dict(D1="draft", W="switch", V="verify")
+    if decision is not None:
+        keyed = type(decision) is dict
+        if (
+            archive_v1
+            or (keyed and ("D1" not in replace or not decision or not decision.keys() <= lookup.keys()))
+            or any(type(n) is not int or n < 0 for n in (decision.values() if keyed else [decision]))
+        ):
+            raise ValueError("decision tariff")
+        terms["decision"] = "keyed" if keyed else decision
+        resources["S"] = "control"
+    ctl = partial(Metered, terms=terms, lookup=deepcopy(lookup), decision=deepcopy(decision))
     # The legacy validator requires an unused second-stage slot. No D2 can be dispatched.
     return drive(
         items,
@@ -170,7 +216,7 @@ def execute(
         reverse,
         None,
         ctl,
-        dict(D1="draft", W="switch", V="verify"),
+        resources,
         Permit(case, None),
         tau,
     )
@@ -180,7 +226,11 @@ def project(raw, old_fees):
     x = deepcopy(raw)
     h = x["events"][0]
     terms = h.pop("terms")
-    if terms["replace"] or not terms["d_quote"] == terms["d_exec"] == old_fees["a"]:
+    if (
+        "decision" in terms
+        or terms["replace"]
+        or not terms["d_quote"] == terms["d_exec"] == old_fees["a"]
+    ):
         raise ValueError("not comparable")
     h.update(protocol="switch-1", fees=old_fees)
     for e in x["events"]:
