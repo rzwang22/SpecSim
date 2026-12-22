@@ -1,0 +1,15 @@
+PASSED tests/test_e020_c.py::test_fake[True-A]
+PASSED tests/test_e020_c.py::test_fake[True-L]
+PASSED tests/test_e020_c.py::test_fake[True-IT]
+PASSED tests/test_e020_c.py::test_fake[False-A]
+PASSED tests/test_e020_c.py::test_fake[False-L]
+PASSED tests/test_e020_c.py::test_fake[False-IT]
+PASSED tests/test_e020_c.py::test_exact[6-False]
+PASSED tests/test_e020_c.py::test_exact[7-True]
+PASSED tests/test_e020_c.py::test_exact[8-True]
+PASSED tests/test_e020_c.py::test_observation[14000-expected0]
+PASSED tests/test_e020_c.py::test_observation[14001-expected1]
+PASSED tests/test_e020_c.py::test_signed
+PASSED tests/test_e020_c.py::test_tie
+PASSED tests/test_e020_c.py::test_invalid_order
+PASSED tests/test_e020_c.py::test_schedule
