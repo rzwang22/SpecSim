@@ -1,0 +1,4 @@
+E
+E       invalid and 'session' in 'unknown protocol')
+E   AssertionError: assert ('invalid' == 'invalid'
+E   ModuleNotFoundError: No module named 'experiments.E021.publish'
