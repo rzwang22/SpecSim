@@ -1,0 +1,8 @@
+E    +      where PosixPath('experiments/E020/reproduce.sh') = <class 'pathlib.Path'>('experiments/E020/reproduce.sh')
+E    +    where read_text = PosixPath('experiments/E020/reproduce.sh').read_text
+E    +  where '#!/usr/bin/env bash\nset -euo pipefail\ncd "$(dirname "$0")/../.."\nroot=$PWD\nhead=$(git rev-parse HEAD)\nbase=157d6...rmal old;do diff -qr "$out/515
+E   Failed: DID NOT RAISE ValueError
+E   ModuleNotFoundError: No module named 'experiments.E021.post'
+E   ModuleNotFoundError: No module named 'experiments.E021.scoring'
+E   ModuleNotFoundError: No module named 'experiments.E021.strict'
+E   assert 'experiments.E021.post' in '#!/usr/bin/env bash\nset -euo pipefail\ncd "$(dirname "$0")/../.."\nroot=$PWD\nhead=$(git rev-parse HEAD)\nbase=157d6...rmal o
