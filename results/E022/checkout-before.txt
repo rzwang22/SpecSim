@@ -1,0 +1,7 @@
+GitHub checkout 6bc72ba50cbf853005b6ae1a670eba973f1ab5b4
+bash experiments/E022/reproduce.sh case
+236 passed in 23.15s
+ValueError: README.md
+E021 103 files, 1 mismatch README.md 525d77ff5fe8fae339620e3379dd68c9bd42501becb07941596780c67292b008 e91a2fe9dc29741d8e5b8a47cbdfc978e176d2eb3b94da11dd9b0d9f3d1d7aec
+Reproduce with python -m experiments.E022.compat
+ValueError README.md
