@@ -150,6 +150,16 @@ class Reader(Consumer):
                     max_late=max(late, default=0),
                     first_late=next((j for j, t in enumerate(late, 1) if t), None),
                 )
+                if p["response"] is None:
+                    item = p["tiered"]
+                    zero = self.people[i]["limit"] == 0
+                    miss = not zero and self.time - p["arrival"] > a + len(late) * b
+                    if miss and item["first_late"] is None:
+                        item["first_late"] = len(late) + 1
+                    item["overdue"] = miss
+                    item["state"] = (
+                        "zero" if zero else "unknown" if item["first_late"] is None else "censored_miss"
+                    )
         return x
 
 

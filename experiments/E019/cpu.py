@@ -43,6 +43,9 @@ def trace(c):
     def token(x):
         return type(x) == int and 0 <= x < 50277
 
+    def finite(x):
+        return type(x) in (int, float) and math.isfinite(x)
+
     for i, r in unique(((x["id"], x) for x in c), prompts).items():
         y = r["tokens"]
         check(0 < len(y) <= 12 and (len(y) == 12 or y[-1] == 0) and 0 not in y[:-1], "EOS")
@@ -57,10 +60,16 @@ def trace(c):
             for k, side in [(1, "target"), (2, "draft")]:
                 z = r[side][n]
                 e = z["edges"]
-                check(len(e) == k and len({a["id"] for a in e}) == k, "top k")
+                raw = z["raw"]
                 check(
-                    all(math.isfinite(z[j]) and z[j] >= 0 for j in ("margin", "boundary")), "boundary"
+                    type(raw) is list
+                    and len(raw) == k
+                    and all(type(u) is int and 0 <= u < 50304 for u in raw)
+                    and len(set(raw)) == k,
+                    "unmasked ids",
                 )
+                check(len(e) == k and len({a["id"] for a in e}) == k, "top k")
+                check(all(finite(z[j]) and z[j] >= 0 for j in ("margin", "boundary")), "boundary")
                 check(
                     [q for q in z["raw"] if q < 50277]
                     == [q["id"] for q in e][: sum(x < 50277 for x in z["raw"])]
@@ -72,7 +81,8 @@ def trace(c):
                         token(a["id"])
                         and type(a["rank"]) is int
                         and a["rank"] == j + 1
-                        and math.isfinite(a["logit"])
+                        and finite(a["logit"])
+                        and finite(a["p"])
                         and 0 < a["p"] <= 1,
                         "candidate",
                     )
@@ -80,6 +90,14 @@ def trace(c):
                 check(sum(a["p"] for a in e) <= 1 + 1e-14, "mass")
                 if k == 1:
                     same(e[0]["id"], t, "greedy")
+                    p = e[0]["p"]
+                    q = p * math.exp(-z["margin"])
+                    check(
+                        z["boundary"] == z["margin"]
+                        and p + q <= 1 + 1e-12
+                        and p + 50276 * q >= 1 - 1e-12,
+                        "top-one mass",
+                    )
                     continue
                 a, b = e
                 check((a["logit"], -a["id"]) > (b["logit"], -b["id"]), "order")

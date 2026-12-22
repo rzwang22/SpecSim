@@ -1,5 +1,6 @@
 """No timers or prompts selected by acceptance. Use the original checkpoints and score protocol."""
 
+import math
 import json, os, sys
 from functools import cache
 from pathlib import Path
@@ -64,9 +65,76 @@ def collect(path):
     )
 
 
+def validate_scores(row, count):
+    # The unmasked top list can contain unused embedding rows.
+    raw, edges = row["raw"], row["edges"]
+    if (
+        not isinstance(raw, list)
+        or len(raw) != count
+        or any(type(v) != int or not 0 <= v < 50304 for v in raw)
+        or len(set(raw)) != count
+    ):
+        raise ValueError("unmasked output")
+    ids = [x["id"] for x in edges]
+    visible = [v for v in raw if v < 50277]
+    if len(ids) != count or len(set(ids)) != count or ids[: len(visible)] != visible:
+        raise ValueError("ordering")
+    pack(ids)
+    gap = row["margin"]
+    cut = row["boundary"]
+    values = [gap, cut] + [x[field] for x in edges for field in ("p", "logit")]
+    if any(type(v) not in (float, int) or not math.isfinite(v) for v in values) or min(gap, cut) < 0:
+        raise ValueError("nonfinite")
+    for j, x in enumerate(edges, 1):
+        if (
+            type(x["rank"]) != int
+            or x["rank"] != j
+            or not 0 < x["p"] <= 1
+            or type(x["u"]) != int
+            or x["u"] != int(1e6 * x["p"])
+        ):
+            raise ValueError("quantization")
+    if count == 1:
+        if gap != cut:
+            raise ValueError("inconsistent target margin")
+    else:
+        a, b = edges
+        if (
+            a["logit"] - b["logit"] != gap
+            or (gap == 0 and ids != sorted(ids))
+            or not math.isclose(b["p"] / a["p"], math.exp(-gap), rel_tol=1e-12)
+        ):
+            raise ValueError("odds")
+    remaining = 1 - math.fsum(e["p"] for e in edges)
+    peak = edges[-1]["p"] * math.exp(-cut)
+    if not peak - 1e-12 <= remaining <= (50277 - count) * peak + 1e-12:
+        raise ValueError("impossible remaining mass")
+
+
 @cache
 def corpus():
-    return {r["id"]: r for r in read(ROOT / "trace.gz")}
+    data = {}
+    for item in read(ROOT / "trace.gz"):
+        i = item["id"]
+        y = item["tokens"]
+        if (
+            i in data
+            or y != item["full"]
+            or not 1 <= len(y) <= 12
+            or 0 in y[:-1]
+            or (len(y) < 12 and y[-1])
+        ):
+            raise ValueError("target trace")
+        pack(y)
+        for t, a, b in zip(y, item["target"], item["draft"], strict=True):
+            validate_scores(a, 1)
+            validate_scores(b, 2)
+            if a["edges"][0]["id"] != t:
+                raise ValueError("target identity")
+        data[i] = item
+    if data.keys() != PLAN["prompts"].keys():
+        raise ValueError("trace coverage")
+    return data
 
 
 def overlaps():

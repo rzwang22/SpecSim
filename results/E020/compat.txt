@@ -1,0 +1,16 @@
+E019 original receipt 101 current differences ['experiments/E019/checks.py', 'experiments/E019/collect.py', 'experiments/E019/cpu.py', 'experiments/E019/loss.py', 'experiments/E019/tsv.py']
+experiments/E018/matrix.py
+experiments/E019/checks.py
+experiments/E019/collect.py
+experiments/E019/cpu.py
+experiments/E019/loss.py
+experiments/E019/tsv.py
+specsim/priced_replay.py
+event-only 1994 1080264 63618 4278
+input A 1246 40796
+input B 160 5148
+input C 588 17674
+input, CPU, panels and expanded combinations verified
+verified 2030 38f4c43784f672711d70c1bc2c1d7eede2db4c7f972c66233080a7965022d6e3
+82 passed in 3.35s
+3489 passed in 338.11s (0:05:38)

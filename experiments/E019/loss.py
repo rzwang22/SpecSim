@@ -7,17 +7,23 @@ from experiments.E018.matrix import compare, vector, divergence
 ORDER = ("A", "L", "IT")
 
 
-def objective(pred, actual, weights):
+def domain(pred, weights):
     items = list(weights.items()) if isinstance(weights, dict) else list(weights)
     w = dict(items)
     if (
         len(items) != len(w)
         or set(w) - pred.keys()
-        or set(pred) != set(actual)
         or any(type(n) != int or n < 0 for n in w.values())
         or not sum(w.values())
     ):
         raise ValueError("weight domain")
+    return w
+
+
+def objective(pred, actual, weights):
+    w = domain(pred, weights)
+    if set(pred) != set(actual):
+        raise ValueError("missing observation")
     arms = [r for r in ORDER if r in next(iter(pred.values()))]
     if not arms or any(set(row) != set(arms) for table in (pred, actual) for row in table.values()):
         raise ValueError("incomplete panel")
@@ -60,8 +66,18 @@ def objective(pred, actual, weights):
 
 
 def aggregate(cases, weights):
+    weights = domain(cases, weights)
+    for f, count in weights.items():
+        if count and (
+            not cases[f]["people"]
+            or any(
+                p.get("state") not in ("pass", "late") or p.get("response") is None
+                for p in cases[f]["people"].values()
+            )
+        ):
+            raise ValueError("incomplete case")
     n = sum(weights.values())
-    out = [sum(weights[f] * vector(cases[f])[j] for f in weights) for j in range(5)]
+    out = [sum(weights[f] * vector(cases[f])[j] for f in weights if weights[f]) for j in range(5)]
     people = [(p, weights[f]) for f in weights for p in cases[f]["people"].values() if weights[f]]
     count = sum(x for _, x in people)
 

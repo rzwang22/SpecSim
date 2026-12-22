@@ -93,6 +93,8 @@ def trial(k, lookup=None):
 
 
 def vector(x):
+    if any(q["state"] not in ("pass", "late") or q["response"] is None for q in x["people"].values()):
+        raise ValueError("complete requests required")
     ps = list(x["people"].values())
     return [
         x["ticks"],

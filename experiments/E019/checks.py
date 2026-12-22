@@ -65,6 +65,8 @@ def objective_check(u, v, w, z):
 
 
 def stats(x):
+    if any(q["state"] not in ("pass", "late") or q["response"] is None for q in x["people"].values()):
+        raise ValueError("complete requests required")
     p = x["people"].values()
     return [
         x["ticks"],

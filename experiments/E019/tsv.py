@@ -5,9 +5,20 @@ from .reference import A, S, N, OLD, NEW, rows, name, unique, same, check
 from .checks import stable, stats, verdict, combine, sample, diff
 
 
+SCHEMA = {
+    "deployment": "series tau candidates target block picked predicted_ties optimal uniform avg_u rel_u local avg_l rel_l space avg_s rel_s total avg_t rel_t transfer_IT",
+    "totals": "series tau block arm drain ttft response equal tiered mean_drain mean_ttft mean_response equal_rate tiered_rate ttft_p95 response_p95",
+    "streams": "series tau flow delta_P delta_1 delta_2 delta_3 direction strict_reversals best_P best_1 best_2 best_3 winner",
+    "people": "series tau block pair flow tick ttft response equal tiered first_path equal_harmed equal_rescued tier_harmed tier_rescued ttft_slower response_slower",
+}
+
+
 def check_tables(out, points):
     def view(k, n):
         raw = (out / (k + ".tsv")).read_text().splitlines()
+        names = SCHEMA[k].split()
+        check(raw and raw[0].split("\t") == names, ("header", k))
+        check(all(r.count("\t") == len(names) - 1 for r in raw[1:]), ("width", k))
         return unique((tuple(x[:n]), x[n:]) for x in (r.split("\t") for r in raw[1:]))
 
     streams, people, totals, deploy = [
