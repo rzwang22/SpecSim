@@ -1,0 +1,163 @@
+{
+  "groups": [
+    "N01",
+    "N02",
+    "N03",
+    "N04",
+    "N05",
+    "N06",
+    "N07",
+    "N08"
+  ],
+  "roles": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "prompts": {
+    "N01A": "At dawn the station clock showed",
+    "N01B": "The last train to the coast had",
+    "N01C": "After the rain the empty platform",
+    "N01D": "A passenger left a folded map on",
+    "N02A": "On the north wall of the gallery",
+    "N02B": "The museum label describes a small",
+    "N02C": "A pencil sketch from the collection",
+    "N02D": "The painting was stored in a wooden",
+    "N03A": "def square(n): return",
+    "N03B": "from collections import",
+    "N03C": "SELECT COUNT(*) FROM orders GROUP BY",
+    "N03D": "while queue and not",
+    "N04A": "The checksum of an empty file",
+    "N04B": "To compare two sorted lists, start",
+    "N04C": "A fixed length record contains",
+    "N04D": "When the buffer reaches its capacity,",
+    "N05A": "The first four even numbers are",
+    "N05B": "East west east west east",
+    "N05C": "one two three one two",
+    "N05D": "The alphabetical list begins with A,",
+    "N06A": "The sample median is defined as",
+    "N06B": "Assume that the matrix has rank",
+    "N06C": "For a continuous function on a closed interval,",
+    "N06D": "If the radius of a circle doubles,",
+    "N07A": "A recipe for sourdough usually starts with",
+    "N07B": "To fold a paper crane, begin",
+    "N07C": "Place the seeds in a shallow",
+    "N07D": "For a darker shade of green, mix",
+    "N08A": "Why does the moon appear to change",
+    "N08B": "What is the common unit of electric",
+    "N08C": "Where does a river meet the sea",
+    "N08D": "How many minutes are there in"
+  },
+  "models": {
+    "draft": {
+      "repo": "EleutherAI/pythia-14m",
+      "revision": "cf967c0a9a04383db6f7b1108d86b2962634b4ac",
+      "sha256": {
+        "special_tokens_map.json": "10b8c8852c1e1f70b54d9aff61728408c28971c0e97a6c5a7b2debbd1d3e9c0c",
+        "config.json": "f97f966a66c444890ed461fff2a51eefb15d74303df05b948124719f199b0b17",
+        "tokenizer.json": "870f4e2baa6b683221fa52004d5d6f40ab8c9d31961617304b78c910c2c3caf2",
+        "tokenizer_config.json": "eee017c5bd133137f45907bd0a6e781e2ccd1a533734b7ed2a2f2f4446659809",
+        "model.safetensors": "116a02532db461f91386a5b20f942ff2c8d4de7341e21b55caafc3d7b25f49a1"
+      }
+    },
+    "target": {
+      "repo": "EleutherAI/pythia-70m",
+      "revision": "a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+      "sha256": {
+        "config.json": "002050231a9b1ec3ac77aa6b9b3bbdc4d923f4068a7dd33b8da72a9bd6ad9a43",
+        "special_tokens_map.json": "6f50ab5a5a509a1c309d6171f339b196a900dc9c99ad0408ff23bb615fdae7ad",
+        "tokenizer_config.json": "70e38394e494931c6f773ba41e19460dd4436526b852207367f04341b4066d3f",
+        "tokenizer.json": "c24618a1b3e6a38167beff1c72cffd126c3a66254347304b50547d12c5f25624",
+        "model.safetensors": "ebfa4e2f18696ebd83716a0d39fe2c025f2ff8483f72a83ca59c475692fc9d15"
+      }
+    }
+  },
+  "inference": "E012 frozen tokenizer UTF-8 no template no special tokens, greedy valid 0..50276 (27 excluded), EOS 0 first then limit 12, full causal check, D1 top two descending logits then ID ascending, floor ppm then //1000",
+  "arrivals": [
+    0,
+    0,
+    6000,
+    11000
+  ],
+  "equal": [
+    14000,
+    6000
+  ],
+  "tiered": [
+    [
+      7000,
+      4000
+    ],
+    [
+      15000,
+      9000
+    ],
+    [
+      12000,
+      5000
+    ],
+    [
+      22000,
+      8000
+    ]
+  ],
+  "slots": 2,
+  "nonroot": 2,
+  "arms": [
+    "A",
+    "L",
+    "IT"
+  ],
+  "tie": "A L IT first minimum, publish all ties",
+  "tau": [
+    0,
+    750,
+    1700
+  ],
+  "selection": "E017 FIFO full, IT first or all last, tree_rate with D1 quote 1994, P=1994 and E013 V same fallback no fitting, R=keyed paid only, real W on transition",
+  "bench": {
+    "blocks": [
+      19001,
+      19002,
+      19003
+    ],
+    "pairs": 5,
+    "warm": 2,
+    "rules": [
+      "A",
+      "L",
+      "IT"
+    ],
+    "replicas": [
+      [
+        "IT",
+        "V"
+      ],
+      [
+        "L",
+        "D1"
+      ]
+    ],
+    "precision": "cpu-fp32-eager-nokv",
+    "normalization": 5000
+  },
+  "calibration": "85 E018 cal V, median of key medians per block, total only, rational 5000 half up min 1, build/select separate, 2 sorted warm passes then seeded shared shuffles, 32 replicas excluded",
+  "main": "N group, equal stream weights 1, original arrivals, tau=0, uniform P pair then triple, independent reset, compare each new R block; no win target",
+  "transfer": {
+    "P": {
+      "A": 1016022,
+      "L": 943584,
+      "IT": 932994
+    },
+    "pair": "IT",
+    "triple": "IT"
+  },
+  "gaps": "No borrowing. Preserve first missing key and context, affected pairs and full denominator. Isolate any numerical disagreement. No path equivalence if visited read or selection changes. No re-selection.",
+  "tables": [
+    "all 576 labels, source bindings, keys, timing order, calibration and repeated controls",
+    "within block per stream and uniform signed drain, exact regret, ties, IT-L A-L A-IT, cross-block stability, old bridge",
+    "equal and tiered first late positions, rescued and harmed IDs per stream, weighted TTFT/response means and nearest rank p95",
+    "new error largest loss then largest signed contribution else closest nonzero decision gap, first by block/flow, D1-only and V-only reruns, per work cancellation"
+  ]
+}
