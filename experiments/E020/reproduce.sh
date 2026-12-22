@@ -57,11 +57,13 @@ one() (
     cd "$dir/source"
     git switch -q --detach "$head"
     test -z "$(git status --porcelain)"
+    mkdir "$dir/scratch"
+    export TMPDIR="$dir/scratch"
     env_for "$dir"
     python -S -c 'from hashlib import sha256;assert sha256(open("docs/tasks/SpecSim-E020.md","rb").read()).hexdigest()=="826c10e14c36127837adef8e93523e77cf4a2b5b7ea588701d67b4978cb7a575"'
     python -S -m experiments.E020.history
     ( python -m experiments.E020.release "$dir/formal" && python -m experiments.E019.release "$dir/old" ) >"$dir/rebuild.log" 2>&1 & rebuild=$!
-    python -m pytest -q -W error -rA >"$dir/tests.log" || { tail -25 "$dir/tests.log"; exit 1; }
+    python -m pytest -q -W error -rA -o tmp_path_retention_policy=failed >"$dir/tests.log" || { tail -25 "$dir/tests.log"; exit 1; }
     tail -1 "$dir/tests.log"
     python -S -m experiments.E020.test_ids "$dir/tests.log" all
     wait "$rebuild" || { tail -25 "$dir/rebuild.log";exit 1; }

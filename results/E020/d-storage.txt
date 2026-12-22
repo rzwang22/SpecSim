@@ -1,0 +1,6 @@
+First local rerun, CPython 3.12.13. Full history expands E009 archives.
+Two checkout rebuilds failed with OSError [Errno 28] No space left on device during gzip output.
+Concurrent red reproduction also failed with Errno 28, so its counts were invalid.
+Rebuilding in those same checkouts hit the same condition. Interrupted test workers and retained diagnostics.
+Repeat with fresh checkouts, isolated scratch and pytest passing temporary files released at teardown.
+No CPU resampling, skipped tests, parameter edits or archive changes.
