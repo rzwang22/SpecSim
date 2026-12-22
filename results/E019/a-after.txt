@@ -1,0 +1,11 @@
+PASSED tests/test_e019_a.py::test_anchor[0-expected0]
+PASSED tests/test_e019_a.py::test_anchor[750-expected1]
+PASSED tests/test_e019_a.py::test_anchor[1700-expected2]
+PASSED tests/test_e019_a.py::test_edges[p0-want0]
+PASSED tests/test_e019_a.py::test_edges[p1-want1]
+PASSED tests/test_e019_a.py::test_edges[p2-want2]
+PASSED tests/test_e019_a.py::test_edges[p3-want3]
+PASSED tests/test_e019_a.py::test_tie
+PASSED tests/test_e019_a.py::test_space
+PASSED tests/test_e019_a.py::test_order
+PASSED tests/test_e019_a.py::test_tier
