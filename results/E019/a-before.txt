@@ -1,0 +1,11 @@
+FAILED tests/test_e019_a.py::test_anchor[0-expected0]
+FAILED tests/test_e019_a.py::test_anchor[750-expected1]
+FAILED tests/test_e019_a.py::test_anchor[1700-expected2]
+FAILED tests/test_e019_a.py::test_edges[p0-want0]
+FAILED tests/test_e019_a.py::test_edges[p1-want1]
+FAILED tests/test_e019_a.py::test_edges[p2-want2]
+FAILED tests/test_e019_a.py::test_edges[p3-want3]
+FAILED tests/test_e019_a.py::test_tie
+FAILED tests/test_e019_a.py::test_space
+FAILED tests/test_e019_a.py::test_order
+FAILED tests/test_e019_a.py::test_tier
