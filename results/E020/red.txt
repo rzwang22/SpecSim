@@ -1,0 +1,6 @@
+a0 9751e2ec41dffcff9d68436adc658f43e8be688c 51 failed, 17 passed in 9.07s
+contract 6246bc8b2bdfb56a0577ef0aa22252445947171a 7 failed, 7 passed in 0.20s
+a b9b72e329a647e9cbd8daaf451fb11ff1d8a1e7b 20 failed in 0.02s
+b 67d4291390adebb82238af34d8a03a50da766fbb 32 failed in 0.14s
+c 06678c103cfb89d95212df47db4dcd22dfa0249d 15 failed in 0.02s
+d c28b908870deeeccc79d46047492973b8a6e9ba3 52 failed in 0.04s
