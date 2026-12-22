@@ -1,0 +1,7 @@
+E    +  where False = all(<generator object test_general.<locals>.<genexpr> at <addr>>)
+E   Failed: DID NOT RAISE ValueError
+E   IndexError: list index out of range
+E   ModuleNotFoundError: No module named 'experiments.E018.inspection'
+E   TypeError: execute() got an unexpected keyword argument 'secondary'
+E   ValueError: malformed priced-1
+E   assert False
