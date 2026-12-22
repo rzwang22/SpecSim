@@ -1,0 +1,12 @@
+FAILED tests/test_e021_a.py::test_past[20001-d0-m0-m30-128]
+FAILED tests/test_e021_a.py::test_past[20002--10411021-14180958-m31-64]
+FAILED tests/test_e021_a.py::test_past[20003-d2-m2-m32-0]
+FAILED tests/test_e021_a.py::test_flip
+FAILED tests/test_e021_a.py::test_loss
+FAILED tests/test_e021_a.py::test_prediction
+FAILED tests/test_e021_a.py::test_invalid[repeat]
+FAILED tests/test_e021_a.py::test_invalid[drop]
+FAILED tests/test_e021_a.py::test_invalid[paid]
+FAILED tests/test_e021_a.py::test_invalid[float]
+FAILED tests/test_e021_a.py::test_invalid[unknown]
+FAILED tests/test_e021_a.py::test_invalid[swap]
