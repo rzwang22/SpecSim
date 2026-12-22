@@ -58,6 +58,10 @@ def diagnose(data):
 
 def assess(folder, version="E020", formal=False):
     try:
+        if version == "E021":
+            from .reader import content
+
+            return diagnose(content(folder, formal)[2])
         if version != "E020":
             raise ValueError("unknown protocol")
         return diagnose(
@@ -86,6 +90,10 @@ def main():
     status = assess(root, version)
     (target / "status.json").write_text(json.dumps(status, ensure_ascii=False, sort_keys=True) + "\n")
     print(json.dumps({k: v for k, v in status.items() if k != "by_flow"}, ensure_ascii=False))
+    if version == "E021" and status["status"] in ("comparable", "incomparable"):
+        from .publish import report
+
+        report(root, target)
     if status["status"] != "comparable":
         raise SystemExit(2)
     if version == "E020":
