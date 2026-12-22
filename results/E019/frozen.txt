@@ -1,0 +1,12 @@
+bridge [192, 192, 9, 183, 5, 103]
+S 0 {'A': 1016022, 'L': 943584, 'IT': 932994} ['IT', 'IT']
+S 750 {'A': 1016022, 'L': 943584, 'IT': 941244} ['IT', 'IT']
+S 1700 {'A': 1016022, 'L': 943584, 'IT': 951694} ['L', 'L']
+N 0 {'A': 989896, 'L': 960117, 'IT': 943085} ['IT', 'IT']
+N 750 {'A': 989896, 'L': 960117, 'IT': 955085} ['IT', 'IT']
+N 1700 {'A': 989896, 'L': 960117, 'IT': 970285} ['L', 'L']
+jobs Counter({'V': 916, 'D1': 506}) keys Counter({'V': 737, 'D1': 352})
+cal 85 replicas 32 samples 18090
+trace 272b74834def085eeeafa85a745d0cfbcb17ac7afdad369fd1e7710f1382cab5
+work e010c9130dc2efd590038f0a9ac470cb80d5f7ef86a5e0dc8b6deff905fcbc49
+prediction b52dff0e455a2f4ddc3eaaabd0390f4ae4e69ca3c76812322d5de2a46a618733
