@@ -1,0 +1,14 @@
+PASSED tests/test_e019_b.py::test_domains[set-255]
+PASSED tests/test_e019_b.py::test_domains[multiset-6435]
+PASSED tests/test_e019_b.py::test_domains[move-56]
+PASSED tests/test_e019_b.py::test_count[0-want0]
+PASSED tests/test_e019_b.py::test_count[750-want1]
+PASSED tests/test_e019_b.py::test_count[1700-want2]
+PASSED tests/test_e019_b.py::test_bad[bad0]
+PASSED tests/test_e019_b.py::test_bad[bad1]
+PASSED tests/test_e019_b.py::test_bad[bad2]
+PASSED tests/test_e019_b.py::test_bad[bad3]
+PASSED tests/test_e019_b.py::test_bad[bad4]
+PASSED tests/test_e019_b.py::test_bad[bad5]
+PASSED tests/test_e019_b.py::test_symmetry
+PASSED tests/test_e019_b.py::test_repeat
