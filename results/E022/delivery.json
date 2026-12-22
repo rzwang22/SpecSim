@@ -15,7 +15,7 @@
     "bench": "98ec23dcd1d475ee55f7f2ffacf154aee1a7896064628425a7c52a97fc938bc7",
     "simulation": "675e21ceac55e50c02b9bce1cf79df1f27d56a4e66f1fbfcb9c0636ebb85e12b"
   },
-  "files": 169,
+  "files": 170,
   "mode": "frozen raw CPU, no new forwards required",
   "python": "3.12.13",
   "seeds": [
@@ -23,7 +23,6 @@
     92761
   ],
   "sha256": {
-    "README.md": "e91a2fe9dc29741d8e5b8a47cbdfc978e176d2eb3b94da11dd9b0d9f3d1d7aec",
     "docs/design/E022-D.md": "5bdae06136519ee2f842794012f3034bed4795eabb91ded2f6b5ac7091e3792c",
     "docs/design/E022.md": "8b3c4eb3bd0e5b9a943f6e1528ab06e54544ce5ff270b40523d15d16d1a7a665",
     "docs/tasks/SpecSim-E022.md": "c5ab58f59dfa4c85cb4e1b28e315a5d01cd1c06f7fec99404e308ee55a0cd6f6",
@@ -50,8 +49,8 @@
     "experiments/E022/schedule.gz": "de3966c239d61c790a5c9fb43cd748211e285578585af69a10542dddb219fd88",
     "experiments/E022/schedule.py": "a84c69fde3cb3e4ed43b3c028ff38a41eb859952014ee7bcd5522fc588747bb6",
     "experiments/E022/views.py": "14864781f152912c915972e148235ebd93566105e76e26ff52e0352e4b463f00",
-    "reports/E022.md": "f17f3f8ee627475eea18f2c2b788c5e9319023b7af11eb74776d91713a036e12",
-    "results/E022/README.md": "e3402fe8460dc1336362b557661353a9e77fe60c298aee38b437e6ee08688117",
+    "reports/E022.md": "76da36f3c5b1c3fe0249d10290caef2acbe3dbe00e2d012446f53cffc8c9e03c",
+    "results/E022/README.md": "1faa2af112a2161e262304d9d67251f51490c6a8a792437cea2e72edb82e5957",
     "results/E022/a-after.txt": "67060bc242d85d0b4f1bfd59067248f660a0ae09d91541d44a50c00e824b9630",
     "results/E022/a-before.txt": "31f610ffbf4102079288d0476c70195acf23f4fb2df350f1151a320e5fa0431e",
     "results/E022/a-errors.txt": "95d0c98cae313a030f221448807059f680c4bd901806523af8fd71b610a5695d",
@@ -70,6 +69,8 @@
     "results/E022/c-before.txt": "30909ddf5302c18518656ed6dd2bcb9030ae49064f533ab03d783a7e34ee9c20",
     "results/E022/c-errors.txt": "7f4e7f64c90758161f81a69ec689dfcae2e3f4739042fb90cfe4aeb213b443a7",
     "results/E022/c-fixture.txt": "e2642cd94bdf969922312c57088d32f709ae078b03433b5d7893dd75ec66999f",
+    "results/E022/checkout-after.txt": "0219aa7285ac5c25f7d31d60009251cde26eff60fde10812e9d3f90c7885195d",
+    "results/E022/checkout-before.txt": "200bfa9ec0adddc90b0981ab64ffdc3d45a5bc76649fa6297e1e2fa7cca4f78b",
     "results/E022/clocks.json": "862d0bc4bc5161ce0a6441ff96acdeafd16f6519c414a5e6136268e802274691",
     "results/E022/compat.txt": "299832a5c1feb498e237044cef78c4b62538e30cca094f9e626696cf50948930",
     "results/E022/cost.json": "6a54f9e2535210d5f6c23f7f46400969f9628d441e6287ad36bfce6eaec13b47",

@@ -45,3 +45,5 @@ bash experiments/E022/reproduce.sh post results/E022/cpu
 ## 覆核层次
 
 新数据和正式数据共用 [post](../../experiments/E022/post.py)。正式路径额外比对可信摘要。生产端 [reader](../../experiments/E022/reader.py) 通过原 wall.flow 核对记录。另在禁用 site-packages 的进程运行 [oracle](../../experiments/E022/oracle.py)、[independent](../../experiments/E022/independent.py) 和 [audit](../../experiments/E022/audit.py)，从公开输入、模型返回和时刻独立复算。两端共享 JSON、常数和格式断言。模拟路径另核对真实事件与登记。冻结记录的完整性不延伸到从未落盘的操作。
+
+根 README 在 E021 交付摘要之内，沿用受审版本。固定检出时发现的导航变动见[首次失败](checkout-before.txt)，恢复原字节后[重新通过](checkout-after.txt)。当前文件是 E022 独立入口。
