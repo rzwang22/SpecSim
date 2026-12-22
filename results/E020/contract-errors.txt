@@ -1,0 +1,2 @@
+E   Failed: DID NOT RAISE ValueError
+E   TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'

@@ -28,6 +28,9 @@ def loss(x, n, den):
 
 
 def verdict(u, v, w):
+    w = unique(w.items() if isinstance(w, dict) else w)
+    check(u.keys() == v.keys() and w.keys() <= u.keys(), "coverage")
+    check(all(type(n) is int and n >= 0 for n in w.values()) and any(w.values()), "multiplicity")
     keys = [f for f, n in w.items() for _ in range(n)]
     arms = tuple(a for a in A if a in u[keys[0]])
     check(all(set(d) == set(arms) for col in (u, v) for d in col.values()), "arms")
