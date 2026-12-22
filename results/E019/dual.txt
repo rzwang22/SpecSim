@@ -1,0 +1,19 @@
+3489 passed in 182.44s (0:03:02)
+event-only 1994 1080264 63618 4278
+input A 1246 40796
+input B 160 5148
+input C 588 17674
+input, CPU, panels and expanded combinations verified
+verified 2030 38f4c43784f672711d70c1bc2c1d7eede2db4c7f972c66233080a7965022d6e3
+Complete 51503
+real	3m6.844s
+3489 passed in 182.44s (0:03:02)
+event-only 1994 1080264 63618 4278
+input A 1246 40796
+input B 160 5148
+input C 588 17674
+input, CPU, panels and expanded combinations verified
+verified 2030 38f4c43784f672711d70c1bc2c1d7eede2db4c7f972c66233080a7965022d6e3
+Complete 92761
+real	3m6.846s
+Verified 68c8a6a2284d82cd8609d708d1dd37003b645a6b 51503 92761, identical E019

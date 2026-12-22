@@ -2,6 +2,18 @@
 
 SpecSim 是一个小型投机解码离散事件仿真器。静态工作图、串行 AR、标准链式 SD 与并行贪心窗口共用一个 SimPy 执行核心。每个场景独立，场景内只有一个虚拟时钟，原始合成场景用整数微秒。E012 引入模型候选与目标，E013 另用归一化刻度重跑，并单列 CPU 实测纳秒。
 
+## E019　逐流与统一部署
+
+[中文报告](reports/E019.md) · [证据索引](results/E019/README.md) · [事前设计](docs/design/E019.md) · [配置](experiments/E019/plan.json) · [逐流结果](results/E019/streams.tsv) · [损失](results/E019/deployment.tsv)
+
+新八流零费预选 IT，三个同批 CPU 价格块均无统一部署损失。切换费 750 时，每流的 IT 与 L 排空方向全对，总排空却三块都选错。普通复现使用已冻结整数轨迹与计时，无需加载模型。
+
+```bash
+bash experiments/E019/reproduce.sh prepare
+bash experiments/E019/reproduce.sh case
+bash experiments/E019/reproduce.sh current
+```
+
 ## E018　起草价格和策略排名
 
 [任务书](docs/tasks/SpecSim-E018.md) · [事前设计](docs/design/E018.md) · [中文报告](reports/E018.md) · [逐流与逐人对照](results/E018/paired.md) · [配置](experiments/E018/plan.json) · [证据索引](results/E018/README.md)
