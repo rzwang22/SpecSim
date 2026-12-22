@@ -142,7 +142,9 @@ def test_event(tag):
     if tag == "registration":
         x["registrations"].pop()
     if tag == "dependency":
-        pick("start", "V")["deps"] = []
+        v = next(e for e in es if e["event"] == "start" and e["stage"] == "V" and e["deps"])
+        assert v["deps"] == ["2.A.S"]
+        v["deps"] = []
     if tag == "block":
         es[0]["terms"]["block"] = 19002
     if tag == "wrongW":

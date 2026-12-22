@@ -1,0 +1,21 @@
+{
+  "collection": "65ab9e1b41d72a06067fcf304737f785a1ac4808977df736b8eb70b98a8a6837",
+  "files": 1927,
+  "tables": {
+    "alignment.gz": "b0e447b8b32788cce6ebd5fd447f666f31caebb2bc05fdcb8aa8d8004dcd45bf",
+    "analysis.gz": "3d949d9846f8fd48558195854739f29834f702abb7c5fc6f6f01eb59310ae4b4",
+    "anchors.txt": "77d9b8271fce8638c7769683f1048d0d668076c47b4a7fc81e4719c27d55c52e",
+    "bounds.gz": "21dc9692a04daed7efea659fefbbb24c7b3472c5318167651312ec5b7e89b3f4",
+    "cases.gz": "64442b6a5da002f485b4f63fb60dbf77ca216f6202187c57f75db6118ed713e4",
+    "deployment.tsv": "3f1e40466080792c7ca531642faccb39d2ad75afb499232bf73e804123b1a7ff",
+    "engine.txt": "15f3c29ec9f0f875ffa1cccf7174ebd4d395caaf38d0645ad7bdfe48d20609f6",
+    "forecast.tsv": "f1d5deaba420a8364c051969ba2dd0a3cfc0b11eef84c531ff90c97be05772f4",
+    "index.gz": "15c1e5081c4de7de560b05543049b6b521357cc2151dfedcf57af51196159281",
+    "jobs.gz": "5ba1aaf64c6aabab07e17cd114d8996dd4fe8e873ba485ee75b2cb4c6c255f58",
+    "net.tsv": "63d6340c6a3a8c508f57ba798e275e9e18ad78d7b04e2db600ccf518dc617149",
+    "overall.gz": "469f3360a7accb20e3221d02e61d58784dccaa32e779d1f755c3365d1a8f7228",
+    "pairs.gz": "de671a69fd11ea9954103514bb395b7ce739b870f9d2fae56d7d81251f59d93e",
+    "split.tsv": "b62bf0a0a58321fa5ad993432f60e9b879fc27776cea54f70e22914cc72b37cb",
+    "verified.md": "dcf7d54679f555b1fd1c4d3802b182505de603938bc5340401800a8c756f4c54"
+  }
+}

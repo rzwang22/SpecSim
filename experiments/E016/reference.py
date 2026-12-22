@@ -411,6 +411,8 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
         if sd:
             q = quote(d, "D1", [x["H"] for x in roots], all(x["remaining"] == 1 for x in roots))
             layer("D1", [dict(x, parent=x["root"], parent_id=None, producer=None) for x in roots], q)
+            if hasattr(switch, "after_publish"):
+                switch.after_publish(emit, job, roots, wid)
             if hasattr(switch, "choose"):
                 w = switch.choose(active, emit)
             elif switch is not None:

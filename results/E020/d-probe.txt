@@ -1,0 +1,4 @@
+test_event[dependency] initially DID NOT RAISE ValueError.
+N06 IT selections begin with A. Step 1 V dependencies were [] before mutation.
+Retargeted the same deletion to first dependent V and asserted precondition 2.A.S.
+No change to acceptance criteria or archived tests.
