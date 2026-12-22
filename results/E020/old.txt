@@ -1,0 +1,17 @@
+0 4863 4864 censored_miss 1 {'late': [], 'max_late': 0, 'first_late': None}
+0 4864 4864 unknown None {'late': [], 'max_late': 0, 'first_late': None}
+0 4865 4864 unknown None {'late': [], 'max_late': 0, 'first_late': None}
+1 4864 9728 censored_miss 2 {'late': [0], 'max_late': 0, 'first_late': None}
+{'sums': [93837, 117078, 277666, 2, 1], 'means': ['93837', '58539/2', '138833/2', '1/2', '1/4'], 'p95': [6705, 99099]}
+FAILED tests/test_e020_a0.py::test_evidence[one]
+FAILED tests/test_e020_a0.py::test_evidence[bool]
+FAILED tests/test_e020_a0.py::test_evidence[high]
+FAILED tests/test_e020_a0.py::test_evidence[boundary]
+FAILED tests/test_e020_a0.py::test_evidence[float]
+FAILED tests/test_e020_a0.py::test_evidence[duplicated]
+FAILED tests/test_e020_a0.py::test_evidence[below]
+FAILED tests/test_e020_a0.py::test_evidence[above]
+FAILED tests/test_e020_a0.py::test_head[swap-deployment]
+FAILED tests/test_e020_a0.py::test_head[swap-streams]
+FAILED tests/test_e020_a0.py::test_head[swap-people]
+FAILED tests/test_e020_a0.py::test_head[swap-totals]
