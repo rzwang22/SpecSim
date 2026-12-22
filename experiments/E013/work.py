@@ -33,8 +33,9 @@ def save(p, items):
 
 
 def read(p):
-    with gzip.open(p, "rt") as f:
-        return list(map(json.loads, f))
+    from experiments.evidence import read as strict
+
+    return strict(p)
 
 
 def member(who, prefix, paths=()):

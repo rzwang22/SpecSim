@@ -1,0 +1,8 @@
+ok comparable {'ppm': 1008, 'q': 0, 'id': 0, 'selection': 0, 'key': 0, 'visited': 0, 'output': 0}  None
+output incomparable {'ppm': 1008, 'q': 0, 'id': 0, 'selection': 0, 'key': 0, 'visited': 1, 'output': 1}  [20001, 'N01', 'IT', 0, 17, 'N01C', 'visited', 874, 873]
+first invalid None 20001.gz line 1: 20001.gz line 1: duplicate $.cal[0][5].total None
+top invalid None 20001.gz line 1: 20001.gz line 1: duplicate $.seed None
+zero invalid None 20001.gz line 1: ['N07', 'L', 0]: mass round 17 N07D None
+rep invalid None 20001.gz line 1: ['N01', 'IT', 0]: ('flow binding', "['N01', 'IT', 1, 7141375]", "['N01', 'IT', 0, 7141375]") None
+time invalid None 20001.gz line 1: ['N01', 'IT', 0]: ('slots', '[None, None]', "['N01A', 'N01B']") None
+verified {'ppm': 1008, 'q': 0, 'id': 0, 'selection': 0, 'key': 0, 'visited': 0, 'output': 0}

@@ -1,0 +1,16 @@
+3690 passed in 201.92s (0:03:21)
+48 passed in 2.39s
+event-only 12279
+input reference 1912 989401 61129
+continuous 20001 1434 336 0 5767327/2
+continuous 20002 1434 336 0 0
+continuous 20003 1434 336 0 0
+stable 1927 65ab9e1b41d72a06067fcf304737f785a1ac4808977df736b8eb70b98a8a6837
+event-only 1994 1080264 63618 4278
+input A 1246 40796
+input B 160 5148
+input C 588 17674
+input, CPU, panels and expanded combinations verified
+verified 2030 38f4c43784f672711d70c1bc2c1d7eede2db4c7f972c66233080a7965022d6e3
+E019 original receipt 101
+E020 original receipt 110

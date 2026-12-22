@@ -24,15 +24,7 @@ case "${1:-current}" in
     uv pip check
     export PYTHONHASHSEED=51503
     python -m experiments.E020.wall "$out/cpu"
-    python - "$out" <<'PY'
-import sys
-from pathlib import Path
-from experiments.E020.analysis import report
-from experiments.E020.actual import snapshot
-p=Path(sys.argv[1])
-list(snapshot(p/"cpu",False))
-for r in report(p/"cpu",p):print(r["block"],r["deploy"]["P0/2/all"]["delta"])
-PY
+    python -m experiments.E021.post E020 "$out/cpu" "$out/analysis"
     exit ;;
  case|current|red) export UV_OFFLINE=1 PIP_NO_INDEX=1 ;;
  *) exit 2 ;;

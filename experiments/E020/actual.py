@@ -8,7 +8,9 @@ from hashlib import sha256
 import json
 from experiments.E018.inspection import roots
 from experiments.E018.options import options
-from experiments.E019.reference import DATA, PLAN, N, A, check, rows, same, pack, digest
+from experiments.E019.reference import DATA, PLAN, N, A, check, same, pack, digest
+
+from experiments.evidence import read as rows
 
 HERE = Path(__file__).parent
 PRE = "6ebe4f9da91bb4140e06670b04a4a9d013527609"
@@ -153,7 +155,11 @@ def stream(x, identity, den, prev):
                     and all(type(z) is type(u) is int and 0 <= z < 50277 for z, u in edges)
                     and 0 <= edges[1][1] <= edges[0][1]
                     and sum(u for z, u in edges) <= 1000000,
-                    "mass",
+                    f"mass round {j} {i}",
+                )
+                check(
+                    edges[0][1] + 50276 * edges[1][1] > 1000000 - 50277,
+                    f"mass round {j} {i}",
                 )
                 history = trace[i]
                 if history["tokens"][: len(y[i])] == y[i] and len(y[i]) < len(history["draft"]):
@@ -235,7 +241,10 @@ def check_block(z, b, end):
     end = z["freeze"]
     records = []
     for x, tag in zip(z["runs"], p["order"], strict=True):
-        records.append(stream(x, tag, den, end))
+        try:
+            records.append(stream(x, tag, den, end))
+        except (ValueError, KeyError, TypeError, IndexError) as exc:
+            raise ValueError(f"{tag}: {exc}") from exc
         end = x["end"]
     return end, records
 
@@ -244,7 +253,8 @@ def snapshot(folder, formal=True):
     check(
         {p.name for p in folder.iterdir()}
         == {"warm.gz", "environment.gz", "20001.gz", "20002.gz", "20003.gz"},
-        "attempts",
+        ("attempts", sorted({p.name for p in folder.iterdir()} ^
+                            {"warm.gz", "environment.gz", "20001.gz", "20002.gz", "20003.gz"})),
     )
     (meta,) = rows(folder / "environment.gz")
     fields(meta, "attempt env revision plan")
@@ -253,6 +263,9 @@ def snapshot(folder, formal=True):
     same(meta["plan"], sha256(plan.read_bytes()).hexdigest(), "protocol")
     same(meta["attempt"], 1, "attempt")
     if formal:
+        trusted = json.loads((FLOW / "delivery.json").read_bytes())["sha256"]
+        for file in folder.iterdir():
+            same(sha256(file.read_bytes()).hexdigest(), trusted[f"results/E020/cpu/{file.name}"], file.name)
         same(meta["revision"], PRE, "preregistration")
     for n, h in doc["sha256"].items():
         same(sha256(Path(n).read_bytes()).hexdigest(), h, n)
@@ -300,6 +313,9 @@ def snapshot(folder, formal=True):
         stream(x, [f, a, -1], 7000000, end)
         end = x["end"]
     for seed in range(20001, 20004):
-        (v,) = rows(folder / f"{seed}.gz")
-        end, rec = check_block(v, seed, end)
+        try:
+            (v,) = rows(folder / f"{seed}.gz")
+            end, rec = check_block(v, seed, end)
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+            raise ValueError(f"{seed}.gz line 1: {exc}") from exc
         yield v, rec
