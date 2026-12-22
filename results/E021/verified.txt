@@ -1,0 +1,43 @@
+Start 51503
+3844 passed in 198.65s (0:03:18)
+E019 original receipt 101
+E020 original receipt 110
+base 3690 cb141cd44a32601e0df81d3a6fa1e7e1cc74224a985e347e8f32c6d993fd3674 additional 154
+private suffix 551 target_read 17 N01C
+measured-response replay 768 23376
+forged first key rejected
+event replay 32 16389 974
+reference 32 16389 974
+CPU 12 768 23376 comparable {'ppm': 6024, 'id': 0, 'q': 0, 'key': 0, 'visited': 0, 'selection': 0, 'output': 0}
+N 12 complete {'ppm': 6024, 'q': 0, 'id': 0, 'selection': 0, 'key': 0, 'visited': 0, 'output': 0} unvisited 8520
+G ns 294657679/6 sessions 171543919/6 495442667/12
+stable 41 58a8e6aa7d619b9b741502cbcaeecd116980e745183d4636f50d9a465393bc98
+event-only 12279
+input reference 1912 989401 61129
+continuous 20001 1434 336 0 5767327/2
+continuous 20002 1434 336 0 0
+continuous 20003 1434 336 0 0
+stable 1927 65ab9e1b41d72a06067fcf304737f785a1ac4808977df736b8eb70b98a8a6837
+Complete 51503
+Start 92761
+3844 passed in 193.82s (0:03:13)
+E019 original receipt 101
+E020 original receipt 110
+base 3690 cb141cd44a32601e0df81d3a6fa1e7e1cc74224a985e347e8f32c6d993fd3674 additional 154
+private suffix 551 target_read 17 N01C
+measured-response replay 768 23376
+forged first key rejected
+event replay 32 16389 974
+reference 32 16389 974
+CPU 12 768 23376 comparable {'ppm': 6024, 'id': 0, 'q': 0, 'key': 0, 'visited': 0, 'selection': 0, 'output': 0}
+N 12 complete {'ppm': 6024, 'q': 0, 'id': 0, 'selection': 0, 'key': 0, 'visited': 0, 'output': 0} unvisited 8520
+G ns 294657679/6 sessions 171543919/6 495442667/12
+stable 41 58a8e6aa7d619b9b741502cbcaeecd116980e745183d4636f50d9a465393bc98
+event-only 12279
+input reference 1912 989401 61129
+continuous 20001 1434 336 0 5767327/2
+continuous 20002 1434 336 0 0
+continuous 20003 1434 336 0 0
+stable 1927 65ab9e1b41d72a06067fcf304737f785a1ac4808977df736b8eb70b98a8a6837
+Complete 92761
+Verified 9668f3bebdf9894811b500425c3feb6a1b641286 51503 92761 identical E020 E021
