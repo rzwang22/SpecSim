@@ -1,0 +1,37 @@
+CPython 3.12.13 via uv, requirements.lock, clean clones, PYTHONHASHSEED, python -m pytest -q -W error -rA -o tmp_path_retention_policy=failed
+Start 51503
+4080 passed in 229.79s (0:03:49)
+E021 receipt 103
+E019 original 101
+E020 original 110
+historical 3844 2a235a506a27950a318057b7cd4f5019cc0c1d827d956c968fea5c728656329b additional 236
+E021 receipt 103
+baseline and preregistration 81b5e85bd1000fc51bb75b0d865bb22401a355cf 56fe005d959fe14b10ef38fa2e057518cde60bb3 77e15421e884aeebc350980950673638e32c9f92
+event replay 472 266029 15405 [551, 'target_read', 17, 'N01C']
+input reference 472 266029 15405
+independent CPU 56 14336 116830 J 553771701/16 G 1014216731/28 {'ppm': 37380, 'q': 0, 'id': 0, 'output': 0, 'visited': 0, 'key': 0, 'selection': 0}
+stable 493 7999263f9ef011532b488c4b3d521451a775489f92496553636d050560393ed1
+event replay 32 16389 974
+CPU 12 768 23376 comparable {'ppm': 6024, 'id': 0, 'q': 0, 'key': 0, 'visited': 0, 'selection': 0, 'output': 0}
+stable 41 58a8e6aa7d619b9b741502cbcaeecd116980e745183d4636f50d9a465393bc98
+Complete 51503
+Start 92761
+4080 passed in 226.81s (0:03:46)
+E021 receipt 103
+E019 original 101
+E020 original 110
+historical 3844 2a235a506a27950a318057b7cd4f5019cc0c1d827d956c968fea5c728656329b additional 236
+E021 receipt 103
+baseline and preregistration 81b5e85bd1000fc51bb75b0d865bb22401a355cf 56fe005d959fe14b10ef38fa2e057518cde60bb3 77e15421e884aeebc350980950673638e32c9f92
+event replay 472 266029 15405 [551, 'target_read', 17, 'N01C']
+input reference 472 266029 15405
+independent CPU 56 14336 116830 J 553771701/16 G 1014216731/28 {'ppm': 37380, 'q': 0, 'id': 0, 'output': 0, 'visited': 0, 'key': 0, 'selection': 0}
+stable 493 7999263f9ef011532b488c4b3d521451a775489f92496553636d050560393ed1
+event replay 32 16389 974
+CPU 12 768 23376 comparable {'ppm': 6024, 'id': 0, 'q': 0, 'key': 0, 'visited': 0, 'selection': 0, 'output': 0}
+stable 41 58a8e6aa7d619b9b741502cbcaeecd116980e745183d4636f50d9a465393bc98
+Complete 92761
+Verified 2028bad07ce741e48487ffdba0ff48a3706876ba 51503 92761 identical E021 E022
+sha256 of all sorted PASSED lines f4acaa5fe066086871a37d36bc33599094f7caa7b1226ab5d6c5ba0ebc69db06
+post (no trusted hashes) compared bytewise to formal analysis
+independent CPU 56 14336 116830 J 553771701/16 G 1014216731/28 {'ppm': 37380, 'q': 0, 'id': 0, 'output': 0, 'visited': 0, 'key': 0, 'selection': 0}
