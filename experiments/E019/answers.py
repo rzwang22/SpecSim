@@ -1,7 +1,6 @@
 """Readout diagnostics using production selection on the captured and the original scores."""
 
 from collections import Counter, defaultdict
-from experiments.E012.codec import unpack
 from experiments.E013.work import E12, CODES, read
 from experiments.E014.frozen import public, MemberTime
 from experiments.E016.fit import fit

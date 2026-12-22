@@ -208,6 +208,7 @@ def audit_proof(c):
 
 
 def derive(key, case=None, authorized=None, flip=None, *, switch=None):
+    texts, sizes, targets, pools = getattr(switch, "corpus", (TEXT, SIZE, Y, POOL))
     arr = ARR if switch is None else switch.arrivals
     resources = RES if switch is None else switch.resources
     if flip is not None:
@@ -274,8 +275,8 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
                 i,
                 at=arr[cursor],
                 rank=cursor,
-                prompt=TEXT[source[i]],
-                prompt_tokens=SIZE[source[i]],
+                prompt=texts[source[i]],
+                prompt_tokens=sizes[source[i]],
                 limit=12,
                 max_depth=2,
                 budget=3,
@@ -364,7 +365,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
                 request_id=i,
                 root=prefix[i],
                 round_id=ordinal[i],
-                H=SIZE[source[i]] + len(prefix[i]),
+                H=sizes[source[i]] + len(prefix[i]),
                 remaining=12 - len(prefix[i]),
             )
             for i in group
@@ -382,7 +383,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
             for x in qs:
                 i = x["request_id"]
                 p = x["parent"]
-                nodes = [[a, v] for a, v in POOL[source[i], prefix[i]].items() if a[:-1] == p]
+                nodes = [[a, v] for a, v in pools[source[i], prefix[i]].items() if a[:-1] == p]
                 emit("read", i, p, True, query=x, nodes=nodes)
                 for a, v in nodes:
                     src[i][a] = wid
@@ -400,7 +401,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
                         producer=wid,
                         node_id=wid + "/" + p,
                         parent_id=None if k == "D1" else src[i][p[:-1]] + "/" + p[:-1],
-                        score=POOL[source[i], prefix[i]][p],
+                        score=pools[source[i], prefix[i]][p],
                         reason="draft_complete",
                         round_id=ordinal[i],
                     )
@@ -485,7 +486,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
             p = prefix[i]
             matches = []
             while True:
-                token = Y[source[i]][len(p)]
+                token = targets[source[i]][len(p)]
                 emit("target_read", i, prefix[i], True, offset=len(p), token=token)
                 if p + token not in x["paths"]:
                     break
@@ -541,10 +542,10 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
                 )
             prefix[i] = end
             ordinal[i] += 1
-            if end == Y[source[i]]:
+            if end == targets[source[i]]:
                 s = slots.index(i)
                 slots[s] = None
-                emit("stop", i, prefix=end, reason="limit")
+                emit("stop", i, prefix=end, reason="eos" if end.endswith("␃") else "limit")
                 emit("recycle", i, batch="A", slot=s, balance=slots.count(None) - 2)
     emit("end", covered=True)
     if switch is not None:
@@ -557,7 +558,7 @@ def derive(key, case=None, authorized=None, flip=None, *, switch=None):
         first = next((k + 1 for k, v in enumerate(late) if v), None)
         people[i] = dict(
             state="late" if first else "pass",
-            count=12,
+            count=len(t),
             delivery=t,
             late=late,
             ttft=t[0] - s,

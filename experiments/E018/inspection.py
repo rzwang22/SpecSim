@@ -35,7 +35,8 @@ def roots(w):
     return out
 
 
-def inspect(w, data):
+def inspect(w, data, *, corpus=None):
+    codes, targets, extra = corpus if corpus is not None else (CODES, Y, [])
     env = data["env"]
     required = dict(
         python="3.12.13",
@@ -55,6 +56,9 @@ def inspect(w, data):
     for r in rows(RESULT / "E012/trace/trees.jsonl.gz"):
         q = next(x for x in r["queries"] if not x["branch"])
         baseline[r["id"], len(r["prefix"])] = sorted(q["edges"], key=lambda x: x["rank"])
+    for r in extra:
+        for j, d in enumerate(r["draft"]):
+            baseline[r["id"], j] = [dict(v, q=v["u"] // 1000) for v in d["edges"]]
     links = defaultdict(set)
     logical = {}
     for job in w["jobs"]:
@@ -85,7 +89,7 @@ def inspect(w, data):
         stage, items = logical[key]
         if stage == "V":
             for (i, n, paths), out in zip(items, actual, strict=True):
-                target = ids(Y[i])
+                target = ids(targets[i])
                 check(
                     len(out) == len(paths) + 1 and all(type(z) is int and 0 <= z < 50277 for z in out),
                     k,
@@ -98,7 +102,7 @@ def inspect(w, data):
             continue
         states = {}
         for (i, n, _), edges in zip(items, actual["edges"], strict=True):
-            p = Y[i][:n]
+            p = targets[i][:n]
             pool = {}
             for (z, u), ref in zip(edges, baseline[i, n], strict=True):
                 check(type(z) is type(u) is int and 0 <= z < 50277 and u >= 0, k)
@@ -107,9 +111,18 @@ def inspect(w, data):
                 compare(i, "ppm", u, ref["u"])
                 compare(i, "q", u // 1000, ref["q"])
             check(len(pool) == 2 and sum(u for _, u in edges) <= 1000000, k)
-            states[i] = (p, len(CODES[i]["ids"]) + n, pool)
+            states[i] = (p, len(codes[i]["ids"]) + n, pool)
         same(actual, dict(edges=actual["edges"], winner=options(states, 1994)[0]), k)
-        old = pick(tuple(sorted((i, n) for i, n, _ in items)), "L", "4902", 1994)
+        ref = {}
+        for i, n, _ in items:
+            p = targets[i][:n]
+            choices = {p + pack([z["id"]]): z["q"] for z in baseline[i, n]}
+            ref[i] = (p, len(codes[i]["ids"]) + n, choices)
+        old = (
+            options(ref, 1994)[0]
+            if corpus is not None
+            else pick(tuple(sorted((i, n) for i, n, _ in items)), "L", "4902", 1994)
+        )
         for field in ("ids", "N"):
             compare("*", field, actual["winner"][field], old[field])
     paths = set().union(*(changed[z] for z in ("top", "ids", "root", "child")))

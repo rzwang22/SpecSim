@@ -35,7 +35,7 @@ def expand(file):
 
 if __name__ == "__main__":
     from experiments.E013.work import save
-    from .bench import work, prices
+    from .bench import prices
 
     (obj,) = rows(Path(sys.argv[1]))
     prices(obj)

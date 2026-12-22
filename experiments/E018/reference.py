@@ -49,7 +49,7 @@ class Invoice(Schedule):
         rows = []
         for i, x in zip(group, details["queries" if k == "D1" else "inputs"], strict=True):
             s = self.source[i]
-            prompt = CODES[s]["ids"]
+            prompt = getattr(self, "codes", CODES)[s]["ids"]
             binds.append([i, s, prompt])
             p = x.get("root", x.get("prefix"))
             rows.append([prompt + ids(p), [ids(path[len(p) :]) for path in x.get("paths", [])]])
@@ -65,11 +65,12 @@ class Invoice(Schedule):
         return t
 
     def choose(self, active, emit):
+        _, sizes, targets, pools = getattr(self, "corpus", (None, SIZE, Y, POOL))
         states = {}
         for i, n in active:
             s = self.source[i]
-            pre = Y[s][:n]
-            states[i] = (pre, SIZE[s] + n, {z: q for z, q in POOL[s, pre].items() if z[:-1] == pre})
+            pre = targets[s][:n]
+            states[i] = (pre, sizes[s] + n, {z: q for z, q in pools[s, pre].items() if z[:-1] == pre})
         d = self.tariff["a"]
         opts = options(states, d)
         w = opts[0]
@@ -89,6 +90,10 @@ def expected(k, prices=None):
     a, r, f, rule, q, e, t, m = k
     sched = Invoice(k, prices)
     x, _, model = derive(("4902", f, "equal", rule), name(k), switch=sched)
+    return describe(x, model, sched, a)
+
+
+def describe(x, model, sched, a):
     stats, _ = summarize(x, model, sched, a)
     for p, (first, period) in zip(
         stats["people"].values(),

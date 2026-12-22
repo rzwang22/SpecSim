@@ -3,7 +3,7 @@
 from random import Random
 from collections import Counter
 from itertools import product
-from experiments.E013.work import FLOWS, save, sha, read
+from experiments.E013.work import FLOWS, save, sha
 from experiments.E018.bench import work as historic
 from specsim.priced import physical, digest, LAYOUT
 from experiments.E018.event_check import inspect

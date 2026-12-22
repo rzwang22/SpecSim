@@ -1,0 +1,113 @@
+{
+  "collection": "38f4c43784f672711d70c1bc2c1d7eede2db4c7f972c66233080a7965022d6e3",
+  "conditions": 1786,
+  "counts": {
+    "A": 1152,
+    "C": 576,
+    "directed_subset": 56,
+    "extra": 92,
+    "flows": 16,
+    "intersection": 96,
+    "multisets": 6435,
+    "new": 8,
+    "passive": 2,
+    "restarts": 160,
+    "sets": 255
+  },
+  "examples": {
+    "A/raw/S04-IT-18002-750-R-base.gz": "20b174cf66295af43ab76466c5168fa88f0b1cad868e6ccbfd410bebf34835f6",
+    "A/raw/S08-IT-18001-1700-R-base.gz": "d83dc2c9dbcef5cf91fdf9cada0536ad7579f4852c08f9cd241108ed7f047288",
+    "B/raw/S04-L-18001-0-R-reset17.gz": "d12a714e081388c79933a22cd23d0a911893231c1a10abe385d695b38442011e",
+    "C/raw/N01-A-19001-0-R-base.gz": "8bf5f19051b96542a5d7d3b1a6e4bfbaae091a3dddae9a43f8e0a91e0fc06a5e",
+    "C/raw/N03-IT-19001-750-R-base.gz": "18cac37f9259beb5574cbddbf38b6f8d205d43edcc35f5462f8c642f0ee765af",
+    "C/raw/N03-L-19001-750-R-base.gz": "d63a0c5c3ca18cd79077e68fe9f327621a8b66134d924649e3cdf6a3d2bc769f",
+    "C/raw/N04-A-19001-0-R-base.gz": "2b75a1d61c39dbb1b2d61410c2517a117b58407bcec2dc62a88be898357abc22",
+    "C/raw/N07-IT-19003-0-R-base.gz": "4e8cf49d4d0d43e0e3f552ccc5e34685ad4c3239ce48405eb721ce15c5612f02"
+  },
+  "files": 2030,
+  "groups": {
+    "A": {
+      "events": 698666,
+      "registered": 40796,
+      "runs": 1246,
+      "stages": {
+        "D1": 19560,
+        "V": 20421,
+        "W": 815
+      }
+    },
+    "B": {
+      "events": 89292,
+      "registered": 5148,
+      "runs": 160,
+      "stages": {
+        "D1": 2520,
+        "V": 2628
+      }
+    },
+    "C": {
+      "events": 292306,
+      "registered": 17674,
+      "runs": 588,
+      "stages": {
+        "D1": 6258,
+        "V": 11190,
+        "W": 226
+      }
+    }
+  },
+  "inputs": {
+    "cpu.gz": "5a61c157eecdd8747e2a6a6fc04d01cbbdd3429aa688ddf12904d82b48b5dd63",
+    "prediction.gz": "b52dff0e455a2f4ddc3eaaabd0390f4ae4e69ca3c76812322d5de2a46a618733",
+    "trace.gz": "272b74834def085eeeafa85a745d0cfbcb17ac7afdad369fd1e7710f1382cab5",
+    "work.gz": "e010c9130dc2efd590038f0a9ac470cb80d5f7ef86a5e0dc8b6deff905fcbc49"
+  },
+  "runs": 1994,
+  "tables": {
+    "A/cases.gz": "119ccc698f365aaeab4198bfe59cd300f5a6cde34234935940718d0673078b43",
+    "A/domain.gz": "f6900dc19c7c05a4b7dbd11e99fbb8bce409a76dd85a5d92ba2b4f017e79c41b",
+    "A/index.gz": "4d9b4cb833e3453a3ef7c8a45f8aaaf4053f05b2bf3ea7d2beb105b6785d0ae3",
+    "A/jobs.gz": "7f23b56f25508dea014a3de5453b699694c0e8618b5b87dab4809dc61b1f8b4e",
+    "A/lines.gz": "a9141702a3abc30aa6f1b2fa0337de221ff339049661c9d8b02ffd55bcf09dd1",
+    "A/panel.gz": "df0f1e6cce8c5b06d665c1368a15a6140a9766ff31bfc90bece6b879a4825a11",
+    "A/scan.gz": "028c069e91a6be6a98ef94b39484fbeb9997975e53c26c9273b42061740da74a",
+    "A/switch.gz": "caf89b4ccc0db8f19ae719fbc633ba67934ee699cc04a5a13e30e7a664946fa2",
+    "B/cases.gz": "19b4ce8f37b6e45808876af259c16e0a53834ed2dd624ca00c7e5eb03571e1a7",
+    "B/index.gz": "9a1cd22bed775a1af4963c3c98e5784ddab9a984bd4ac1bcd1068fbb92e463a0",
+    "B/jobs.gz": "698bd783170479e51d04e8e11cc8ab373cfb65b2931257d031f1526fa57d3ba7",
+    "B/move-0.gz": "c67707f2e0f16414c36f4045c218a95ed7598fdea7e2df0b7eaae8fc4ede70e8",
+    "B/move-1700.gz": "c37a7d0406e7445ea1f68921b78d8a0c91af5cbc54ecca9c371ed87f37b933fb",
+    "B/move-750.gz": "a1a9365c9170e8d22026d21941126e946195dccedf5a655ee76a005bb2f8c30d",
+    "B/multiset-0.gz": "09575a9a9d909a40aa0b063b0f33774e00b4949157f7fbb15118f7856f66d25d",
+    "B/multiset-1700.gz": "aa0a3418d73393ec9c0a9c089e53260b5ab40965524db9153304705afa283688",
+    "B/multiset-750.gz": "faba9c3c0e2982e777eae22c6f90b9f3e1532143becf83ace8057c76fe1fc5fb",
+    "B/noise.gz": "6b7e73b288758ca0826cb1d1df3518718c452bfcf69824c1eb4ded8c09e0c104",
+    "B/set-0.gz": "a705639142d0505f84888cda404a003200dc2ef6be30820bc292390bee531f34",
+    "B/set-1700.gz": "db2b3669b66c0d6aabd7725b4bf70d5210e2f53d2c8c9aa90ee9dd43afe331eb",
+    "B/set-750.gz": "01f954de88ee8cc6d77afa3859fbb49012b35774839dbeff78c54d6f6690422e",
+    "B/switch.gz": "bcbe915ef4fa7870b6e98e5055a076b0491389947c9c2e9ea4fc638141e2bb27",
+    "B/weights.gz": "1616dd203dfd9c71aa1c35bd4c5226856c0b42584036c67ca686b508aaf139b0",
+    "C/cases.gz": "4d08f8e3cf24b65b60873a6826d521c263d4df334b044911e3cc4d04ff0ca57e",
+    "C/focus.gz": "422e373265bc7fdbc1b39f4793763b4b9019f6e0e6bb6043d94253a75998df98",
+    "C/index.gz": "d0a71474ebd60dd8ee21ccf7812ceda1fd77d9047a1fbd418f86eb4b3f99cfbf",
+    "C/jobs.gz": "1d984e7beb65fb420f610acf202b61c8389f999bd79316bb3651f71160888afa",
+    "C/numeric.gz": "0ff702d15b531140e585f1a30cf7359ad4cab6e0ef7d4f5b4446db74a6aa3da6",
+    "C/panel.gz": "74a1c42e9637d24e21549372894eda856baf588026ae11de73b35bf00b766ed4",
+    "C/prices.gz": "1c9f8f3b8b8e7011d1b9dc027c43c0eb673deb2c19df34fab2c9ef9c74d0ab02",
+    "C/switch.gz": "43289364a166fda087d7a34d516f46b250c6c931a659c624330aed89f16dac28",
+    "C/widths.gz": "025d185b5d32b9c8a06ace7804701d90906dc362afc8ae6f11fc4505d03db0ca",
+    "deployment.tsv": "e42f3b8291159ed073ad4cd89aa16f747189f68bce4598c4d737528a83361481",
+    "people.tsv": "38ec4a4b04d9d6b5be7154be4b62eae29f7525cf09b7456e0bced5a160bd02df",
+    "streams.tsv": "f2095acdab93ec92939932720e78ab0ccfee5c6f675844b281e5481e5a6863ce",
+    "totals.tsv": "2b4741825cfc1d758b7003de3e22d6af44de67dffbd376644ebc9d5134d08ab2"
+  },
+  "timing": {
+    "blocks": 3,
+    "cal": 85,
+    "copies": 32,
+    "keys": 1089,
+    "repetitions": 5,
+    "samples": 18090,
+    "warm": 2
+  }
+}
