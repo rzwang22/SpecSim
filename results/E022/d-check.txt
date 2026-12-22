@@ -1,0 +1,2 @@
+66 passed, 1 failed. I/N02B tiered peak[0] integer 0 vs reference string "0".
+Full audit first mismatch at 22031 J_diff. Sum over an empty group is an integer zero, reference emitted a rational string. Checked J=J_same and preserved the frozen serialization.

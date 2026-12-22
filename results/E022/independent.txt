@@ -1,0 +1,1 @@
+independent CPU 56 14336 116830 J 553771701/16 G 1014216731/28 {'ppm': 37380, 'q': 0, 'id': 0, 'output': 0, 'visited': 0, 'key': 0, 'selection': 0}
