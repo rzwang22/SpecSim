@@ -1,0 +1,3 @@
+private suffix 551 target_read 17 N01C
+measured-response replay 768 23376
+forged first key rejected

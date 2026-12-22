@@ -44,6 +44,7 @@ if [[ "$mode" != current ]];then
     env_for "$out"
     if [[ "$mode" = red ]];then python -m experiments.E021.red;exit;fi
     python -m pytest -q -W error tests/test_e021_*.py
+    python -m experiments.E021.case
     python -m experiments.E021.release "$out/data"
     exit
 fi
@@ -57,7 +58,7 @@ one() (
     test -z "$(git status --porcelain)"
     export TMPDIR="$dir/scratch"
     env_for "$dir"
-    (python -m experiments.E021.release "$dir/data" && python -m experiments.E020.release "$dir/E020") >"$dir/rebuild.log" 2>&1 & pid=$!
+    (python -m experiments.E021.case && python -m experiments.E021.release "$dir/data" && python -m experiments.E020.release "$dir/E020") >"$dir/rebuild.log" 2>&1 & pid=$!
     python -m pytest -q -W error -rA -o tmp_path_retention_policy=failed >"$dir/tests.log" || { tail -30 "$dir/tests.log";wait "$pid";exit 1; }
     tail -1 "$dir/tests.log"
     python -S -m experiments.E021.history "$dir/tests.log"
