@@ -1,0 +1,106 @@
+{
+  "attempt": {
+    "error": "OSError",
+    "limit": 2,
+    "maximum_completed": 63,
+    "minimum_completed": 0,
+    "required": "dual prefix validation"
+  },
+  "base": "81b5e85bd1000fc51bb75b0d865bb22401a355cf",
+  "blocks": 56,
+  "calibrations": 23800,
+  "clocks": [
+    "wall",
+    "thread",
+    "process",
+    "process",
+    "thread",
+    "wall"
+  ],
+  "denominator": 56,
+  "direction": "strictly positive means H is faster",
+  "freeze": {
+    "docs/tasks/SpecSim-E022.md": "c5ab58f59dfa4c85cb4e1b28e315a5d01cd1c06f7fec99404e308ee55a0cd6f6",
+    "experiments/E012/collect.lock": "98ec23dcd1d475ee55f7f2ffacf154aee1a7896064628425a7c52a97fc938bc7",
+    "experiments/E013/backend.py": "70c3c3b2679b31ba1dd6d085914b68838adffc31298b5c605dd3c90caa259893",
+    "experiments/E019/plan.json": "d1928ee82d85c2a75aecff9ab6937aee624d41964ac0f2ae2eb15fa24c303ab7",
+    "experiments/E020/wall.py": "7326947ea9fc80a419a1ed313f5c44d1fa717ba202a57ee938a993b702b49f2e",
+    "experiments/E021/collect.py": "9d6a87a28084f7425ee342b52c217318f5503c00ca48fab2e2fb02ff4bc42dc8",
+    "experiments/E021/live.py": "7bd5bb64be0666f53fde033513016c7d9eb3cc10cc7640a603290a667bbad309",
+    "experiments/E021/mapping.py": "3433ed6d16e3e3d1fdc1757ed04f8c918702c3a31491b9b776f1e83f39cb02d9",
+    "experiments/E021/metrics.py": "c67f3bf61bd2ffc8413912c4bfb60271c326caa30ac7ec4306055445c47311ff",
+    "experiments/E022/collect.py": "f7bd57ac714410cfc97d5e996f4d1d32e92fdac576d701b8496d26610dcf221b",
+    "experiments/E022/entry.py": "3bdf1c0a16fb861f946088eec91c9054ec5380c7b2d5b7c53265cd1b58410ead",
+    "experiments/E022/finite.py": "f20e2c20d9c02ae496b30205b247a49451b8143252b56d1aadfb6b681228090a",
+    "experiments/E022/format.py": "196c2579aa32fee0f1ed8137561ae0950b67c0635f37aa674e49ead5941c8056",
+    "experiments/E022/independent.py": "eab52b229379110e19fa1b1fc5902d680c8b402dcddaadb278d75e445df58cdb",
+    "experiments/E022/matrix.py": "d5279b640d22e53b7a82b8f1f49b453c0b38c436980c8a4e2f60a7f1b99710da",
+    "experiments/E022/oracle.py": "b292ce91028841c6200ae7cc6eee827c9374232105a98364afa6edd8293ebc2f",
+    "experiments/E022/protocol.py": "4f7695ed1c16df4eef5acbc847b026bab9635aec5acccdf65f34115560e413a4",
+    "experiments/E022/reader.py": "13abfc69e38460162ae72e805f36cfad845c83049d14069e842ddb29b411d3f6",
+    "experiments/E022/schedule.gz": "de3966c239d61c790a5c9fb43cd748211e285578585af69a10542dddb219fd88",
+    "experiments/E022/schedule.py": "a84c69fde3cb3e4ed43b3c028ff38a41eb859952014ee7bcd5522fc588747bb6",
+    "requirements.lock": "675e21ceac55e50c02b9bce1cf79df1f27d56a4e66f1fbfcb9c0636ebb85e12b",
+    "results/E019/trace.gz": "272b74834def085eeeafa85a745d0cfbcb17ac7afdad369fd1e7710f1382cab5",
+    "results/E019/work.gz": "e010c9130dc2efd590038f0a9ac470cb80d5f7ef86a5e0dc8b6deff905fcbc49",
+    "results/E020/forecast.tsv": "f1d5deaba420a8364c051969ba2dd0a3cfc0b11eef84c531ff90c97be05772f4",
+    "results/E022/forecast.gz": "7c473f1d727b2613b007ef3f0f60e8f244e03eb589c7a5b11ae62b444b7b0fe4",
+    "results/E022/order.tsv": "e6d91ea9118388f96f525de8f9b727def09c9d75fbde13cc1167c16c7649d545",
+    "results/E022/prices.tsv": "c9293c02bb9d26d10a4c0773161ee03c13c4f74b55367587f5107d0a11714edd",
+    "specsim/engine.py": "8e6b0844ff3815aa6f7d17cf9bedc34bbce5d5338b8c422ef9aba9349b7bf8a1",
+    "specsim/priced.py": "4a4ff5a430b93ea6b755a6ef7351e0f3ed6c02a4417414f6fa69a9d3f2d19ac7",
+    "specsim/staged.py": "3f61fef2e4e7fc70b66b64e058ce1ad2663902be200060d6b80c484e1ccbdc7d",
+    "specsim/switch_rules.py": "20d5a752dafe0e95b7c3d92fd5c890cd31b545febd7b5a8f6a2cef2eeb9f346a"
+  },
+  "intervention": "same flow/role/step/stage/key, one total, paired mirror",
+  "models": {
+    "draft": {
+      "repo": "EleutherAI/pythia-14m",
+      "revision": "cf967c0a9a04383db6f7b1108d86b2962634b4ac",
+      "sha256": {
+        "config.json": "f97f966a66c444890ed461fff2a51eefb15d74303df05b948124719f199b0b17",
+        "model.safetensors": "116a02532db461f91386a5b20f942ff2c8d4de7341e21b55caafc3d7b25f49a1",
+        "special_tokens_map.json": "10b8c8852c1e1f70b54d9aff61728408c28971c0e97a6c5a7b2debbd1d3e9c0c",
+        "tokenizer.json": "870f4e2baa6b683221fa52004d5d6f40ab8c9d31961617304b78c910c2c3caf2",
+        "tokenizer_config.json": "eee017c5bd133137f45907bd0a6e781e2ccd1a533734b7ed2a2f2f4446659809"
+      }
+    },
+    "target": {
+      "repo": "EleutherAI/pythia-70m",
+      "revision": "a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+      "sha256": {
+        "config.json": "002050231a9b1ec3ac77aa6b9b3bbdc4d923f4068a7dd33b8da72a9bd6ad9a43",
+        "model.safetensors": "ebfa4e2f18696ebd83716a0d39fe2c025f2ff8483f72a83ca59c475692fc9d15",
+        "special_tokens_map.json": "6f50ab5a5a509a1c309d6171f339b196a900dc9c99ad0408ff23bb615fdae7ad",
+        "tokenizer.json": "c24618a1b3e6a38167beff1c72cffd126c3a66254347304b50547d12c5f25624",
+        "tokenizer_config.json": "70e38394e494931c6f773ba41e19460dd4436526b852207367f04341b4066d3f"
+      }
+    }
+  },
+  "primary": "mean_b(sum_f(mean_r(Q-H)))",
+  "quote": {
+    "D1": 1994,
+    "panel": "P/0",
+    "source": "6ebe4f9da91bb4140e06670b04a4a9d013527609",
+    "tau": 0,
+    "tie": [
+      "L",
+      "IT"
+    ]
+  },
+  "requests": 14336,
+  "required": "all attempts and complete comparable outputs",
+  "roles": [
+    "I",
+    "L",
+    "H",
+    "Q"
+  ],
+  "schema": "SpecSim-E022-1",
+  "sessions": 7,
+  "streams": 3584,
+  "support": "J > 0 and J_diff > abs(J_same) and K > 0 and D > 0",
+  "unit": "ns",
+  "warm": 56,
+  "warm_den": 7000000
+}
