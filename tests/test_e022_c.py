@@ -110,7 +110,9 @@ def test_interrupt(tmp_path, monkeypatch, mode):
 
     if mode == "twice":
         with pytest.raises(OSError):
-            collect.run_block(1, p, tmp_path, {}, fail, Timers(), None, [0, 0, 0], attempts)
+            collect.run_block(
+                1, p, tmp_path, dict.fromkeys(p["cal"][0]), fail, Timers(), None, [0, 0, 0], attempts
+            )
         assert (
             attempts == {"22001": 2} and len(invoked) == 2 and len(list(tmp_path.glob("failed*"))) == 2
         )

@@ -1,0 +1,13 @@
+{
+  "scope": "Plan + paired analysis and acceptance before the first model forward",
+  "sha256": {
+    "docs/design/E022.md": "8b3c4eb3bd0e5b9a943f6e1528ab06e54544ce5ff270b40523d15d16d1a7a665",
+    "experiments/E022/analysis.py": "ce32b03e5bec8430a8a6a7aebe00268fc40585fa3c08d4508a9fe10f5426c2ec",
+    "experiments/E022/plan.json": "e989ee9957222eac1b39f3a41b0e44d5f199a93f310492373a39fb4ee54c38f3",
+    "experiments/E022/post.py": "9ea5332cc7d83851ecedd6a14644e163f0d8b0a67d7279076cd3b1ec3c30bbcb",
+    "tests/test_e022_a.py": "e6020cbce4bdde6fb9bc4a9acda28e0b8783f8c910f69b3b4d9b6da7243ba533",
+    "tests/test_e022_a0.py": "1ab745e5f14ed740763ab6a188d4e4e0c09ceb2d74552a337811a6e51f406e6a",
+    "tests/test_e022_b.py": "a6c2a6b8a91a6e0a28532ff1bae945b31cba4c2169a9fe49cf1021011cf70f3c",
+    "tests/test_e022_c.py": "02dd632066d26fe988bffd99e90d0f7e24cc5a050c098c71c2f013df0e99a5a7"
+  }
+}
