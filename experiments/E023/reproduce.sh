@@ -40,6 +40,7 @@ if [[ "$mode" != current ]];then
     case)
         python -m pytest -q -W error tests/test_e023_*.py
         python -m experiments.E023.release case
+        python -W error -m experiments.E023.check_stream
         if test -f results/E023/delivery.json;then python -S -m experiments.E023.receipt;fi ;;
     history)
         git clone -q --no-checkout --local . "$out/old"
@@ -68,6 +69,7 @@ run_seed() (
     python -S -m experiments.E023.history "$dir/tests.log"
     wait "$pid" || { tail -18 "$dir/rebuild.log";exit 1; }
     cat "$dir/rebuild.log"
+    python -W error -m experiments.E023.check_stream
     if test -f results/E023/delivery.json;then python -S -m experiments.E023.receipt;fi
     test -z "$(git status --porcelain)"
     echo "Complete $1"
