@@ -1,0 +1,31 @@
+E
+E     + 204333264155/112
+E     - 553771701/16
+E     Actual message: "round 1: 'bool' object is not subscriptable"
+E     Actual message: 'integer clock order'
+E     Actual message: 'round 1: integer clock order'
+E     Actual message: 'round 1: list index out of range'
+E     Actual message: 'round 1: string index out of range'
+E     Actual message: 'round 3: integer clock order'
+E     Actual message: 'unfinished'
+E     Actual message: 'work count'
+E     Expected regex: '23001.*8527.*idle\\[\\d+\\]'
+E     Expected regex: '23001.*8761.*idle\\[\\d+\\]'
+E    +    where Fault('rows.gz:1: zip() argument 2 is longer than argument 1') = <ExceptionInfo Fault('rows.gz:1: zip() argument 2 is longer than argu
+E    +    where Fault('rows.gz:2: zip() argument 2 is shorter than argument 1') = <ExceptionInfo Fault('rows.gz:2: zip() argument 2 is shorter than ar
+E    +  where 1 = Fault('rows.gz:1: zip() argument 2 is longer than argument 1').line
+E    +  where 2 = <test_e024_a0.test_once.<locals>.Source object at <addr>>.n
+E    +  where 2 = Fault('rows.gz:2: zip() argument 2 is shorter than argument 1').line
+E   AssertionError: Regex pattern did not match.
+E   AssertionError: assert '204333264155/112' == '553771701/16'
+E   AssertionError: assert (1 == 2)
+E   AssertionError: assert (2 == 3)
+E   Failed: DID NOT RAISE ValueError
+E   IndexError: list index out of range
+E   IndexError: string index out of range
+E   ModuleNotFoundError: No module named 'experiments.E024.strict'
+E   RuntimeError: second pass
+E   StopIteration
+E   TypeError: 'NoneType' object is not subscriptable
+E   TypeError: 'bool' object is not subscriptable
+E   assert 2 == 1

@@ -1,0 +1,12 @@
+8527 I 0 1 experiments.E023.reader TypeError
+8527 I 0 1 experiments.E023.oracle accepted
+8527 I 0 2 experiments.E023.reader TypeError
+8527 I 0 2 experiments.E023.oracle accepted
+0 old fault 1
+1 old fault 1
+2 accepted
+3 old fault 2
+list 3584 complete 553771701/16
+iterator StopIteration
+vary 3584 complete 204333264155/112
+old pooled G 74062851/16
