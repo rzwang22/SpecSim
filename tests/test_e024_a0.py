@@ -53,7 +53,9 @@ def test_provenance(tmp_path, mode):
     if mode in ("soft", "hard", "missing", "directory"):
         file.unlink()
         if mode == "hard":
-            os.link(src / "s1/launch.gz", file)
+            other = tmp_path / "outside.gz"
+            shutil.copyfile(src / "s1/launch.gz", other)
+            os.link(other, file)
         if mode == "soft":
             file.symlink_to((src / "s1/launch.gz").resolve())
         if mode == "directory":

@@ -1,0 +1,19 @@
+tests/test_e024_a.py:20: in test_fit
+    x = model(side)
+        ^^^^^^^^^^^
+tests/test_e024_a.py:12: in model
+    return (fit if side == "cpu" else train_ref).train()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/E024/fit.py:72: in train
+    historical(ROOT / "cpu")
+experiments/E024/strict.py:50: in historical
+    same(dict(revision=PRE, tree=TREE, sha256=files(folder)), idx, "submitted CPU inventory")
+                                              ^^^^^^^^^^^^^
+experiments/E024/strict.py:34: in files
+    descend(root)
+experiments/E024/strict.py:29: in descend
+    descend(p)
+experiments/E024/strict.py:31: in descend
+    check(stat.S_ISREG(meta.st_mode) and meta.st_nlink == 1, p.name)
+experiments/E023/integrity.py:15: in check
+test hard-link fixture retained second link until pytest temp pruning. Reproduced with st_nlink=2. Move both endpoints into temporary root.
