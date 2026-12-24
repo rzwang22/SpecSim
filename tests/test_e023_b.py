@@ -75,7 +75,7 @@ def test_entry(rule, lag):
         return read(label)
 
     def call(stage, rows):
-        t.tick += 1
+        t.tick += 12  # allow both timed arrivals before the synthetic EOS
         if stage == "D1":
             return [[(1, 200000), (2, 100000)] for row in rows], {}
         return [[0] * (1 + len(row["paths"])) for row in rows], {}
@@ -135,3 +135,56 @@ def test_gap():
     del x["source"].first["8561A", ""]
     log = execute(**x)["events"]
     assert not log[-1]["covered"] and any(r["event"] == "gap" for r in log)
+
+
+def simulated_return():
+    from experiments.E021.live import Timers
+    from experiments.E021.past import prompts
+    from experiments.E023.collect import attach, add_keys
+    from experiments.E023.route import measure
+    from experiments.E023.population import mapping
+    from itertools import count
+
+    f = "8761"
+    cl = Timers(count(10).__next__, None, None)
+
+    def call(s, rows):
+        cl.finish(cl.open())
+        if s == "D1":
+            heads = [len(x) for x in rows]
+            pred = [[[1, 200000], [2, 100000]] for x in rows]
+        else:
+            heads = [len(x["x"]) + len(x["paths"]) for x in rows]
+            pred = [[0] * (1 + len(x["paths"])) for x in rows]
+        return pred, dict(head=len(rows) * max(heads), total=2, calls=1, forward=1, read=1)
+
+    ids = {i: prompts()[src] for i, src in mapping(f).items()}
+    t = {f: "L"}
+    row = attach(measure(f, f, 0, 1, ids, call, Table(t), cl), "R", [1, 23001, 1, 0])
+    add_keys(row)
+    return row, ([f, "R", 0], {"tables": {"R": t}}, [1, 23001, 1, 0], [0, None, None], 1, False)
+
+
+@pytest.mark.parametrize("bad", "normal source mirror physical id role slotted".split())
+def test_readers(bad):
+    from experiments.E023 import reader, oracle
+
+    r, args = simulated_return()
+    if bad == "normal":
+        assert reader.inspect_run(r, *args)[0] == oracle.inspect_run(r, *args)[0]
+        return
+    if bad == "source":
+        r["sources"]["8761B"] = "N05B"
+    if bad == "mirror":
+        r["body"]["rep"] = False
+    if bad == "physical":
+        r["keys"][0][-1] = "0" * 64
+    if bad == "id":
+        r["uid"][-1] += 1
+    if bad == "role":
+        r["arm"] = "H"
+    if bad == "slotted":
+        r["body"]["rounds"][0]["slots"].reverse()
+    for module in [reader, oracle]:
+        with pytest.raises(ValueError):
+            module.inspect_run(r, *args)
