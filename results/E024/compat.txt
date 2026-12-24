@@ -1,0 +1,31 @@
+ccb7653443f1bec64a55a22a9a02bfcaa3e87db7
+4cd336ab822c3394faa131370e5bdf5b811e99c2
+4252 passed in 268.71s (0:04:28)
+a0 05b4084053ea9e21aecd0953b82397ac4a1feabf 41 failed in 0.38s
+a d649332174e991ec652be1fd6a7a3b8aedaedebb 22 failed in 0.03s
+b 4fd817f2489710b480228da9fb2ac028f5533d2e 21 failed, 1 passed in 0.24s
+c 90c8727e6267813775d2c8792ec93281f984c987 30 failed in 0.03s
+d 51338cf5b40bfa68f839a53ba1392dbae0d65ef0 19 failed, 19 passed in 9.45s
+d2 defc4a86e36d3e9bb98558b6529bfa66d14e7617 3 failed in 0.37s
+one-shot 1d241603c7b7173fd14059ad590ce34c500b7bc3 list G 74062851/16 one-shot G 0
+pairs 512
+pairs 1024
+pairs 1536
+pairs 2048
+pairs 2560
+pairs 3072
+pairs 3584
+pairs 4096
+input oracle 8192 92 2e4c1f553c57d56ab059f715bbf3c5740336ea71a7ee38ba0e5dfb0ecf959a61
+reference role simulations 368
+independent CPU 5888 184064 23552
+audited complete G 74062851/16 J 1109741025/16 {'key': 0, 'selection': 0, 'q': 256, 'id': 0, 'ppm': 82944, 'visited': 0, 'output': 0}
+event replay 8192 4637133 269259
+population 4096 92 {'2868': -439, '5668': -60, '6268': -60, '8446': -286}
+engine and event replay 368 200382 11504 private suffix ('target_read', '8561D', 551)
+stable 8576 90d160e905101e6eb34560f0a33b1e7b33bb2f2311030bfa22e4eb2c86f3491b
+verified tables 12 indexes 5
+delivery 166 0715d41bba649cf432057283cafb657f4548e584be27d7f6149ce9974ffd710b stable 8576 90d160e905101e6eb34560f0a33b1e7b33bb2f2311030bfa22e4eb2c86f3491b
+independent CPU 5888 184064 23552
+audited complete G 74062851/16 J 1109741025/16 {'key': 0, 'selection': 0, 'q': 256, 'id': 0, 'ppm': 82944, 'visited': 0, 'output': 0}
+bound CPU and derived 8576 90d160e905101e6eb34560f0a33b1e7b33bb2f2311030bfa22e4eb2c86f3491b
