@@ -1,0 +1,3 @@
+FAILED tests/test_e023_d2.py::test_bytes[result0]
+FAILED tests/test_e023_d2.py::test_bytes[result1]
+FAILED tests/test_e023_d2.py::test_bytes[result2]

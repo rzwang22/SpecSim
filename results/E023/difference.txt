@@ -1,0 +1,7 @@
+seed 51503 code 57fc9dc49334d018cf8f2425df6a762cea2c902e
+identical fields and types True
+archive 339903 b821885f3262b45937ac24a1c4737e2476f52b357aedbf1fb52effd9d3cf031e
+published 215712 9080861846c2220cb4ab4fa7bd3ebe927a8128dfb53025612b9d32dd392fd70f
+pretty True
+mismatches 8576 ['measured/summary.json']
+ValueError: measured/summary.json: b821885f3262b45937ac24a1c4737e2476f52b357aedbf1fb52effd9d3cf031e != 9080861846c2220cb4ab4fa7bd3ebe927a8128dfb53025612b9d32dd392fd70f

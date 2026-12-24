@@ -1,0 +1,6 @@
+E
+E     At index 1 diff: b'"' != b'\n'
+E     Use -v to get more diff
+E   assert b'{"duration"..."complete"}\n' == b'{\n  "durat...omplete"\n}\n'
+E   assert b'{"nested":[..."complete"}\n' == b'{\n  "neste...omplete"\n}\n'
+E   assert b'{"rows":[],..."complete"}\n' == b'{\n  "rows"...omplete"\n}\n'
