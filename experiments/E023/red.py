@@ -40,5 +40,5 @@ def run(stage, sha):
 
 
 if __name__ == "__main__":
-    for row in (ROOT / "red.txt").read_text().splitlines():
+    for row in ((ROOT / "red.txt").read_text() + (ROOT / "red2.txt").read_text()).splitlines():
         run(*row.split())

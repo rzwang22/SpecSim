@@ -32,6 +32,15 @@ def finish(cpu, out, formal=False):
     if r["status"] == "incomparable":
         validate(out)
     check(r["status"] == "complete", f"{out}/summary.json {str(r)[:210]}")
+    # publish() stores the receipt compactly. Restore E013.dump's archival layout
+    # only on success, after checking the immutable field projection.
+    from experiments.E013.work import dump
+
+    path = out / "summary.json"
+    same(decode(path.read_bytes()), r, "transaction")
+    tmp = out / "verified.tmp"
+    dump(tmp, r)
+    tmp.replace(path)
     return r
 
 
@@ -61,6 +70,10 @@ def release(out):
     route.matrix(out / "sim")
     independent("order", out / "sim")
     finish(ROOT / "cpu", out / "measured", True)
+    from .views import charts
+
+    for key, body in charts(out / "measured")[1].items():
+        same((ROOT / key).read_text(), body, key)
     inv = inventory({k: out / k for k in ("enumerated", "sim", "measured")})
     for name, h in inv["sha256"].items():
         p = ROOT / Path(name).name
