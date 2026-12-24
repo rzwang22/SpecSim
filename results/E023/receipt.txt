@@ -1,0 +1,3 @@
+{'status': 'invalid', 'stage': 'raw', 'path': 's1/launch.gz', 'record': 1, 'error': 'error: Error -3 while decompressing data: invalid block type'}
+{'status': 'missing', 'stage': 'raw', 'path': 's1/launch.gz', 'record': 1, 'error': 'FileNotFoundError: No such file or directory'}
+{'status': 'invalid', 'stage': 'derived', 'path': 'mirror.gz', 'record': 1, 'error': 'error: Error -3 while decompressing data: incorrect header check'}

@@ -1,0 +1,14 @@
+baseline and preregistration 81b5e85bd1000fc51bb75b0d865bb22401a355cf 56fe005d959fe14b10ef38fa2e057518cde60bb3 77e15421e884aeebc350980950673638e32c9f92
+event replay 472 266029 15405 [551, 'target_read', 17, 'N01C']
+input reference 472 266029 15405
+independent CPU 56 14336 116830 J 553771701/16 G 1014216731/28 {'ppm': 37380, 'q': 0, 'id': 0, 'output': 0, 'visited': 0, 'key': 0, 'selection': 0}
+stable 493 7999263f9ef011532b488c4b3d521451a775489f92496553636d050560393ed1
+E021 receipt 103
+E019 2030 38f4c43784f672711d70c1bc2c1d7eede2db4c7f972c66233080a7965022d6e3
+E020 1927 65ab9e1b41d72a06067fcf304737f785a1ac4808977df736b8eb70b98a8a6837
+E021 41 58a8e6aa7d619b9b741502cbcaeecd116980e745183d4636f50d9a465393bc98
+{'status': 'comparable', 'runs': 768, 'first': None}
+independent CPU 56 14336 116830 J 553771701/16 G 1014216731/28 {'ppm': 37380, 'q': 0, 'id': 0, 'output': 0, 'visited': 0, 'key': 0, 'selection': 0}
+receipt 170 cpu 84 runs 3584 pairs 448 summaries 105
+simulation 472 266029 15405 J 553771701/16 G 1014216731/28
+4080 passed in 224.99s (0:03:44)

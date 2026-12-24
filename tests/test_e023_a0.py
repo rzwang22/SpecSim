@@ -1,6 +1,15 @@
-from pathlib import Path
+from functools import cache
 import gzip, json
 import pytest
+
+
+@cache
+def originals():
+    from experiments.E023.legacy import records
+
+    return records(ROOT / "cpu")
+
+
 from experiments.E023.probe import hide, damage, BAD
 from experiments.E022 import entry as old
 from experiments.E022.independent import independent
@@ -147,7 +156,7 @@ def test_derived(tmp_path, op):
 def test_binding(op):
     from experiments.E023 import legacy
 
-    data = legacy.records(ROOT / "cpu")
+    data = [dict(row) for row in originals()]
     if op == "duplicate":
         data[:64] = data[64:128]
     elif op == "order":

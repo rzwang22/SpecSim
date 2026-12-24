@@ -34,7 +34,8 @@ def damage(path):
 
 
 def old():
-    from experiments.E022 import analysis,entry
+    from experiments.E022 import analysis, entry
+
     table = entry.Table(independent()[0]["blocks"][0]["tables"]["H"])
     for other in ("N01", "N02"):
         print("caught second", other, entry.bind("N01", table, lambda: 0, hide(other)), flush=True)
