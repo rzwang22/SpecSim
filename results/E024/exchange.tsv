@@ -1,0 +1,11 @@
+against	scheme	new_token	rescued_token	tied_count_exchange
+I	equal	162	89	0
+I	tiered	1454	6638	13
+L	equal	156	73	0
+L	tiered	2151	1182	2
+H	equal	163	97	0
+H	tiered	1137	3083	6
+C	equal	155	115	0
+C	tiered	1767	1414	6
+Q	equal	151	132	1
+Q	tiered	1819	2002	6

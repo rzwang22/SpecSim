@@ -1,0 +1,33 @@
+pre bff6f6f591e6b1ae07508c9a25945531e2b2a7b6
+tree a00fa8b73f80068432fd46aae7d61948b85c4be8
+plan SHA256 626495ef101a948f383e66a58b9c7d6051b48070e1b7223486b130feb535669d
+bench.sh start 534d64f981fa4915292ee5cd30739bab02d7e0986f78465db66bb4a4168ef159
+bench.sh end 534d64f981fa4915292ee5cd30739bab02d7e0986f78465db66bb4a4168ef159
+CPython 3.12.13 Apple M4 matched 25 locked package versions and two checkpoint digests before launch
+elapsed 20:39.71
+exit 0
+sealed d6184cc6ac9f074b1c08bdd63bfe7337e4947f4d
+complete 1 24001 1
+complete 1 24002 1
+complete 1 24003 1
+complete 1 24004 1
+complete 2 24005 1
+complete 2 24006 1
+complete 2 24007 1
+complete 2 24008 1
+complete 3 24009 1
+complete 3 24010 1
+complete 3 24011 1
+complete 3 24012 1
+complete 4 24013 1
+complete 4 24014 1
+complete 4 24015 1
+complete 4 24016 1
+complete 5 24017 1
+complete 5 24018 1
+complete 5 24019 1
+complete 5 24020 1
+complete 6 24021 1
+complete 6 24022 1
+complete 6 24023 1
+complete 6 24024 1
