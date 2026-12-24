@@ -1,0 +1,29 @@
+start f6e61a744e288c88758861ab320f8396bc873abc
+entry 03f0b000aeb0cc41e269f76a51e36573a8e69e2586dd0cb409f1c259a01dfcc8
+tests 51503 0
+4490 passed in 350.57s (0:05:50)
+rebuild 51503 0
+business 3330 71b6e693d67328c277e36f70141fd78e7edf13856b6801418b4761bae5f15f48
+Engine.run and event replay 3312 1817906 104130
+standard library reference 3312
+independent complete sealed -122052227/6 {'V': 107316, 'D1': 100944} {'id': 0, 'ppm': 94306, 'q': 212, 'selection': 0, 'key': 0, 'visited': 0, 'output': 0}
+post sealed complete -122052227/6 None
+regenerated 3330 71b6e693d67328c277e36f70141fd78e7edf13856b6801418b4761bae5f15f48
+old 4252 fb38c6e02ad6dbae6b974b0d9baf40187f74b2baa76e6efebe8c1559d629b00e added 238 total 4490
+tests 92761 0
+4490 passed in 350.72s (0:05:50)
+rebuild 92761 0
+business 3330 71b6e693d67328c277e36f70141fd78e7edf13856b6801418b4761bae5f15f48
+Engine.run and event replay 3312 1817906 104130
+standard library reference 3312
+independent complete sealed -122052227/6 {'V': 107316, 'D1': 100944} {'id': 0, 'ppm': 94306, 'q': 212, 'selection': 0, 'key': 0, 'visited': 0, 'output': 0}
+post sealed complete -122052227/6 None
+regenerated 3330 71b6e693d67328c277e36f70141fd78e7edf13856b6801418b4761bae5f15f48
+old 4252 fb38c6e02ad6dbae6b974b0d9baf40187f74b2baa76e6efebe8c1559d629b00e added 238 total 4490
+exit 51503 0
+exit 92761 0
+diff 0 0
+end f6e61a744e288c88758861ab320f8396bc873abc
+entry_end 03f0b000aeb0cc41e269f76a51e36573a8e69e2586dd0cb409f1c259a01dfcc8
+identical
+outer_exit 0

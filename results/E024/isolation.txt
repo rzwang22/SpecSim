@@ -1,0 +1,14 @@
+Cold independent checkout f6e61a744e288c88758861ab320f8396bc873abc, original pre-forward matrix as diff target
+With a separate fresh copy of results/E024/cpu for each condition:
+hidden chmod 000 on CPU directory
+shuffle reverse runs in each s6 block
+price add 10,000,000 to window[-1] and elapsed for 24013 runs[0]
+Each case: python -m experiments.E024.matrix "$new_path" then diff -qr "$new_path" "$pre_matrix"
+No new inference. The final perturbation affects only the input to calibrate in memory.
+Engine.run and event replay 3312 1817906 104130
+hidden full simulation byte diff exit=0
+Engine.run and event replay 3312 1817906 104130
+shuffle full simulation byte diff exit=0
+Engine.run and event replay 3312 1817906 104130
+price full simulation byte diff exit=0
+old cohort perturbation L at p=590 plus 100 ms 590 -> 284
