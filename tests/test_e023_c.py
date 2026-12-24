@@ -104,3 +104,33 @@ def test_table(why):
         rows[0]["version"] = "E022"
     with pytest.raises(ValueError):
         primary(rows)
+
+
+def test_physical_contract():
+    from experiments.E023.post import forecast, physical
+    from experiments.E023.population import run
+
+    keys, ids = forecast("8561", "L")
+    assert len(keys) == 32 and len(ids) == 16 and all(ids[:15]) and ids[15] == []
+    assert [k for j, s, k in keys if s == "V"] == [
+        v["key"] for v in run("8561", "L", "cost")[1]["rounds"]
+    ]
+
+
+def test_closure():
+    from experiments.E023.analysis import detail
+    from experiments.E023.plan import build, population
+    from experiments.E023.integrity import identity
+
+    steps = {(f, a): dict(D1=[2], V=[3], other=[4]) for f in population() for a in "ILHR"}
+    rows = [
+        dict(identity("E023", s["session"], p, j, *tag), price=9)
+        for s in build()
+        for p in s["blocks"]
+        for j, tag in enumerate(p["order"])
+    ]
+    z = detail(rows, {f: [1] for f in population()}, steps, {})
+    assert z["main"]["G"] == 0 and not z["main"]["increment"]
+    assert z["shifts"]["P"]["G"] == 32965 and z["shifts"]["P"]["D"] == 42943
+    assert z["shifts"]["P"]["G_count"] == 32519
+    assert sum(k["exposure"] for k in z["omit_source"].values()) == 368
