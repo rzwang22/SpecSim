@@ -1,0 +1,32 @@
+CPython 3.12.13 -W error  requirements.lock   e454dedcdaf7e0aa2623c3203515ef217004c4d7
+PYTHONHASHSEED=51503, then PYTHONHASHSEED=92761
+4252 passed in 265.08s (0:04:25)
+old nodes 4080 d2e9abc22fca304089d494328b405da610e5a2b8a61cb256defd0e9319b18d50 new 172
+event replay 8192 4637133 269259
+population 4096 92 {'2868': -439, '5668': -60, '6268': -60, '8446': -286}
+input oracle 8192 92 2e4c1f553c57d56ab059f715bbf3c5740336ea71a7ee38ba0e5dfb0ecf959a61
+engine and event replay 368 200382 11504 private suffix ('target_read', '8561D', 551)
+reference role simulations 368
+independent CPU 5888 184064 23552
+audited complete G 74062851/16 J 1109741025/16 {'key': 0, 'selection': 0, 'q': 256, 'id': 0, 'ppm': 82944, 'visited': 0, 'output': 0}
+stable 8576 90d160e905101e6eb34560f0a33b1e7b33bb2f2311030bfa22e4eb2c86f3491b
+Complete 51503
+4252 passed in 261.59s (0:04:21)
+old nodes 4080 d2e9abc22fca304089d494328b405da610e5a2b8a61cb256defd0e9319b18d50 new 172
+event replay 8192 4637133 269259
+population 4096 92 {'2868': -439, '5668': -60, '6268': -60, '8446': -286}
+input oracle 8192 92 2e4c1f553c57d56ab059f715bbf3c5740336ea71a7ee38ba0e5dfb0ecf959a61
+engine and event replay 368 200382 11504 private suffix ('target_read', '8561D', 551)
+reference role simulations 368
+independent CPU 5888 184064 23552
+audited complete G 74062851/16 J 1109741025/16 {'key': 0, 'selection': 0, 'q': 256, 'id': 0, 'ppm': 82944, 'visited': 0, 'output': 0}
+stable 8576 90d160e905101e6eb34560f0a33b1e7b33bb2f2311030bfa22e4eb2c86f3491b
+Complete 92761
+experiments/E023/reproduce.sh: line 77: syntax error near unexpected token `fi'
+The launcher was edited while Bash was waiting for its second run_seed. Both clean checkouts remained at e454ded. Both versions pass bash -n. The following two original final lines were rerun from the pinned checkout on those same output directories.
+diff -qr "$out/51503/data" "$out/92761/data"
+echo "Verified $rev 51503 92761 identical"
+Verified e454dedcdaf7e0aa2623c3203515ef217004c4d7 51503 92761 identical
+Fresh entry against the same original observations. All nine files matched the archived processing byte for byte.
+independent CPU 5888 184064 23552
+audited complete G 74062851/16 J 1109741025/16 {'key': 0, 'selection': 0, 'q': 256, 'id': 0, 'ppm': 82944, 'visited': 0, 'output': 0}
