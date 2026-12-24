@@ -151,3 +151,52 @@ def test_bound_git():
     from experiments.E023.audit import verify_objects
 
     verify_objects()
+
+
+@pytest.mark.parametrize("suffix", [b"null\n", b"{}\n", b"\n", b"[]\n"])
+def test_end(tmp_path, suffix):
+    import gzip
+    from experiments.E023.audit import compare_rows
+
+    path = tmp_path / "work.gz"
+    rows = [[0], [1]]
+    path.write_bytes(gzip.compress(b"[0]\n[1]\n"))
+    compare_rows(path, rows)
+    with path.open("ab") as f:
+        f.write(gzip.compress(suffix))
+    with pytest.raises(ValueError):
+        compare_rows(path, rows)
+
+
+def test_boundary():
+    from experiments.E023.audit import timing
+
+    x = dict(origin=10, den=5000, delivery={"fC": [20010, 20010, 32011]}, admit={"fC": 6010})
+    z = timing(x, "fC")
+    assert z["equal"] == dict(peak="1", late=1, first=3)
+    assert z["tiered"] == dict(peak="4001", late=2, first=1)
+
+
+@pytest.mark.parametrize("which", ["production", "reference"])
+def test_injection(which, monkeypatch):
+    from experiments.E023 import audit, analysis
+
+    rows = list(exact(ROOT / "prices.gz", 5888))
+
+    def actual():
+        return str(analysis.primary(rows)["G"])
+
+    def check():
+        return audit.estimates(rows)["main"]["G"]
+
+    assert actual() == check()
+    m, k = (analysis, "pool") if which == "production" else (audit, "estimate")
+    original = getattr(m, k)
+
+    def changed(*args):
+        x = original(*args)
+        return dict(x, G=x["G"] + 1)
+
+    monkeypatch.setattr(m, k, changed)
+    with pytest.raises(ValueError):
+        same(actual(), check(), "injected")

@@ -1,0 +1,2 @@
+independent CPU 5888 184064 23552
+audited complete G 74062851/16 J 1109741025/16 {'key': 0, 'selection': 0, 'q': 256, 'id': 0, 'ppm': 82944, 'visited': 0, 'output': 0}
