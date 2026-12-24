@@ -1,0 +1,5 @@
+caught second N01 ('IT', {'category': 'N01', 'chosen': 'IT', 'table': 'a1748fb66e5c41f76d92e37ac069f0cb59fd7cf83544fd25b53d8520366e7ac1', 'entry': [0, 0], 'reads': [['N01', 'IT']], 'lookups': 1})
+caught second N02 ('IT', {'category': 'N01', 'chosen': 'IT', 'table': 'a1748fb66e5c41f76d92e37ac069f0cb59fd7cf83544fd25b53d8520366e7ac1', 'entry': [0, 0], 'reads': [['N01', 'IT']], 'lookups': 1})
+original complete 553771701/16
+missing 22001 complete 3891523663/112
+bad gzip 1 summary: False zlib.error: Error -3 while decompressing data: invalid block type

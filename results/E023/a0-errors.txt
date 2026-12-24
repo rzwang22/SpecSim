@@ -1,0 +1,8 @@
+E    +  where True = <function test_eof.<locals>.ended at <addr>>(<generator object sequence at <addr>>)
+E   AssertionError: assert ('invalid or incomplete' in ('invalid', 'missing'))
+E   Failed: DID NOT RAISE ValueError
+E   ImportError: cannot import name 'legacy' from 'experiments.E023' (unknown location)
+E   ModuleNotFoundError: No module named 'experiments.E023.entry'
+E   ModuleNotFoundError: No module named 'experiments.E023.integrity'
+E   assert not True
+E   zlib.error: Error -3 while decompressing data: invalid block type
