@@ -1,0 +1,3 @@
+E   ValueError: (('late-K0', 39, 3, 'begin'), "{'action': 'A', 'batch_id': None, 'branch_id': None, 'case_id': 'late-K0', 'changed': False, 'charge': 0, 'deps': [], 'event': 'begin', 'forced': False, 'frozen': [{'H': 9, 'remaining': 1, 'request_id': '1111B', 'root': '\\U000f0284\\U000f00f", "{'event': 'begin', 'seq': 39, 'case_id': 'late-K0', 't_us': 10114, 'step': 3, 'members': [], 'request_id': None, 'branch_id': None, 'batch_id': None, 'stage': None, 'work_id': None, 'resource': None, 'deps': [], 'changed': False, 'charge': ")
+1 failed, 56 passed in 15.43s
+First mismatch at late-K0 begin step 3 triggers.T. E017 integer oracle assumed 12 even when B limit=3. Use per-request limit in E025 oracle. Production unchanged.
