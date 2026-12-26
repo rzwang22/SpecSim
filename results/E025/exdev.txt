@@ -1,0 +1,2 @@
+same device True
+injected [Errno 18] Cross-device link

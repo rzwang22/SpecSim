@@ -1,0 +1,11 @@
+E     Actual message: "round 3: s1/23001.gz [1, 23001, 1, 0] ['8761', 'R', 0] idle[1]"
+E     Actual message: "round 4: s1/24001.gz [1, 24001, 1, 0] ['7716', 'H', 0] idle[2] spurious"
+E     Actual message: "s1/24001.gz [1, 24001, 1, 0] ['7716', 'H', 0] idle[9] tail"
+E     Expected regex: '7716.*idle\\[0\\]'
+E     Expected regex: '8761.*idle\\[2\\]'
+E   AssertionError: Regex pattern did not match.
+E   ImportError: cannot import name 'legacy' from 'experiments.E025' (unknown location)
+E   ImportError: cannot import name 'publication' from 'experiments.E025' (unknown location)
+E   ModuleNotFoundError: No module named 'experiments.E025.checkout'
+E   ModuleNotFoundError: No module named 'experiments.E025.legacy'
+E   ModuleNotFoundError: No module named 'experiments.E025.publication'

@@ -1,0 +1,9 @@
+end1 start2 end2 452364820644750 452365327528375 452573939155375
+sealed invalid None ValueError: unsafe path
+new invalid None ValueError: unsafe path
+experiments.E024.reader s1/24001.gz [1, 24001, 1, 0] ['7716', 'H', 0] idle[0]
+experiments.E024.oracle s1/24001.gz [1, 24001, 1, 0] ['7716', 'H', 0] idle[9] tail
+experiments.E024.reader s1/24001.gz [1, 24001, 1, 0] ['7716', 'H', 0] idle[0]
+experiments.E024.oracle round 4: s1/24001.gz [1, 24001, 1, 0] ['7716', 'H', 0] idle[2] spurious
+OSError 1 files; summary False
+retry FileExistsError
