@@ -1,0 +1,31 @@
+start 80e93159bd0fae675c8eb552c6a62f47c6356bdc
+entry 932071356917da9ad100321319f23576eda1e7a5c706aabb4802b5b888bc111e
+tests 51503 0
+4756 passed in 766.92s (0:12:46)
+rebuild 51503 0
+historical delivery 140 c1d2f34853cadf7df59f6bb1198ac8fa95f341b6d4a646daa74ae1d3dc5f32d5
+historical business 3330 71b6e693d67328c277e36f70141fd78e7edf13856b6801418b4761bae5f15f48
+E025 147 scenes 24 paths 462 rounds 72614 events 4366 registrations
+integer reference 147 462
+paired CPU audit sealed 548833175/3 False
+post {'status': 'complete', 'source': 'sealed', 'primary': '548833175/3', 'conditional': False, 'metrics': '2ec8bb8e4a909cd413e8716da29478fe7efcbe74ff863d075b92c5b21cff766a', 'pairs': '97b467f95aebb4c709042260126ce9a89fc58c6bcd984421355713a058c52848', 'raw': '4b7151f89a91008b7b7542640ed14372bfd48f14294ba237f8d9d4b54c0731b4'}
+regenerated 159 a796da373af23d0e567212c39ebc72d71dbac83670b1a9a49ad53b040f5aaed6
+old 4490 8c229676109e8db56262e21aafa7d51134daa296564d76a4f2f80a93cc73c59d added 266 total 4756
+tests 92761 0
+4756 passed in 769.27s (0:12:49)
+rebuild 92761 0
+historical delivery 140 c1d2f34853cadf7df59f6bb1198ac8fa95f341b6d4a646daa74ae1d3dc5f32d5
+historical business 3330 71b6e693d67328c277e36f70141fd78e7edf13856b6801418b4761bae5f15f48
+E025 147 scenes 24 paths 462 rounds 72614 events 4366 registrations
+integer reference 147 462
+paired CPU audit sealed 548833175/3 False
+post {'status': 'complete', 'source': 'sealed', 'primary': '548833175/3', 'conditional': False, 'metrics': '2ec8bb8e4a909cd413e8716da29478fe7efcbe74ff863d075b92c5b21cff766a', 'pairs': '97b467f95aebb4c709042260126ce9a89fc58c6bcd984421355713a058c52848', 'raw': '4b7151f89a91008b7b7542640ed14372bfd48f14294ba237f8d9d4b54c0731b4'}
+regenerated 159 a796da373af23d0e567212c39ebc72d71dbac83670b1a9a49ad53b040f5aaed6
+old 4490 8c229676109e8db56262e21aafa7d51134daa296564d76a4f2f80a93cc73c59d added 266 total 4756
+exit 51503 0
+exit 92761 0
+diff 0 0
+end 80e93159bd0fae675c8eb552c6a62f47c6356bdc
+entry_end 932071356917da9ad100321319f23576eda1e7a5c706aabb4802b5b888bc111e
+identical
+script exit 0

@@ -1,0 +1,121 @@
+{
+  "base": "7a18fef7e6269128d651f4f094733f217de07449",
+  "base_tree": "5c65151a292b31fca9131898a24a80a21075a43d",
+  "commands": [
+    "bash experiments/E025/reproduce.sh prepare",
+    "bash experiments/E025/reproduce.sh case",
+    "bash experiments/E025/reproduce.sh current",
+    "bash experiments/E025/reproduce.sh history",
+    "bash experiments/E025/reproduce.sh red",
+    "bash experiments/E025/reproduce.sh post DIR",
+    "bash experiments/E025/reproduce.sh bench NEW_DIR"
+  ],
+  "cpu": {
+    "attn": "eager",
+    "clock": "perf_counter_ns",
+    "deterministic": true,
+    "device": "cpu",
+    "dtype": "float32",
+    "interop": 1,
+    "kv": false,
+    "machine": "arm64",
+    "python": "3.12.13",
+    "release": "25.4.0",
+    "system": "Darwin",
+    "threads": 1,
+    "versions": {
+      "certifi": "2026.11.20",
+      "charset-normalizer": "3.5.3",
+      "filelock": "4.7.0",
+      "fsspec": "2026.9.0",
+      "hf-xet": "1.8.2",
+      "huggingface-hub": "0.36.2",
+      "idna": "3.22",
+      "jinja2": "3.1.6",
+      "markupsafe": "3.0.4",
+      "mpmath": "1.3.0",
+      "networkx": "3.7",
+      "numpy": "2.2.6",
+      "packaging": "26.4",
+      "pyyaml": "6.0.5",
+      "regex": "2026.12.19",
+      "requests": "2.34.2",
+      "safetensors": "0.5.3",
+      "setuptools": "84.2.1",
+      "sympy": "1.14.0",
+      "tokenizers": "0.21.4",
+      "torch": "2.7.1",
+      "tqdm": "4.70.2",
+      "transformers": "4.53.3",
+      "typing-extensions": "4.16.0",
+      "urllib3": "2.8.1"
+    }
+  },
+  "deterministic": "80e93159bd0fae675c8eb552c6a62f47c6356bdc",
+  "flows": {
+    "A": {
+      "flip": 5,
+      "gain_ns": {
+        "1111": "207714001/6",
+        "2222": "41567382",
+        "3333": "403938877/12",
+        "4444": "315354289/12",
+        "5555": "95772279/4",
+        "6666": "600455833/12",
+        "7777": "112886333/6",
+        "8888": "228441917/12"
+      },
+      "n": 96,
+      "worse": 13
+    },
+    "IT": {
+      "flip": 6,
+      "gain_ns": {
+        "1111": "198062311/6",
+        "2222": "-74549459/12",
+        "3333": "119354395/6",
+        "4444": "139147897/6",
+        "5555": "115088249/4",
+        "6666": "51165605/6",
+        "7777": "-36566207/12",
+        "8888": "102864499/6"
+      },
+      "n": 96,
+      "worse": 23
+    },
+    "L": {
+      "flip": 4,
+      "gain_ns": {
+        "1111": "52863124/3",
+        "2222": "323314999/12",
+        "3333": "142354771/6",
+        "4444": "48731319/4",
+        "5555": "84097250/3",
+        "6666": "36903715/2",
+        "7777": "275407417/12",
+        "8888": "396442999/12"
+      },
+      "n": 96,
+      "worse": 9
+    }
+  },
+  "freeze": "47121978a79b8e9bce74568561384043c15872b0",
+  "freeze_tree": "551972950603da9941ca05a1cd281a6d21e5a3ba",
+  "group_index": "2195b48673a1b2fa4cb9a1453982d84089aa54b62fc3ccdfef47f019b93ba2c7",
+  "hash_seeds": [
+    51503,
+    92761
+  ],
+  "measures": "2ec8bb8e4a909cd413e8716da29478fe7efcbe74ff863d075b92c5b21cff766a",
+  "paths": "58b93dea7c409baba803f50b42dc3e940ad733c0782a235eae9b03814a8c827e",
+  "plan": "7ed84509ad0ce6cab60159e8c35812a3b7a4a19e6aa44d85dc887de732ae4750",
+  "prices": "18d0839d8faff1c10489e59ea1cee55b6eef1534b2f25ed855a9ab6241b234da",
+  "raw": "4b7151f89a91008b7b7542640ed14372bfd48f14294ba237f8d9d4b54c0731b4",
+  "raw_files": 37,
+  "rebuild_index": "fed22657edc3f79680ab1c0a57a923c13009698cfe2bc6fca1d38591e1cddc84",
+  "schedule": "e1c8d552ae0b64b441fce96ae17fd7701c3fd3de6deac0b13ea166946bb4791b",
+  "sealed": "8b20c1f82c7caf81bfbcd638c11fa9cf13821ccf",
+  "task": "9ee99e34b2c65b060aaf8603e6295330c73d258d4e8213c12f75501dacfd180f",
+  "trials": 147,
+  "version": "E025"
+}
