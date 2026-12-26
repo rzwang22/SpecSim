@@ -1,0 +1,16 @@
+47121978a79b8e9bce74568561384043c15872b0
+551972950603da9941ca05a1cd281a6d21e5a3ba
+7ed84509ad0ce6cab60159e8c35812a3b7a4a19e6aa44d85dc887de732ae4750  results/E025/plan.json
+d0ba661a065beb195c8aa7cdfc227d27874e39bcf2a0e9bab60910b9be2a0daa  experiments/E025/bench.sh
+8b20c1f82c7caf81bfbcd638c11fa9cf13821ccf
+06995b04165344c63d34e0538890f4032367f14e
+s 0 {'runs': 48, 'details': 1394, 'precision': 1}
+s 1 {'warm': 6, 'runs': 96}
+s 2 {'warm': 6, 'runs': 96}
+s 3 {'warm': 6, 'runs': 96}
+s 4 {'warm': 6, 'runs': 96}
+s 5 {'warm': 6, 'runs': 96}
+s 6 {'warm': 6, 'runs': 96}
+bench exit 0
+paired CPU audit sealed 548833175/3 False
+post {'status': 'complete', 'source': 'sealed', 'primary': '548833175/3', 'conditional': False, 'metrics': '2ec8bb8e4a909cd413e8716da29478fe7efcbe74ff863d075b92c5b21cff766a', 'pairs': '97b467f95aebb4c709042260126ce9a89fc58c6bcd984421355713a058c52848', 'raw': '4b7151f89a91008b7b7542640ed14372bfd48f14294ba237f8d9d4b54c0731b4'}
