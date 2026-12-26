@@ -1,0 +1,1 @@
+artificial only, positive-control error FP32/FP64 0.29488471150398254 0.29488468002455626
